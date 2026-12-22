@@ -78,7 +78,7 @@ public sealed partial class Siege
         }
         else
         {
-            var pad = Pads.Where(p => p.Job != Job.Return && Accepts(p, cargo) && InReach(p.At))
+            var pad = Pads.Where(p => Accepts(p, cargo) && InReach(p.At))
                 .MinBy(p => Vector2.DistanceSquared(sender.Position, p.At));
             if (pad == null) { sender.Say("TOO FAR!"); return; }
             Deposit(sender, pad);

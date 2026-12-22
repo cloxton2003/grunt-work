@@ -15,12 +15,6 @@ internal sealed partial class Picture
     {
         int x = (int)pad.At.X, y = (int)pad.At.Y;
         d.YardAnchor(x, y);
-        if (pad.Job == Job.Return)
-        {
-            ReturnBin(x, y);
-            return;
-        }
-
         bool take = pad.Job is Job.Gather or Job.Output;
         bool near = false, blocked = false;
         bool stocked = pad.Job != Job.Output || world.Available(pad) > 0;
@@ -166,13 +160,6 @@ internal sealed partial class Picture
             d.Sprite(docks, Paddle, x, y - 23, 13, 44, angle: .81f);
         else d.Sprite(workshop, Hammer, x, y - 22, 32, 33);
         if (near || machine.Jammed > 0) d.Label("WORK", x, y - 5, 2, Gold);
-    }
-
-    private void ReturnBin(int x, int y)
-    {
-        Shadow(x, y + 10, 35, 9);
-        d.Sprite(docks, Bin, x, y - 5, 78, 47);
-        d.Label("UNDO", x, y - 3, 2);
     }
 
     private void Glint(int x, int y)

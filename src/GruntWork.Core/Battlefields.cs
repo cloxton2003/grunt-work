@@ -22,7 +22,7 @@ public sealed partial class Siege
             for (int i = 0; i < Pads.Count; i++)
             {
                 var p = Pads[i];
-                if (p.Job is Job.Gather or Job.Return)
+                if (p.Job == Job.Gather)
                     Pads[i] = p with { At = new(1280 - p.At.X, p.At.Y) };
             }
         }

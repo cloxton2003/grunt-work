@@ -3,7 +3,7 @@ using System.Numerics;
 namespace GruntWork.Core;
 
 public enum Item { None, Log, Ore, Iron, Arrows, Kit, Tar, Oil }
-public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap, Return }
+public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap }
 public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil }
 public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default)
 {
@@ -67,8 +67,7 @@ public sealed partial class Siege
         new(Job.Gather, new(114,596),Item.Log), new(Job.Gather,new(1160,596),Item.Ore),
         new(Job.Gather,new(94,393),Item.Tar,Unlock:3),
         new(Job.Tower,new(375,266),Item.Arrows,Side:-1), new(Job.Tower,new(905,266),Item.Arrows,Side:1),
-        new(Job.Gate,new(583,265),Item.Kit,Unlock:2), new(Job.Trap,new(697,265),Item.Oil,Unlock:3),
-        new(Job.Return,new(553,628))
+        new(Job.Gate,new(583,265),Item.Kit,Unlock:2), new(Job.Trap,new(697,265),Item.Oil,Unlock:3)
     ];
     public Machine[] Machines { get; } = Recipes.Select(r => new Machine(r)).ToArray();
     public int[] Reserve { get; } = new int[8];
@@ -123,7 +122,6 @@ public sealed partial class Siege
         Job.Tower => item == Item.Arrows && Tower(pad.Side).Room(Magazine),
         Job.Gate => item == Item.Kit && Health < MaxHealth + Armor,
         Job.Trap => item == Item.Oil && Traps.Count < 3,
-        Job.Return => item != Item.None,
         _ => false
     };
 
@@ -178,16 +176,6 @@ public sealed partial class Siege
         if (w.Focus != focus) { w.Focus = focus; w.Progress = w.Stroke = 0; }
         if (focus == null || focus.Job == Job.Work) return;
         if (w.Motion.Length() > .42f) { w.Progress = 0; return; }
-        if (focus.Job == Job.Return)
-        {
-            if (w.Count > 0 && (w.Progress += 1f / 24) >= .999f)
-            {
-                Return(w);
-                Events.Add(new(Sound.Unload, w.Position));
-                w.Progress = 0;
-            }
-            return;
-        }
         bool gathering = focus.Job == Job.Gather;
         bool swap = w.Count > 0 && w.Cargo != focus.Item;
         if (!swap && w.Count == w.Capacity || !gathering && Available(focus) == 0)

@@ -64,7 +64,8 @@ public class ProductionTests
         Visit(Job.Output, Item.Iron, 30);
         Assert.Equal(1, yard.Reserve[(int)Item.Ore]);
         Assert.Equal(2, Grunt.Count);
-        Visit(Job.Return, Item.None, 26);
+        Visit(Job.Gather, Item.Log, 56);
+        Assert.Equal(2, yard.Reserve[(int)Item.Iron]);
         forge.Stock[(int)Item.Iron] = yard.Capacity;
         Visit(Job.Output, Item.Iron, 90);
         Assert.Equal(2, Grunt.Count);

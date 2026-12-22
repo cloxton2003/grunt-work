@@ -8,6 +8,7 @@ internal sealed partial class Picture
     private void Yard(Siege world)
     {
         DrawTerrain();
+        YardBand();
         if (world.Map != Keep.Mudwall)
         {
             bool ice = world.Map == Keep.Frostfang;
