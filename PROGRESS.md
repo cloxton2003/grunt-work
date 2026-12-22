@@ -2,6 +2,8 @@
 
 ## Current handoff
 
+The [campaign brief and incremental roadmap](CAMPAIGN.md) guide new work. The milestones below describe the original stationary game. Next: prototype cart loading in the starting courtyard and verify cargo conservation before adding travel. No campaign mechanics have shipped.
+
 The four implementation milestones are complete. The playable Windows x64 folder is `artifacts/win-x64`. Start `GruntWork.exe` with the other published files beside it. See README.md for Git Bash commands, controls, development notes and the TV checklist. GRUNT_WORK.md is intact. The working folder originally contained only the brief and has no Git metadata. No commit, push, upload or Steam configuration was performed.
 
 ## Ink and watercolor revision

@@ -1,0 +1,39 @@
+# Grunt Work: the siege campaign
+
+This is the design direction for future development. [The original brief](GRUNT_WORK.md) describes the stationary game. Where they differ, use this document for campaign decisions, especially the scope of the courtyard and what ends a run. See the [README](README.md) for what is playable now.
+
+**The army moves. Your job stays the same.** The archers get the glory; the players make sure they have something to shoot. Judge each new feature by the useful work it creates for a grunt, not the combat power it gives the player.
+
+## From one fortress to the next
+
+1. **Defend and prepare.** Start in the existing courtyard. Develop the base, run the workshop and hold off waves while loading arrows, wood and other supplies into a central caravan cart. The last bundle of arrows can save a tower now or keep the escort firing later.
+2. **Set out north.** The crew decides when to leave. Make the cart's contents and the decision to depart clear on the shared screen. Finishing a wave alone should not send the caravan away.
+3. **Keep the column moving.** Archers travel with the cart. NPC grunts carry and deploy portable barricades. During attacks, players haul ammunition to the archers, repair defenses and keep the army supplied. An empty quiver and a splintering barricade should be as easy to spot as an idle tower and a damaged gate.
+4. **Take and rebuild a fortress.** The army assaults an enemy-held stronghold while players sustain it. Capture gives the crew a damaged site to restore. Once rebuilt, it becomes the operating base for the next expedition. Repeat across distinct environments, varying routes and supply pressure without making players relearn their jobs.
+5. **Win the campaign.** Sustain the army through a major final boss encounter. Aim for roughly **20 waves in 30 minutes across the whole campaign**, not per fortress. That averages 90 seconds per wave including preparation, travel, choices and rebuilding. Time a full run before fixing the number of bases.
+
+## Losing ground
+
+An expedition that fails before securing a new base falls back to its launch fortress. Losing an established forward fortress cedes that territory and returns the crew to the previous held base. The crew can regroup and push north again. **Only the fall of the starting fortress ends the campaign.** Failing the first expedition is not the same as losing the starting gate.
+
+For example, after rebuilding B north of A, a failed push toward C returns the crew to B. If B then falls, they defend A. Losing A ends the run. A retreat must not silently reset the whole party or count the lost site as held.
+
+## Incremental development
+
+Build one playable loop before adding environments or tuning the full wave roster. Keep Quick Siege, Full Siege and Practice working while campaign rules take shape.
+
+| Slice | Playable change | Evidence to move on |
+| --- | --- | --- |
+| 1. Stock the cart | Add a central delivery point in a courtyard prototype. Start with existing arrows, logs and repair kits. Show separate counts using familiar cargo icons. | A crew can stock the cart while continuing to supply towers and repair the gate. Test carried and thrown deliveries, rejected goods, simultaneous deposits and disconnects. Each item has exactly one owner. |
+| 2. Depart and resupply | Let the crew initiate departure and play one road wave with escort archers and NPC-deployed barricades. | The same stock arrives on the road. Archers run dry and resume after delivery. Players can repair a damaged barricade. A failed push returns to the starting base. |
+| 3. Close the loop | Add one enemy fortress, capture, reconstruction, a second departure and territorial fallback. | Play through the A/B/C example above, including recapture. Verify that only losing A produces campaign defeat. |
+| 4. Extend and balance | Add environments, tune wave distribution and build the final boss encounter. | Time complete runs with solo and couch crews, including a retreat. Verify boss victory, shared-screen readability and useful work for every seat. |
+
+## Architecture guidance
+
+- Keep campaign progression in [Core](src/GruntWork.Core). Distinguish held territory, current activity and wave progress. A wave number alone cannot tell the game where to retreat. Treat local encounter outcomes as inputs to campaign rules before [Session](src/GruntWork.Core/Session.cs) selects a results screen.
+- Reuse [workshop cargo and delivery rules](src/GruntWork.Core/Workshop.cs). Cart stock travels with the crew; machine stock and local reserves are not automatically caravan supplies. Route walking and throwing through the same acceptance rules. Keep inventory authoritative in the simulation, not the HUD.
+- Reuse [combat](src/GruntWork.Core/Combat.cs), [wave data](src/GruntWork.Core/Catalog.cs) and [upgrade choices](src/GruntWork.Core/Choices.cs) where they fit. Separate moving recipients from fixed courtyard coordinates when the road slice needs it. Keep simulation deterministic and test transitions in [the core tests](tests/GruntWork.Tests).
+- Preserve movement-first controls, shared-screen cooperation and the existing join, pause and reconnect flows. Introduce state and abstractions with the slice that exercises them, not as an up-front campaign framework.
+
+**Decisions to test:** Start with cart capacity and how much stock crews are willing to divert from defense. Before the road slice, settle departure coordination, field failure conditions and what supplies survive retreat. Before adding a second base, define rebuild requirements, upgrade ownership and how replayed waves affect pacing.

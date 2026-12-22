@@ -1,6 +1,10 @@
 # Grunt Work
 
-A one-screen fortress workshop for one to six local players. Load the archers, patch the gate and pour boiling oil while the knights do their worst. Movement does all the essential work. Use the confirm button to throw cargo.
+Grunt Work is a cooperative siege game for one to six local players. You keep the army fighting by hauling supplies, not by swinging a sword.
+
+**Design direction:** The [siege campaign](CAMPAIGN.md) starts in this fortress and follows a supply caravan north to capture and rebuild new bases. The campaign is planned, not yet playable.
+
+**Playable today:** Load the archers, patch the gate and pour boiling oil in a one-screen fortress workshop. Movement does all the essential work. Use the confirm button to throw cargo.
 
 ## Play on Windows x64
 
