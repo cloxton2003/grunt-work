@@ -2,8 +2,10 @@ using System.Numerics;
 
 namespace GruntWork.Core;
 
-public readonly record struct Reading(string Id, string Name, Vector2 Stick, bool A = false, bool B = false, bool Start = false);
-public readonly record struct Command(Vector2 Move, int X, int Y, bool A, bool B, bool Start)
+public readonly record struct Reading(string Id, string Name, Vector2 Stick, bool A = false, bool B = false, bool Start = false,
+    bool Customize = false, bool Setup = false);
+public readonly record struct Command(Vector2 Move, int X, int Y, bool A, bool B, bool Start,
+    bool Customize = false, bool Setup = false)
 {
     public int Direction => X != 0 ? X : Y;
     public bool Active => A || B || Start || Direction != 0;
@@ -41,12 +43,13 @@ public sealed class Controls
             var move = Radial(raw.Stick, deadZone);
             int x = Math.Abs(move.X) > .52f ? Math.Sign(move.X) : 0;
             int y = x == 0 && Math.Abs(move.Y) > .52f ? Math.Sign(move.Y) : 0;
-            if (state.Guard && !raw.A && !raw.B && !raw.Start && move.LengthSquared() < .09f) state.Guard = false;
+            if (state.Guard && !raw.A && !raw.B && !raw.Start && !raw.Customize && !raw.Setup && move.LengthSquared() < .09f) state.Guard = false;
             bool changed = (x, y) != (state.X, state.Y);
             bool pulse = changed || --state.Repeat <= 0;
             if (pulse) state.Repeat = changed ? 23 : 8;
             Frame[raw.Id] = state.Guard ? default : new(move, pulse ? x : 0, pulse ? y : 0,
-                raw.A && !state.Last.A, raw.B && !state.Last.B, raw.Start && !state.Last.Start);
+                raw.A && !state.Last.A, raw.B && !state.Last.B, raw.Start && !state.Last.Start,
+                raw.Customize && !state.Last.Customize, raw.Setup && !state.Last.Setup);
             state.Last = raw;
             state.X = x;
             state.Y = y;
@@ -56,6 +59,8 @@ public sealed class Controls
     }
 }
 
+public enum LobbyPanel { Browse, Colours, Setup }
+
 public sealed class Seat(int number, string device)
 {
     public int Number { get; } = number;
@@ -63,7 +68,10 @@ public sealed class Seat(int number, string device)
     public int Profile = -1;
     public Outfit Look = Roster.All[0].Look;
     public bool Ready { get; internal set; }
-    public int Row;
+    public LobbyPanel Panel { get; internal set; }
+    public int Row { get; internal set; }
+    public Outfit Draft { get; internal set; }
+    public int DraftProfile { get; internal set; }
     public int RecruitIndex { get; internal set; }
     public Recruit Character => Roster.All[RecruitIndex];
     public Vector2 Position = new(390 + number * 100, 500);

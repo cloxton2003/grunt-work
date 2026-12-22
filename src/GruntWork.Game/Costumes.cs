@@ -17,6 +17,12 @@ internal static class Costumes
         new(24, 135, 124), new(215, 145, 48), new(79, 86, 111)
     ];
 
+    public static uint Swatch(bool skin, int index)
+    {
+        var color = (skin ? Skin : Coat)[index];
+        return (uint)(color.R << 16 | color.G << 8 | color.B);
+    }
+
     public static Rectangle Head(int skin) => new(10, skin * Height + 34, 302, 305);
     public static Rectangle Tunic(int coat) => new(320, coat * Height + 43, 299, 304);
     public static Rectangle Arm(int skin) => new(687, skin * Height, 206, 360);

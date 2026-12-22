@@ -93,7 +93,8 @@ internal sealed partial class Picture
             d.Mark(n, x + 28, y + 23);
             d.Text($"P{n + 1}", x + 70, y + 14, 3, color);
             if (w.Seat == game.Team.Captain) d.Text("CAPTAIN", x + 155, y + 17, 2, Gold);
-            d.Text(locked ? "READY" : "<  A  >", x + width - 105, y + 14, 3, locked ? Teal : Muted);
+            if (locked) d.Text("READY", x + width - 105, y + 14, 3, Teal);
+            else Icon(KeysFor(w.Seat.Device).Confirm, x + width - 105, y + 24);
             if (hand == null) { Orc(w.Seat.Look, x + width / 2, y + 190, 15); continue; }
             int cw = (width - 28) / 3;
             for (int j = 0; j < 3; j++)
@@ -118,7 +119,9 @@ internal sealed partial class Picture
                 if (vote && active) d.Mark(n, u + 32, y + 66, 10);
             }
         }
-        Footer("LEFT / RIGHT   PICK     A / SPACE / ENTER / U   LOCK OR JOIN     ESC  PAUSE");
+        Prompt(Glyph.Horizontal, "PICK", 300);
+        ConfirmPrompt("LOCK OR JOIN", 610, 668);
+        Prompt(Glyph.Esc, "PAUSE", 912);
     }
 
     private void Celebrate(Siege result)

@@ -19,11 +19,18 @@ The published build runs offline. No SDK, editor, Steam account or installed fon
 | Keyboard 2 | Arrows | Enter | Right Shift | Backspace |
 | Keyboard 3 | IJKL | U | O | P |
 
-Escape pauses or backs out of menus. In the lobby it cancels an open character selection or edits a ready captain. Otherwise it drops the captain. Multiple keyboard seats share the keyboard's simultaneous key limit.
+Escape pauses or backs out of menus. In the lobby it closes the captain's editor or edits a ready captain. Otherwise it drops the captain. Multiple keyboard seats share the keyboard's simultaneous key limit.
 
 ### Hiring Hall
 
-After joining, press confirm on your name to see every recruit. Move to preview a trait, confirm to hire or back out to keep your current character. You can also change characters directly with left and right. Select an unlocked character for every seat before starting. Choosing a new recruit equips their signature outfit as a guest. You can then select a saved outfit without changing the trait.
+Everyone browses the same two-row roster independently. Your player badge follows your selection. Locked portraits show the required wave on your card. Confirm to ready up, or open Customize to change skin and coat colours. Up/down selects a row, left/right changes it. Choose a profile first to save colours, or stay a guest. Confirm saves; Back cancels. Each recruit keeps their signature gear.
+
+| Layout | Customize | Captain setup |
+| --- | --- | --- |
+| Gamepad | Y / north | X / west |
+| WASD | C | R |
+| Arrows | Delete | End |
+| IJKL | M | N |
 
 Four recruits start unlocked. Pip adds one free item to the supply at its source every 15 seconds. Zip moves 18% faster and has a one-in-three chance of stumbling every six seconds of movement. Brick carries an extra item at a slower pace. Grunt has standard handling. Clearing waves unlocks another 16 recruits through wave 20. Your saved best wave counts automatically. The gold chests show earned rewards without an extra confirmation.
 
@@ -35,7 +42,7 @@ While carrying goods, tap confirm to throw to a nearby teammate with space for t
 
 Watch for mid-wave supplies, speed boosts, overtime and catapult warnings from wave two. Leave the red circle before impact. Sappers can jam the forge or arrow rack in Full Siege. Stand on the hammer mat to clear the jam faster. Practice skips random incidents.
 
-Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain. In the lobby use up and down to pick a row and left and right to change it. Switch Guest to an orc portrait slot to save skin and coat colors. Each recruit has fixed accessories. The captain can choose Relaxed for gentler pressure and recovery, or pass the crown. Each player selects Ready and confirms or presses their Ready key directly. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. For WASD, press Left Shift to ready up, then Space to begin. Leave the last seat and press Back again to return to the title.
+Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. Leave the last seat and press Back again to return to the title.
 
 ### First shift
 

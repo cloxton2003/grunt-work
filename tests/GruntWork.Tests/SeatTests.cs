@@ -37,7 +37,7 @@ public class SeatTests
         Press(1);
         Press(0, true);
         Press(0);
-        Assert.Null(game.Browsing);
+        Assert.True(game.Team.Captain?.Ready);
         Assert.False(game.AllReady);
         Press(1, true);
         Press(1);

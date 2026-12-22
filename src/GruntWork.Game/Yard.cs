@@ -96,7 +96,7 @@ internal sealed partial class Picture
             d.Label(world.Incident, 640, 687, 3, Gold, 260);
         if (world.Spikes > 0) d.Label($"SPIKES {world.Spikes}", 146, 181, 2, Gold);
         if (world.Clock < 0)
-            d.Label("THROW   A / SPACE / ENTER / U", 1120, 108, 2, Cream, 270);
+            ConfirmPrompt("THROW", 1120, 115);
     }
 
     private void Hud(Siege world)

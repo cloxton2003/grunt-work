@@ -19,8 +19,11 @@ public class SoloTests(ITestOutputHelper output)
         Tap();
         if (relaxed)
         {
-            Send(-Vector2.UnitY); Send(); Send(-Vector2.UnitY); Send();
+            game.Tick([new("WASD", "WASD", default, Setup: true)]);
+            Send();
+            Send(Vector2.UnitY); Send();
             Send(Vector2.UnitX); Send();
+            Tap();
         }
         Tap(true);
         Tap();

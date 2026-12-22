@@ -85,7 +85,6 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     {
         audio?.Step();
         var before = session.Page;
-        var browsing = session.Browsing;
         session.Tick(capture && session.Page != Page.Check ? demo.Step(session) : hardware.Devices);
         if (before == Page.Yard && session.World is Siege world && session.Page != Page.Pause && session.Page != Page.Recovery)
         {
@@ -97,7 +96,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         if (before != Page.Yard && session.Page == Page.Yard) picture?.ResetEffects();
         if (before == Page.Yard && session.Page is Page.Cards or Page.Results && session.World?.Health > 0)
             audio?.Reward(session.Settings);
-        else if (session.Browsing != browsing || before != session.Page || before != Page.Yard && session.Input.Frame.Values.Any(c => c.A)) audio?.Play(Sound.Lock, session.Settings);
+        else if (before != session.Page || before != Page.Yard && session.Input.Frame.Values.Any(c => c.A || c.Customize || c.Setup)) audio?.Play(Sound.Lock, session.Settings);
     }
     protected override void Draw(GameTime gameTime)
     {
@@ -141,7 +140,8 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
             else if (yard.Clock < (yard.Wave == 5 ? 910 : 550)) return;
         }
         if (session.Page == Page.Lobby && session.Team.Members.Count < 5) return;
-        if (session.Browsing != null) name = "Gallery";
+        if (session.Page == Page.Lobby && session.Team.Members.Any(s => s.RecruitIndex == 3)) name = "Gallery";
+        if (session.Team.Members.Any(s => s.Panel == LobbyPanel.Colours)) name = "Customize";
         if (session.Page == Page.Lobby && session.AllReady) name = "Ready";
         if (recorded.Add(name))
         {

@@ -23,22 +23,58 @@ public class RecruitTests
     }
 
     [Fact]
-    public void GalleryPreviewsLockedRecruitsAndHiresUnlockedOnes()
+    public void OutfitsStayDistinctEvenWhenPlayersMatchColours()
     {
+        Assert.Equal(Roster.All.Length, Roster.All.DistinctBy(r => (r.Look.Hat, r.Look.Trinket)).Count());
         var game = new Session(new());
         Tap(game, confirm: true);
         Tap(game, confirm: true);
-        Tap(game, confirm: true);
-        game.Tick([new("WASD", "WASD", Vector2.UnitY)]);
-        game.Tick([new("WASD", "WASD", default)]);
-        Tap(game, confirm: true);
-        Assert.NotNull(game.Browsing);
-        Assert.Equal(0, game.Team.Captain?.RecruitIndex);
+        Tap(game, right: true);
+        var seat = Assert.Single(game.Team.Members);
+        Assert.Equal(Talent.Cute, seat.Character.Talent);
+        Assert.Equal(3, seat.Look.Hat); // Duck
+        game.Tick([new("WASD", "WASD", default, Customize: true)]);
+        Tap(game);
         game.Tick([new("WASD", "WASD", -Vector2.UnitY)]);
         Tap(game, right: true);
+        Tap(game);
+        game.Tick([new("WASD", "WASD", Vector2.UnitY)]);
+        Tap(game, right: true);
+        Tap(game);
+        game.Tick([new("WASD", "WASD", Vector2.UnitY)]);
+        Tap(game, right: true);
         Tap(game, confirm: true);
-        Assert.Null(game.Browsing);
-        Assert.Equal(Talent.Cute, game.Team.Captain?.Character.Talent);
+        Assert.Equal(seat.Character.Look with { Skin = 1, Coat = 1 }, seat.Look);
+        Assert.Equal(seat.Look, game.Settings.Profiles[0]);
+    }
+
+    [Fact]
+    public void PlayersBrowseAndCustomizeIndependently()
+    {
+        var game = new Session(new());
+        Tap(game, confirm: true);
+        Reading first = new("WASD", "WASD", default);
+        Reading second = new("ARROWS", "ARROWS", default);
+        void Step(Reading a, Reading b)
+        {
+            game.Tick([a, b]);
+            game.Tick([first, second]);
+        }
+        Step(first with { A = true }, second with { A = true });
+        Step(first with { Stick = Vector2.UnitY }, second with { Stick = Vector2.UnitX });
+        Step(first with { A = true }, second with { Customize = true });
+        var captain = game.Team.Members[0];
+        var pip = game.Team.Members[1];
+        Assert.Equal(Roster.Columns, captain.RecruitIndex);
+        Assert.False(captain.Ready);
+        Assert.Equal(Talent.Cute, pip.Character.Talent);
+        Step(first with { Stick = -Vector2.UnitY }, second with { Stick = Vector2.UnitX });
+        Assert.NotEqual(pip.Look, pip.Draft);
+        Step(first with { A = true }, second with { B = true });
+        Assert.True(captain.Ready);
+        Assert.Equal(pip.Character.Look, pip.Look);
+        Assert.Equal(LobbyPanel.Browse, pip.Panel);
+        Assert.False(game.Dirty);
     }
 
     [Fact]

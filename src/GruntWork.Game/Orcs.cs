@@ -12,13 +12,25 @@ internal sealed partial class Picture
         new(0, 641, 314, 286), new(315, 650, 311, 280), new(628, 663, 301, 253), new(932, 655, 322, 257)
     ];
 
-    private void Orc(Outfit look, int x, int y, int size, int stride = 0, int arm = 0, int face = 1)
+    private void Orc(Outfit look, int x, int y, int size, int stride = 0, int arm = 0, int face = 1, int? cropBottom = null)
     {
         float scale = size / 10f;
         float bob = Math.Abs(stride) * .6f;
         void Part(Rectangle source, float dx, float dy, float width, float height,
             bool mirror = false, float angle = 0, bool dyed = false)
         {
+            // Portraits share the live outfit, cropped at the chest without clipping the whole batch.
+            if (cropBottom is int bottom)
+            {
+                float visible = (bottom - y) / scale - dy + height / 2;
+                if (visible <= 0) return;
+                if (visible < height)
+                {
+                    source.Height = (int)Math.Ceiling(source.Height * visible / height);
+                    dy -= (height - visible) / 2;
+                    height = visible;
+                }
+            }
             d.Sprite(dyed ? outfits : crew, source, x + dx * scale * face, y + dy * scale,
                 width * scale, height * scale, mirror != (face < 0), angle * face);
         }

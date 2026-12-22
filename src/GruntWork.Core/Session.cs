@@ -127,37 +127,10 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         }
     }
 
-    public Seat? Browsing { get; private set; }
-    public int Preview { get; private set; }
-
-    private void Browse(Seat seat)
-    {
-        var cmd = For(seat);
-        if (!Team.Members.Contains(seat) || cmd.B)
-        {
-            Browsing = null;
-            Input.Guard();
-            return;
-        }
-        Preview = Wrap(Preview + cmd.X + cmd.Y * Roster.Columns, Roster.All.Length);
-        if (!cmd.A || Roster.All[Preview].Wave > Settings.Best) return;
-        if (Preview != seat.RecruitIndex) RecruitSeat(seat, Preview);
-        Browsing = null;
-        Input.Guard();
-    }
-
-    private static void RecruitSeat(Seat seat, int index)
-    {
-        seat.RecruitIndex = index;
-        seat.Profile = -1;
-        seat.Look = seat.Character.Look;
-    }
-
     public bool AllReady => Team.Members.Count > 0 && Team.Members.All(s => s.Ready);
 
     private void Lobby(Command lead)
     {
-        if (Browsing is Seat active) { Browse(active); return; }
         if (lead.B && Team.Captain == null) { Go(Page.Title); return; }
         if (Page == Page.Check && lead.Start)
         {
@@ -179,55 +152,95 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 if (cmd.B) seat.Ready = false;
                 continue;
             }
-            if (cmd.B) { Team.Drop(seat); continue; }
             if (Page == Page.Check)
-                seat.Position = Vector2.Clamp(seat.Position + cmd.Move * 5, new(90, 506), new(1190, 590));
-            else if (cmd.Start || seat.Row == 4 && cmd.A)
-                seat.Ready = seat.Character.Wave <= Settings.Best;
-            else if (seat.Row == 0 && cmd.A)
             {
-                Browsing = seat;
-                Preview = seat.RecruitIndex;
-                Input.Guard();
-                return;
+                if (cmd.B) Team.Drop(seat);
+                else seat.Position = Vector2.Clamp(seat.Position + cmd.Move * 5, new(90, 506), new(1190, 590));
+                continue;
             }
-            else Dress(seat, cmd);
+            switch (seat.Panel)
+            {
+                case LobbyPanel.Colours: EditColours(seat, cmd); break;
+                case LobbyPanel.Setup: ConfigureLobby(seat, cmd); break;
+                default: Browse(seat, cmd); break;
+            }
         }
         if (begin && captain == Team.Captain && AllReady) Begin();
     }
 
-    private void Dress(Seat seat, Command cmd)
+    private void Browse(Seat seat, Command cmd)
     {
-        if (seat != Team.Captain && seat.Row >= 5) seat.Row = 4;
-        seat.Row = Wrap(seat.Row + cmd.Y, seat == Team.Captain ? 8 : 5);
-        int step = cmd.A ? 1 : cmd.X;
-        if (step == 0) return;
-        var look = seat.Look;
-        switch (seat.Row)
+        if (cmd.B) { Team.Drop(seat); return; }
+        if (cmd.Setup && seat == Team.Captain)
         {
-            case 0:
-                RecruitSeat(seat, Wrap(seat.RecruitIndex + step, Roster.All.Length));
-                return;
-            case 1:
-                int next = seat.Profile;
-                do next = Wrap(next + 1 + step, 7) - 1;
-                while (next >= 0 && Team.Members.Any(s => s != seat && s.Profile == next));
-                seat.Profile = next;
-                var colors = next == -1 ? seat.Character.Look : Settings.Profiles[next];
-                seat.Look = seat.Character.Look with { Skin = colors.Skin, Coat = colors.Coat };
-                return;
-            case 2: look = look with { Skin = Wrap(look.Skin + step, 6) }; break;
-            case 3: look = look with { Coat = Wrap(look.Coat + step, 6) }; break;
-            case 4: return;
-            case 5:
-                if (seat == Team.Captain) Map = (Keep)Wrap((int)Map + step, Enum.GetValues<Keep>().Length);
-                return;
-            case 6: if (seat == Team.Captain) Relaxed = !Relaxed; return;
-            case 7: if (seat == Team.Captain) { Team.Pass(); Input.Guard(); } return;
+            seat.Panel = LobbyPanel.Setup;
+            seat.Row = 0;
+            return;
+        }
+        if (cmd.Direction != 0)
+        {
+            seat.RecruitIndex = Wrap(seat.RecruitIndex + cmd.X + cmd.Y * Roster.Columns, Roster.All.Length);
+            seat.Profile = -1;
+            seat.Look = seat.Character.Look;
         }
         if (seat.Character.Wave > Settings.Best) return;
-        seat.Look = look;
-        if (seat.Profile >= 0) { Settings.Profiles[seat.Profile] = look; Dirty = true; }
+        if (cmd.Customize)
+        {
+            seat.Panel = LobbyPanel.Colours;
+            seat.Draft = seat.Look;
+            seat.DraftProfile = seat.Profile;
+            seat.Row = 0;
+        }
+        else if (cmd.A || cmd.Start) seat.Ready = true;
+    }
+
+    private void EditColours(Seat seat, Command cmd)
+    {
+        if (cmd.B || cmd.A || cmd.Start)
+        {
+            seat.Panel = LobbyPanel.Browse;
+            if (cmd.B) return;
+            seat.Look = seat.Draft;
+            seat.Profile = seat.DraftProfile;
+            if (seat.Profile >= 0)
+            {
+                Settings.Profiles[seat.Profile] = seat.Look;
+                Dirty = true;
+            }
+            return;
+        }
+
+        seat.Row = Wrap(seat.Row + cmd.Y, 3);
+        if (cmd.X == 0) return;
+        var look = seat.Draft;
+        switch (seat.Row)
+        {
+            case 0: seat.Draft = look with { Skin = Wrap(look.Skin + cmd.X, 6) }; break;
+            case 1: seat.Draft = look with { Coat = Wrap(look.Coat + cmd.X, 6) }; break;
+            case 2:
+                int next = seat.DraftProfile;
+                do next = Wrap(next + 1 + cmd.X, Settings.Profiles.Length + 1) - 1;
+                while (next >= 0 && Team.Members.Any(other => other != seat &&
+                    (other.Profile == next || other.Panel == LobbyPanel.Colours && other.DraftProfile == next)));
+                seat.DraftProfile = next;
+                var colours = next < 0 ? seat.Character.Look : Settings.Profiles[next];
+                seat.Draft = look with { Skin = colours.Skin, Coat = colours.Coat };
+                break;
+        }
+    }
+
+    private void ConfigureLobby(Seat seat, Command cmd)
+    {
+        if (cmd.B || cmd.Setup || cmd.A || cmd.Start)
+        {
+            seat.Panel = LobbyPanel.Browse;
+            if (!cmd.B && cmd.A && seat.Row == 2) Team.Pass();
+            return;
+        }
+        seat.Row = Wrap(seat.Row + cmd.Y, 3);
+        if (cmd.X == 0) return;
+        if (seat.Row == 0) Map = (Keep)Wrap((int)Map + cmd.X, Enum.GetValues<Keep>().Length);
+        if (seat.Row == 1) Relaxed = !Relaxed;
     }
 
     private void OptionsFrom(Page parent) { settingsParent = parent; Go(Page.Settings); }

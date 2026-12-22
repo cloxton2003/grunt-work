@@ -31,11 +31,23 @@ internal sealed class Playback(bool full = false, bool relaxed = false)
         if (session.Page == Page.Title) return new(id, id, full && i == 0 && frame == 2 ? Vector2.UnitY : default, i == 0 && frame == 4);
         if (session.Page == Page.Lobby)
         {
-            Vector2 move = default;
-            if (relaxed && i == 0)
-                move = frame is 6 or 8 ? -Vector2.UnitY : frame == 10 ? Vector2.UnitX : default;
-            bool gallery = !relaxed && i == 0 && frame is 6 or 12;
-            return new(id, id, move, frame == 4 || gallery, false, frame == 15 || i == 0 && frame == 17);
+            bool captain = i == 0;
+            var move = relaxed && captain ? frame switch
+            {
+                8 => Vector2.UnitY,
+                10 => Vector2.UnitX,
+                _ => default
+            } : Vector2.Zero;
+            // Preview different portraits, then restore the baseline crew for the siege.
+            if (!relaxed && i > 0)
+            {
+                int steps = Math.Min(i, 3);
+                if (frame % 2 == 0 && frame >= 6 && frame < 6 + steps * 2) move = Vector2.UnitX;
+                if (frame % 2 == 0 && frame >= 14 && frame < 14 + steps * 2) move = -Vector2.UnitX;
+            }
+            return new(id, id, move, frame == 4 || captain && frame is 12 or 23,
+                Start: frame == 21, Customize: captain && !relaxed && frame == 10,
+                Setup: captain && relaxed && frame == 6);
         }
         if (session.Page == Page.Pause) return new(id, id, default, Start: i == 0 && frame == 12);
         if (!checkedPause && session.Page == Page.Yard && session.World?.Clock >= 400 && i == 0)

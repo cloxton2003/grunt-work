@@ -31,7 +31,7 @@ internal sealed partial class Picture
         if (game.Page != Page.Yard) d.Scene(backdrop);
         if (game.Page is not (Page.Title or Page.Yard))
         {
-            d.Opacity = .77f;
+            d.Opacity = game.Page == Page.Lobby ? .36f : .77f;
             d.Box(0, 0, 1280, 720, Black);
             d.Opacity = 1;
         }
@@ -43,7 +43,8 @@ internal sealed partial class Picture
                 d.Text("KEEP THE WALL  /  FEED THE TOWERS", 640, 168, 3, Rust, max: 540);
                 Menu(Session.Title, 224);
                 d.Panel(349, 635, 582, 54);
-                d.Text("SELECT    A  /  SPACE  /  ENTER     1 - 6 GRUNTS", 640, 651, max: 548);
+                ConfirmPrompt("SELECT", 565, 662);
+                d.Text("1 - 6 GRUNTS", 789, 654, 2, Gold);
                 break;
             case Page.Lobby: Lobby(); break;
             case Page.Check: Check(readings); break;
@@ -53,13 +54,19 @@ internal sealed partial class Picture
                 string[] values = [$"{p.Volume}", Toggle(p.Quiet), Toggle(p.ReducedMotion), Toggle(p.Shake), $"{p.DeadZone}% ", Toggle(p.Windowed), ""];
                 d.Label("SETTINGS", 640, 55, 7, Gold);
                 Menu(Session.Options.Select((v, i) => v + " " + values[i]).ToArray(), 145);
-                Footer("< >  CHANGE     B  BACK     ALT + ENTER  WINDOW");
+                Prompt(Glyph.Horizontal, "CHANGE", 375);
+                Prompt(KeysFor(game.Team.Captain?.Device ?? "WASD").Back, "BACK", 560);
+                Icon(Glyph.Alt, 710, 668);
+                d.Label("+", 735, 661, 2);
+                Prompt(Glyph.Enter, "WINDOW", 760);
                 break;
             case Page.Pause:
                 d.Label("ON BREAK", 640, 80, 8, Gold);
                 Menu(Session.Pause, 188);
                 Guide();
-                Footer($"CAPTAIN  {game.Team.Captain?.Number + 1}     ESC / B  RESUME");
+                d.Label($"CAPTAIN  {game.Team.Captain?.Number + 1}", 535, 661, 2, Gold);
+                Icon(Glyph.Esc, 660, 668);
+                Prompt(KeysFor(game.Team.Captain?.Device).Back, "RESUME", 704);
                 break;
             case Page.Recovery:
                 d.Label("GRUNT MISSING", 640, 106, 7, Gold);
@@ -69,8 +76,9 @@ internal sealed partial class Picture
                     d.Mark(seat.Number, x, 280);
                     Orc(seat.Look, x, 435, 15);
                 }
-                d.Label($"< >  SEAT {game.Missing[game.Cursor].Number + 1}     A  RECLAIM", 640, 510, 4);
-                Footer("JOINED PLAYER START  /  CONTINUE WITH FEWER");
+                Prompt(Glyph.Horizontal, $"SEAT {game.Missing[game.Cursor].Number + 1}", 436, 520);
+                ConfirmPrompt("RECLAIM", 770, 520);
+                Prompt(KeysFor(game.Team.Captain?.Device).Start, "CONTINUE WITH FEWER", 515);
                 break;
             case Page.Yard when game.World is Siege siege:
                 Yard(siege);
@@ -103,7 +111,7 @@ internal sealed partial class Picture
             Goods(r.Product, 283, y, 20);
         }
         d.Panel(926, 188, 309, 380);
-        d.Text("THROW   A / SPACE / ENTER / U", 1080, 215, 3, Gold, max: 277);
+        ConfirmPrompt("THROW", 1080, 225);
         string[] lines = ["STOP TO TAKE", "WALK TO DROP", "STAND TO WORK", "RETURN GOODS"];
         uint[] tones = [Teal, Gold, 0xc2afe5, Muted];
         for (int i = 0; i < 4; i++)
@@ -138,100 +146,6 @@ internal sealed partial class Picture
             d.Text(rows[i], 640, y + 15, 3, chosen ? Cream : 0xeee2c9, max: half * 2 - 88);
         }
     }
-    private static (string Confirm, string Back, string Start) LobbyKeys(string? device) => device switch
-    {
-        "WASD" => ("SPACE", "Q", "LSHIFT"),
-        "ARROWS" => ("ENTER", "RSHIFT", "BACKSPACE"),
-        "IJKL" => ("U", "O", "P"),
-        _ => ("A", "B", "START")
-    };
-
-    private void Keycap(string key, int x, int y)
-    {
-        int w = Math.Max(30, 10 * key.Length + 12);
-        d.Box(x - w / 2, y - 3, w, 25, Black);
-        d.Box(x - w / 2, y - 5, w, 24, Cream);
-        d.Text(key, x, y, 2, Black, max: w - 6);
-    }
-
-    private void Lobby()
-    {
-        if (game.Browsing is Seat seat) { Gallery(seat); return; }
-        string mode = game.Mode == Mode.Practice ? "PRACTICE" : game.Mode + " SIEGE";
-        int unlocked = Roster.All.Count(r => r.Wave <= game.Settings.Best);
-        d.Label($"{mode}  /  CREW   {unlocked} OF {Roster.All.Length}", 640, 38, 5, Gold);
-        d.Panel(228, 90, 824, 42);
-        d.Text("JOIN", 284, 104, 2, Gold);
-        Keycap("SPACE", 365, 104);
-        d.Text("WASD", 443, 104, 2);
-        Keycap("ENTER", 538, 104);
-        d.Text("ARROWS", 628, 104, 2);
-        Keycap("U", 723, 104);
-        d.Text("IJKL", 780, 104, 2);
-        Keycap("A", 874, 104);
-        d.Text("GAMEPAD", 963, 104, 2);
-        for (int n = 0; n < 6; n++)
-        {
-            int x = 160 + 192 * n;
-            var s = game.Team.Members.FirstOrDefault(s => s.Number == n);
-            d.Panel(x - 90, 161, 180, 478, s == null ? Brass : Seats[n]);
-            d.Mark(n, x, 190);
-            if (s == null)
-            {
-                d.Text("+", x, 348, 4, Brass);
-                d.Text("OPEN", x, 395, 2, Muted);
-                continue;
-            }
-            var recruit = s.Character;
-            bool locked = recruit.Wave > game.Settings.Best;
-            d.Text($"{s.RecruitIndex + 1}/{Roster.All.Length}", x + 53, 183, 2, Muted);
-            Orc(s.Look, x, 301, recruit.Talent == Talent.Cute ? 9 : 11, Wave(2, 9 + n));
-            d.Text(recruit.Benefit, x, 312, 2, Teal, max: 158);
-            d.Text(recruit.Quirk, x, 334, 2, Cream, max: 158);
-            var keys = LobbyKeys(s.Device);
-            string device = keys.Confirm == "A" ? "GAMEPAD" : s.Device ?? "GAMEPAD";
-            d.Text(locked ? $"BEAT WAVE {recruit.Wave}" : device, x, 356, 2, locked ? Red : Gold);
-            bool captain = s == game.Team.Captain;
-            if (captain) d.Label("CAPTAIN", x, 143, 2, Gold);
-            if (s.Ready)
-            {
-                d.Text(recruit.Name, x, 400, 3);
-                d.Box(x - 78, 452, 156, 44, Teal);
-                d.Text("READY", x, 463, 3, Black);
-                Keycap(keys.Back, x - 33, 538);
-                d.Text("EDIT", x + 40, 538, 2);
-                continue;
-            }
-
-            string[] rows = [$"< {recruit.Name} >", s.Profile < 0 ? "GUEST" : $"ORC {s.Profile + 1}",
-                $"SKIN    {s.Look.Skin + 1}", $"COAT    {s.Look.Coat + 1}", "READY",
-                game.Map.ToString().ToUpperInvariant(), game.Relaxed ? "RELAXED" : "STANDARD", "PASS CROWN"];
-            for (int i = 0; i < (captain ? rows.Length : 5); i++)
-            {
-                int y = 385 + 26 * i;
-                bool focus = i == s.Row;
-                if (focus || i == 4)
-                    d.Box(x - 80, y - 5, 160, 24, focus ? Seats[n] : locked ? Muted : Teal);
-                if (i == 4)
-                {
-                    Keycap(keys.Start, x - 27, y);
-                    d.Text(locked ? "LOCK" : "READY", x + 51, y, 2, Black, max: 53);
-                }
-                else d.Text(rows[i], x, y, 2, focus ? Black : Cream, max: 150);
-            }
-            Keycap(keys.Back, x - 35, 606);
-            d.Text("LEAVE", x + 40, 606, 2, Muted);
-        }
-        if (game.AllReady)
-        {
-            d.Panel(480, 652, 320, 50, Gold);
-            Keycap(LobbyKeys(game.Team.Captain?.Device).Confirm, 540, 670);
-            d.Text("BEGIN", 678, 666, 3, Gold);
-        }
-        else if (game.Team.Captain == null) d.Label("ESC   TITLE", 640, 670, 2);
-        else d.Label("UP / DOWN   SELECT      LEFT / RIGHT   CHANGE      CONFIRM NAME   VIEW CREW", 640, 670, 2);
-    }
-
     private void Check(IReadOnlyList<Reading> readings)
     {
         d.Label($"CONTROLLER CHECK   /   LIMIT {GamePad.MaximumGamePadCount}", 640, 38, 4, Gold);
@@ -246,7 +160,16 @@ internal sealed partial class Picture
             d.Oval(x + 34, y + 24, 19, 19, Black);
             d.Oval(x + 34 + (int)(raw.Stick.X * 13), y + 24 + (int)(raw.Stick.Y * 13), 6, 6, Teal);
             d.Text(raw.Name, x + 66, y + 16, 2, Cream, false, 306);
-            d.Text($"{(raw.A ? "A" : "-")} {(raw.B ? "B" : "-")} {(raw.Start ? "START" : "-")}", x + 445, y + 16, 2, Gold);
+            var keys = KeysFor(raw.Id);
+            void Indicator(Glyph key, int offsetX, bool pressed)
+            {
+                d.Opacity = pressed ? 1 : .4f;
+                Icon(key, x + offsetX, y + 24);
+                d.Opacity = 1;
+            }
+            Indicator(keys.Confirm, 400, raw.A);
+            Indicator(keys.Back, 445, raw.B);
+            Indicator(keys.Start, 490, raw.Start);
             if (game.Team.Find(raw.Id) is Seat seat) d.Mark(seat.Number, x + 540, y + 24);
         }
         for (int i = 0; i < 6; i++)
@@ -257,7 +180,8 @@ internal sealed partial class Picture
             d.Label($"P{i + 1}", x + 9, 369, 3, game.Team.Members.Any(s => s.Number == i) ? Seats[i] : Muted);
         }
         foreach (var seat in game.Team.Members) Player(seat);
-        d.Label("WASD   F / G / T      ARROWS   ENTER / R SHIFT / BACKSPACE", 640, 611, 3, Gold);
-        Footer("A  JOIN    B  LEAVE / BACK    START  CLEAR + EXIT");
+        ConfirmPrompt("JOIN", 390, 658);
+        Prompt(KeysFor(game.Team.Captain?.Device ?? "WASD").Back, "LEAVE / BACK", 530, 658);
+        Prompt(KeysFor(game.Team.Captain?.Device ?? "WASD").Start, "CLEAR + EXIT", 800, 658);
     }
 }
