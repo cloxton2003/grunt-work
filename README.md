@@ -82,7 +82,24 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 4. From wave 2, logs and bars can also become gate repair kits at the right bench. Extra repairs bank up to 60 armor. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
 5. Last until the horn. Bosses have to fall even after the horn. Take a perk between waves and vote on fortress upgrades when offered. Each player picks independently. After 20 seconds the highlighted choices apply. Unassigned players can join during choices and pick missed perks. Combat upgrades reset on replay.
 
-Each wave opens with “Enemies at the gate!” and a brief caption in the timer. Orcs call out at most two different supply shortages per wave, at least 20 seconds apart. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`; only regenerating them with [Calls.ps1](tools/Calls.ps1) requires Windows SAPI David.
+Each wave opens with “Enemies at the gate!” and a brief caption in the timer. Orcs call out at most two different supply shortages per wave, at least 20 seconds apart. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`.
+
+### Changing the voices
+
+Replace an MP3 in [Recordings](tools/Recordings) or change its mapping in [Calls.psd1](tools/Calls.psd1). Run `dotnet build -c Release` once to make the game's NLayer decoder available. The importer trims quiet edges, mixes to mono and matches peak levels without applying the synthetic growl.
+
+For speech synthesis instead, clear that line's `Recording` and set `Voice` or use `DefaultVoice`. Rate, pitch, growl and SAPI text only affect synthesized lines. Update shortage captions separately in [Effects.cs](src/GruntWork.Game/Effects.cs).
+
+From the repository root in Windows PowerShell:
+
+```powershell
+.\tools\Calls.ps1 -List                   # Installed voices and planned assignments
+.\tools\Calls.ps1 -Preview -Call Ore      # Play a temporary clip; omit -Call Ore for all
+.\tools\Calls.ps1 -Call Ore               # Replace only Ore.wav
+.\tools\Calls.ps1                         # Replace all eight WAVs
+```
+
+Rebuild the game after replacing clips. For your own recordings, replace the matching files in [Calls](src/GruntWork.Game/Calls) directly (mono 16-bit PCM WAV, 22050 Hz). Regenerating those calls overwrites custom recordings.
 
 Look for smoke and a small fire on a damaged tower. Multiple flames mark a disabled tower or workshop. The hammer and small bar at its base show where to stand and how much integrity has been restored.
 

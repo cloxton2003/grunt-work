@@ -25,9 +25,9 @@ internal sealed partial class Picture
         string line = call.Item switch
         {
             Item.Arrows => "QUIVERS EMPTY!",
-            Item.Log => "CHOP MORE WOOD!",
-            Item.Iron => "HAUL THAT IRON!",
-            Item.Ore => "DIG UP ORE!",
+            Item.Log => "NEED MORE WOOD!",
+            Item.Iron => "WHERE'S THE IRON?",
+            Item.Ore => "MORE ORE!",
             Item.Tar => "FETCH THE TAR!",
             Item.Kit => "PATCH THE GATE!",
             _ => "BRING THE OIL!"
