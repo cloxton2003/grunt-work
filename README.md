@@ -21,7 +21,21 @@ The published build runs offline. No SDK, editor, Steam account or installed fon
 
 Escape pauses or backs out of menus. In the lobby it closes the captain's editor or edits a ready captain. Otherwise it drops the captain. Multiple keyboard seats share the keyboard's simultaneous key limit.
 
+### Music
+
+Drop tracks directly into any of these folders under `src/GruntWork.Game/Music/` and rebuild, or edit the same folders under `Music/` beside the executable and restart:
+
+- `menu/` — title, Hiring Hall and Controller Check
+- `gameplay/` — preparation, waves, upgrades and voting, without restarting between them
+- `victory/` and `defeat/` — the corresponding results screen
+
+The build copies the music tree. At startup the desktop game scans each folder (not subfolders) for MP3, OGG Vorbis and WAV, ignoring extension case. Use mono or stereo at 44.1 or 48 kHz, preferably 16-bit PCM for WAV. MP3 and Vorbis stream; WAV loads into memory. No tracks or manifest are required. Missing or empty folders are silent; unreadable tracks are skipped. Each folder shuffles without replacement and tracks crossfade for up to 1.5 seconds. Settings saves SFX and music levels independently; Mute silences both. Phones only send input and never request browser audio playback.
+
 ### Hiring Hall
+
+**Join with Phone:** In Controller Check or the Hiring Hall press **RB** or **F2**. Scan the same QR on each phone using the PC's trusted private network (not isolated guest Wi-Fi). Use a regular browser tab and keep it awake. Scanning connects a controller; tap **A · Join** to take a seat. Press RB or F2 again to hide the panel. The code rotates in under two minutes. The local HTTP/WebSocket listener starts only on request and stops on exit. Traffic is not encrypted.
+
+Drag anywhere on the stick pad to steer; tap **A · Throw** with another finger while aiming. Watch the TV for menus. Refresh the same tab to reconnect. After 250 ms without input controls go neutral; after three seconds the game drops the device. In Recovery, select a missing orc and press A to reclaim it. After 30 seconds away you may need a new scan in the hall or check.
 
 Everyone browses the same two-row roster independently. Your player badge follows your selection. Locked portraits show the required wave on your card. Confirm to ready up, or open Customize to change skin and coat colours. Up/down selects a row, left/right changes it. Choose a profile first to save colours, or stay a guest. Confirm saves; Back cancels. Each recruit keeps their signature gear.
 

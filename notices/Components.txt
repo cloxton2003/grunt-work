@@ -1,6 +1,6 @@
 Grunt Work uses MonoGame.Framework.DesktopGL 3.8.6.1 (Microsoft Public License),
 MonoGame.Library.SDL 2.32.10.2, MonoGame.Library.OpenAL 1.24.3.4, NVorbis
-0.10.4 and the Microsoft .NET 10 runtime. See companion notices in this folder.
+0.10.4, NLayer 1.16.0 and the Microsoft .NET 10 runtime. See companion notices in this folder.
 
 Lettering uses glyphs from Alegreya SC Black and Alegreya Sans ExtraBold.
 See AlegreyaSC.txt and AlegreyaSans.txt for the SIL Open Font License and credits.

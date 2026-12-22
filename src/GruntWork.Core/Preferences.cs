@@ -20,6 +20,7 @@ public sealed class Preferences
     public bool ReducedMotion { get; set; }
     public bool Shake { get; set; } = true;
     public int Volume { get; set; } = 7;
+    public int MusicVolume { get; set; } = 5;
     public int DeadZone { get; set; } = 18;
     public static IReadOnlyList<int> HatWaves { get; } = [1, 3, 5, 10];
     [System.Text.Json.Serialization.JsonIgnore]
@@ -32,7 +33,7 @@ public sealed class Preferences
     }
 
     internal bool Valid => Version == 1 && Profiles is { Length: 6 } && Profiles.All(p => p.Valid && p.Hat < Hats)
-        && Volume is >= 0 and <= 10 && Best is >= 0 and <= 20 && DeadZone is >= 5 and <= 40;
+        && Volume is >= 0 and <= 10 && MusicVolume is >= 0 and <= 10 && Best is >= 0 and <= 20 && DeadZone is >= 5 and <= 40;
 }
 
 public sealed class SaveFile(string folder)

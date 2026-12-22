@@ -14,6 +14,7 @@ internal sealed partial class Picture
         var captain = game.Team.Captain;
         d.Panel(18, 16, 1244, 58, Gold, Pine);
         d.Text("CHOOSE YOUR ORC", 46, 29, 4, Gold, false);
+        d.Label("RB / F2   JOIN WITH PHONE", 432, 36, 2, Teal, 212);
         d.Text($"{game.Mode}  /  {game.Map}  /  {(game.Relaxed ? "RELAXED" : "STANDARD")}",
             748, 36, 2, Cream, max: 390);
         CheckMark(1040, 45);

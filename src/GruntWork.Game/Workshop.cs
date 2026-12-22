@@ -23,6 +23,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     private readonly Playback demo = new();
     private readonly HashSet<string> recorded = [];
     private Foley? audio;
+    private MusicPlayer? music;
     public Workshop(string[] args)
     {
         display = new(this) { HardwareModeSwitch = false, SynchronizeWithVerticalRetrace = true };
@@ -52,6 +53,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     protected override void LoadContent()
     {
         audio = new();
+        if (!capture) music = new();
         batch = new(GraphicsDevice);
         ink = new(GraphicsDevice);
         picture = new(ink, session);
@@ -59,8 +61,9 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     }
     protected override void Update(GameTime gameTime)
     {
+        music?.Update(session, (float)gameTime.ElapsedGameTime.TotalSeconds);
         if (!IsActive && !capture) { ResetElapsedTime(); return; }
-        if (hardware.Poll(session) && !capture)
+        if (hardware.Poll(session, capture) && !capture)
         {
             session.Settings.Windowed = !windowed;
             session.Dirty = true;
@@ -104,6 +107,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         GraphicsDevice.SetRenderTarget(stage);
         ink.Begin();
         picture.Draw(hardware.Devices);
+        hardware.Phones.Draw(ink, session.Page);
         if (saveFailed && session.Page != Page.Yard) ink.Label("SAVE FAILED", 640, 7, 2, Ink.Red);
         ink.End();
         GraphicsDevice.SetRenderTarget(null);
@@ -169,7 +173,9 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
 
     protected override void UnloadContent()
     {
+        music?.Dispose();
         audio?.Dispose();
+        hardware.Phones.Dispose();
         stage?.Dispose();
         ink?.Dispose();
         batch?.Dispose();

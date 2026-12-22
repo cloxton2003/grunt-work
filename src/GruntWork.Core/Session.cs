@@ -20,7 +20,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private readonly Random seeds = new(seed);
     public static readonly string[] Title = ["QUICK SIEGE", "FULL SIEGE", "PRACTICE", "CONTROLLER CHECK", "SETTINGS", "QUIT"];
     public static readonly string[] Pause = ["RESUME", "RESTART", "PASS CROWN", "SETTINGS", "LOBBY", "QUIT"];
-    public static readonly string[] Options = ["VOLUME", "MUTE", "REDUCED MOTION", "SHAKE", "DEAD ZONE", "WINDOWED", "DONE"];
+    public static readonly string[] Options = ["SFX VOLUME", "MUSIC VOLUME", "MUTE", "REDUCED MOTION", "SHAKE", "DEAD ZONE", "WINDOWED", "DONE"];
     public static readonly string[] Results = ["PLAY AGAIN", "LOBBY", "TITLE"];
     public Command For(Seat seat) => seat.Device is string id ? Input.Frame.GetValueOrDefault(id) : default;
     private static int Wrap(int value, int count) => (value + count) % count;
@@ -247,17 +247,18 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private void Configure(Command cmd)
     {
         Cursor = Wrap(Cursor + cmd.Y, Options.Length);
-        if (cmd.B || cmd.A && Cursor == 6) { Go(settingsParent); return; }
+        if (cmd.B || cmd.A && Cursor == Options.Length - 1) { Go(settingsParent); return; }
         int step = cmd.A ? 1 : cmd.X;
         if (step == 0) return;
         switch (Cursor)
         {
             case 0: Settings.Volume = Math.Clamp(Settings.Volume + step, 0, 10); break;
-            case 1: Settings.Quiet = !Settings.Quiet; break;
-            case 2: Settings.ReducedMotion = !Settings.ReducedMotion; break;
-            case 3: Settings.Shake = !Settings.Shake; break;
-            case 4: Settings.DeadZone = Math.Clamp(Settings.DeadZone + step, 5, 40); break;
-            case 5: Settings.Windowed = !Settings.Windowed; break;
+            case 1: Settings.MusicVolume = Math.Clamp(Settings.MusicVolume + step, 0, 10); break;
+            case 2: Settings.Quiet = !Settings.Quiet; break;
+            case 3: Settings.ReducedMotion = !Settings.ReducedMotion; break;
+            case 4: Settings.Shake = !Settings.Shake; break;
+            case 5: Settings.DeadZone = Math.Clamp(Settings.DeadZone + step, 5, 40); break;
+            case 6: Settings.Windowed = !Settings.Windowed; break;
         }
         Dirty = true;
     }

@@ -151,8 +151,10 @@ public class RulesTests
             options.Profiles[3] = new(4, 6, 1, 2);
             Assert.True(store.Write(options));
             options.Volume = 1;
+            options.MusicVolume = 9;
             Assert.True(store.Write(options));
             Assert.Equal(1, store.Load().Volume);
+            Assert.Equal(9, store.Load().MusicVolume);
             File.WriteAllText(Path.Combine(root, "save.json"), "{");
             Assert.Equal(5, store.Load().Best);
             Assert.Equal(options.Profiles[3], store.Load().Profiles[3]);

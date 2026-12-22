@@ -51,7 +51,7 @@ internal sealed partial class Picture
             case Page.Settings:
                 var p = game.Settings;
                 string Toggle(bool b) => b ? "ON" : "OFF";
-                string[] values = [$"{p.Volume}", Toggle(p.Quiet), Toggle(p.ReducedMotion), Toggle(p.Shake), $"{p.DeadZone}% ", Toggle(p.Windowed), ""];
+                string[] values = [$"{p.Volume}", $"{p.MusicVolume}", Toggle(p.Quiet), Toggle(p.ReducedMotion), Toggle(p.Shake), $"{p.DeadZone}% ", Toggle(p.Windowed), ""];
                 d.Label("SETTINGS", 640, 55, 7, Gold);
                 Menu(Session.Options.Select((v, i) => v + " " + values[i]).ToArray(), 145);
                 Prompt(Glyph.Horizontal, "CHANGE", 375);
@@ -135,7 +135,7 @@ internal sealed partial class Picture
         for (int i = 0; i < rows.Length; i++)
         {
             bool chosen = i == game.Cursor;
-            int y = top + 65 * i;
+            int y = top + (game.Page == Page.Settings ? 61 : 65) * i;
             int half = game.Page == Page.Title ? 201 : 241;
             d.Panel(640 - half, y, 2 * half, 53, chosen ? Gold : Brass, chosen ? Rust : Slate);
             if (chosen)
@@ -181,6 +181,7 @@ internal sealed partial class Picture
         }
         foreach (var seat in game.Team.Members) Player(seat);
         ConfirmPrompt("JOIN", 390, 658);
+        d.Label("RB / F2   JOIN WITH PHONE", 174, 649, 2, Teal, 275);
         Prompt(KeysFor(game.Team.Captain?.Device ?? "WASD").Back, "LEAVE / BACK", 530, 658);
         Prompt(KeysFor(game.Team.Captain?.Device ?? "WASD").Start, "CLEAR + EXIT", 800, 658);
     }

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\GruntWork.Core\GruntWork.Core.csproj" />
@@ -6,9 +6,14 @@
 
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Content Include="phone.html" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="NLayer" Version="1.16.0" />
+    <PackageReference Include="QRCoder" Version="1.7.0" />
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Music/**/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Art/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../notices/*.txt" Link="notices/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(NetCoreRoot)LICENSE.txt" Link="notices/DotNet.txt" CopyToPublishDirectory="PreserveNewest" />

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grunt Work · Gamepad</title>
+<style>
+* { box-sizing:border-box; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+body { margin:0; height:100dvh; overflow:hidden; background:#102823; color:#fff4d9;
+  font:bold clamp(15px,4vmin,24px) system-ui; display:grid; grid-template-rows:auto 1fr;
+  padding: max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)) }
+header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px }
+main,section { display:grid; grid-template-columns:1fr 1fr; gap:3vmin }
+section { grid-template-rows:1fr 1fr 1.6fr }
+button { border:2px solid #b09462; border-radius:5vmin; background:#303b39; color:inherit; font:inherit; padding:8px; box-shadow:0 4px #071611 }
+button:disabled { opacity:.55 }
+button.active { filter:brightness(1.45); transform:translateY(3px) }
+#a { grid-column:span 2; background:#68e6ba; color:#102823; font-size:1.4em }
+#a.yard { background:#ffc45c; font-size:1.8em }
+#stick { position:relative; overflow:hidden; border-radius:6vmin; background:#193832 }
+#ring,#knob { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50% }
+#ring { width:38vmin; height:38vmin; border:3px dashed #b09462 }
+#knob { width:16vmin; height:16vmin; background:#ffc45c }
+@media (orientation:portrait) { main { grid-template-columns:1fr; grid-template-rows:1fr 1fr } }
+</style>
+<header><strong>GRUNT WORK</strong><output>Connecting…</output><button data-bit="4">Start</button></header>
+<main>
+<div id="stick"><div id="ring"><div id="knob"></div></div></div>
+<section>
+<button data-bit="16">X · Setup</button><button data-bit="8">Y · Customize</button>
+<button data-bit="2" style="grid-column:span 2">B · Back</button>
+<button data-bit="1" id="a">A · Join</button>
+</section>
+</main>
+<script>
+const output = document.querySelector('output');
+const buttons = document.querySelectorAll('button');
+const stick = document.querySelector('#stick');
+const ring = document.querySelector('#ring');
+const knob = document.querySelector('#knob');
+const confirmButton = document.querySelector('#a');
+const invitation = location.hash.slice(1);
+const input = new Int8Array(3);
+let token = sessionStorage.getItem('pad');
+let socket, timer, lastAck, steering, originX, originY;
+const held = new Map();
+
+function send() {
+  if (socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 256) socket.send(input);
+}
+function center() {
+  steering = undefined;
+  input[0] = input[1] = 0;
+  ring.style.left = ring.style.top = '50%';
+  knob.style.margin = '0';
+}
+function clearInput() {
+  center();
+  held.clear();
+  input[2] = 0;
+  for (const button of buttons) button.classList.remove('active');
+  send();
+}
+function showStatus(message, connected = false) {
+  output.textContent = message;
+  for (const button of buttons) button.disabled = !connected;
+}
+function connect() {
+  clearTimeout(timer);
+  if (document.hidden) return;
+  showStatus('Connecting…');
+  const ws = socket = new WebSocket('ws://' + location.host + '/pad');
+  lastAck = Date.now();
+  ws.onopen = () => ws.send(token || invitation);
+  let paired = false, previousStatus;
+  ws.onmessage = event => {
+    if (socket !== ws) return;
+    lastAck = Date.now();
+    if (!paired) {
+      token = event.data;
+      sessionStorage.setItem('pad', token);
+      history.replaceState(null, '', '/');
+      paired = true;
+      clearInput();
+      return;
+    }
+    if (event.data === 'Waiting' || previousStatus === event.data) return;
+    previousStatus = event.data;
+    const [page, number] = event.data.split(':');
+    const full = number === '-1';
+    showStatus(full ? 'Party full' : number === '0' ? 'Connected' : 'Player ' + number + ' · Connected', true);
+    confirmButton.disabled = full;
+    confirmButton.classList.toggle('yard', page === 'Yard');
+    confirmButton.textContent = page === 'Yard' ? 'A · Throw' :
+      number === '0' && ['Lobby','Check','Cards','Vote'].includes(page) ? 'A · Join' : 'A · Confirm';
+  };
+  ws.onclose = event => {
+    if (socket !== ws) return;
+    clearInput();
+    if (event.code === 1008) {
+      sessionStorage.removeItem('pad');
+      showStatus('Scan a new QR · Check capacity');
+      return;
+    }
+    showStatus('Reconnecting…');
+    timer = setTimeout(connect, 500);
+  };
+}
+stick.onpointerdown = event => {
+  if (steering !== undefined || buttons[0].disabled) return;
+  stick.setPointerCapture(event.pointerId);
+  steering = event.pointerId;
+  originX = event.clientX;
+  originY = event.clientY;
+  const rect = stick.getBoundingClientRect();
+  ring.style.left = originX - rect.left + 'px';
+  ring.style.top = originY - rect.top + 'px';
+};
+stick.onpointermove = event => {
+  if (event.pointerId !== steering) return;
+  const x = event.clientX - originX, y = event.clientY - originY;
+  const radius = ring.clientWidth / 2;
+  const scale = Math.max(radius, Math.hypot(x,y));
+  input[0] = Math.round(100*x/scale);
+  input[1] = Math.round(100*y/scale);
+  knob.style.margin = (radius*y/scale) + 'px 0 0 ' + (radius*x/scale) + 'px';
+};
+stick.onlostpointercapture = stick.onpointerup = stick.onpointercancel = event => {
+  if (event.pointerId === steering) { center(); send(); }
+};
+for (const button of buttons) {
+  const bit = Number(button.dataset.bit);
+  button.onpointerdown = event => {
+    if (button.disabled || held.has(button)) return;
+    button.setPointerCapture(event.pointerId);
+    held.set(button,event.pointerId);
+    button.classList.add('active');
+    input[2] |= bit;
+    send();
+  };
+  button.onlostpointercapture = button.onpointerup = button.onpointercancel = event => {
+    if (held.get(button) !== event.pointerId) return;
+    held.delete(button);
+    button.classList.remove('active');
+    input[2] &= ~bit;
+    send();
+  };
+}
+document.oncontextmenu = event => event.preventDefault();
+window.onblur = clearInput;
+window.onpagehide = () => { clearInput(); socket?.close(); };
+document.onvisibilitychange = () => {
+  if (document.hidden) window.onpagehide();
+  else if (!socket || socket.readyState >= 2) connect();
+};
+setInterval(() => {
+  if (document.hidden || !socket) return;
+  if (Date.now() - lastAck > 2000 && socket.readyState < 2) {
+    clearInput();
+    socket.close();
+    connect();
+  } else send();
+}, 1000/30);
+connect();
+</script>
+</html>

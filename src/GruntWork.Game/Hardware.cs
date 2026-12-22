@@ -10,9 +10,11 @@ internal sealed class Hardware
     private readonly Dictionary<int, (string Id, string Label, string? Model)> pads = [];
     private int generation;
     private bool toggleHeld;
-    public bool Poll(Session session)
+    public PhonePanel Phones { get; } = new();
+    public bool Poll(Session session, bool capture)
     {
         Devices.Clear();
+        bool pair = false;
         for (int i = 0; i < GamePad.MaximumGamePadCount; i++)
         {
             var pad = GamePad.GetState(i, GamePadDeadZone.None);
@@ -22,6 +24,7 @@ internal sealed class Hardware
                 continue;
             }
             var caps = GamePad.GetCapabilities(i);
+            pair |= pad.IsButtonDown(Buttons.RightShoulder);
             string label = $"P{i} {caps.DisplayName}";
             if (!pads.TryGetValue(i, out var info) || info.Label != label || info.Model != caps.Identifier)
                 pads[i] = info = ($"P{i}-{caps.Identifier}-{++generation}", label, caps.Identifier);
@@ -47,6 +50,7 @@ internal sealed class Hardware
         Layout("WASD", Keys.A, Keys.D, Keys.W, Keys.S, Keys.F, Keys.G, Keys.T, Keys.C, Keys.R);
         Layout("IJKL", Keys.J, Keys.L, Keys.I, Keys.K, Keys.U, Keys.O, Keys.P, Keys.M, Keys.N);
         Layout("ARROWS", Keys.Left, Keys.Right, Keys.Up, Keys.Down, Keys.Enter, Keys.RightShift, Keys.Back, Keys.Delete, Keys.End);
+        if (!capture) Phones.Poll(pair || keys.IsKeyDown(Keys.F2), session, Devices);
         if (keys.IsKeyDown(Keys.Escape))
         {
             int index = Devices.FindIndex(r => r.Id == (session.Team.Captain?.Device ?? "WASD"));

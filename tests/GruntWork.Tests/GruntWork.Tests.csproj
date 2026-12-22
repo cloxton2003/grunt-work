@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -16,7 +16,12 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../../src/GruntWork.Game/MusicLibrary.cs" Link="MusicLibrary.cs" />
     <Compile Include="../../src/GruntWork.Game/Playback.cs" Link="Playback.cs" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="../../src/GruntWork.Game/PhoneInputs.cs" Link="PhoneInputs.cs" />
+    <Compile Include="../../src/GruntWork.Game/PhoneHost.cs" Link="PhoneHost.cs" />
+    <Content Include="../../src/GruntWork.Game/phone.html" Link="phone.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
