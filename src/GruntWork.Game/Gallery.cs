@@ -162,7 +162,7 @@ internal sealed partial class Picture
         Talent.Hauler => "MAKE FEWER TRIPS",
         Talent.Smith => "SMELT ORE FASTER",
         Talent.Medic => "FIX MORE PER KIT",
-        Talent.Scout => "REACH MORE PADS",
+        Talent.Scout => "REACH MORE DOCKS",
         Talent.Logger => "CUT EXTRA TIMBER",
         Talent.Miner => "MINE EXTRA ORE",
         Talent.Chef => "BURN MORE FOES",

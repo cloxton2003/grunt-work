@@ -4,8 +4,11 @@ namespace GruntWork.Core;
 
 public enum Item { None, Log, Ore, Iron, Arrows, Kit, Tar, Oil }
 public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap, Return }
-public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break }
-public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default);
+public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil }
+public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default)
+{
+    public int? OperatorSeat { get; init; }
+}
 public record Recipe(Item Product, Item First, Item Second, int Yield, int Wave, int X, int Y, int Side = 1);
 public record Pad(Job Job, Vector2 At, Item Item = Item.None, Machine? Machine = null, int Side = 0, int Unlock = 1);
 
@@ -19,6 +22,8 @@ public sealed class Worker(Seat seat)
     public int Count, Sprint;
     public Pad? Focus;
     public float Progress;
+    public const float Contact = .76f;
+    public float Stroke { get; internal set; }
     public int[] Skills { get; } = new int[Catalog.Perks.Length];
     public Recruit Character => Seat.Character;
     public int Level(Perk perk) => Skills[(int)perk] + (Character.Specialty == perk ? 1 : 0);
@@ -146,6 +151,7 @@ public sealed partial class Siege
 
     private void Transfer(Worker w)
     {
+        if (w.Focus?.Job != Job.Work) w.Stroke = 0;
         Pad? focus = null;
         float nearest = float.MaxValue;
         foreach (var pad in Pads)
@@ -158,7 +164,7 @@ public sealed partial class Siege
                 {
                     Deposit(w, pad);
                     w.Focus = null;
-                    w.Progress = 0;
+                    w.Progress = w.Stroke = 0;
                     return;
                 }
                 continue;
@@ -169,7 +175,7 @@ public sealed partial class Siege
                 focus = pad;
             }
         }
-        if (w.Focus != focus) { w.Focus = focus; w.Progress = 0; }
+        if (w.Focus != focus) { w.Focus = focus; w.Progress = w.Stroke = 0; }
         if (focus == null || focus.Job == Job.Work) return;
         if (w.Motion.Length() > .42f) { w.Progress = 0; return; }
         if (focus.Job == Job.Return)
@@ -192,8 +198,21 @@ public sealed partial class Siege
         int item = (int)focus.Item;
         bool harvest = gathering && Reserve[item] == 0;
         float duration = harvest ? 38 : 13;
-        if ((w.Progress += 1 / (duration + (swap ? 17 : 0))) < .999f) return;
-        w.Progress = 0;
+        float previous = w.Progress;
+        w.Progress += 1 / (duration + (swap ? 17 : 0));
+        if (harvest)
+        {
+            if (previous < Worker.Contact && w.Progress >= Worker.Contact)
+                Events.Add(new(focus.Item switch
+                {
+                    Item.Log => Sound.Chop,
+                    Item.Ore => Sound.Mine,
+                    _ => Sound.Scoop
+                }, focus.At) { OperatorSeat = w.Seat.Number });
+            w.Stroke = w.Progress;
+        }
+        if (w.Progress < .999f) return;
+        w.Progress = w.Stroke = 0;
         if (swap) Return(w);
         int space = w.Capacity - w.Count;
         int gain;
@@ -214,7 +233,7 @@ public sealed partial class Siege
         }
         w.Cargo = focus.Item;
         w.Count += gain;
-        Events.Add(new(harvest ? (focus.Item == Item.Log ? Sound.Chop : Sound.Mine) : Sound.Pickup, w.Position));
+        if (!harvest) Events.Add(new(Sound.Pickup, w.Position));
     }
 
     private void Deposit(Worker w, Pad pad)
@@ -290,7 +309,13 @@ public sealed partial class Siege
         foreach (var w in Crew) if (m.Work[w.Seat.Number] > .03f) w.Worked++;
         Array.Clear(m.Work);
         m.Progress = m.Bonus = 0;
-        Events.Add(new(r.Product == Item.Iron ? Sound.Forge : Sound.Craft, new(r.X, r.Y)));
+        Events.Add(new(r.Product switch
+        {
+            Item.Iron => Sound.Forge,
+            Item.Arrows => Sound.Bind,
+            Item.Kit => Sound.Hammer,
+            _ => Sound.Stir
+        }, new(r.X, r.Y)));
     }
 
     private void Production(Func<Seat, Command> command)
@@ -304,6 +329,7 @@ public sealed partial class Siege
             if (input.A && worker.Count > 0 && worker.Stumble == 0) Toss(worker, input.Move);
         }
         for (int i = 0; i < Crew.Count; i++) Transfer(Crew[(i + turn) % Crew.Count]);
+        foreach (var worker in Crew) WorkStroke(worker);
         turn = (turn + 1) % Crew.Count;
         if (Fort(Fortress.Chute) > 0 && ++ChuteTimer >= 600)
         {
@@ -311,5 +337,26 @@ public sealed partial class Siege
             if (Machines[0].Stock[(int)Item.Ore] < Capacity) Machines[0].Stock[(int)Item.Ore]++;
         }
         foreach (var machine in Machines) Process(machine);
+    }
+
+    private void WorkStroke(Worker worker)
+    {
+        if (worker.Focus is not { Job: Job.Work, Machine: Machine m } pad) return;
+        if (m.Jammed == 0 && (!m.Ready || !m.Fits(Capacity)))
+        {
+            worker.Stroke = 0;
+            return;
+        }
+        float previous = worker.Stroke;
+        worker.Stroke = previous >= 1 ? 1f / 32 : previous + 1f / 32;
+        if (previous >= Worker.Contact || worker.Stroke < Worker.Contact) return;
+        Sound strike = m.Jammed > 0 ? Sound.Hammer : m.Recipe.Product switch
+        {
+            Item.Iron => Sound.Anvil,
+            Item.Arrows => Sound.Bind,
+            Item.Kit => Sound.Hammer,
+            _ => Sound.Stir
+        };
+        Events.Add(new(strike, pad.At) { OperatorSeat = worker.Seat.Number });
     }
 }

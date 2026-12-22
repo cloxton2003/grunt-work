@@ -17,6 +17,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="../../src/GruntWork.Game/MusicLibrary.cs" Link="MusicLibrary.cs" />
+    <Compile Include="../../src/GruntWork.Game/SupplyCalls.cs" Link="SupplyCalls.cs" />
     <Compile Include="../../src/GruntWork.Game/Playback.cs" Link="Playback.cs" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Compile Include="../../src/GruntWork.Game/PhoneInputs.cs" Link="PhoneInputs.cs" />

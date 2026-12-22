@@ -58,7 +58,7 @@ internal sealed partial class Picture
         foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(enemy);
         foreach (var machine in world.Machines)
             if (world.Wave >= machine.Recipe.Wave || world.Practice) Station(world, machine);
-        foreach (var pad in world.Pads) if (world.Active(pad)) PadArt(world, pad);
+        foreach (var pad in world.Pads) if (world.Active(pad)) Dock(world, pad);
         if (world.Fort(Fortress.Chute) > 0)
         {
             int direction = world.Machines[0].Recipe.Side;
@@ -86,6 +86,7 @@ internal sealed partial class Picture
         d.End();
         d.Begin();
         DrawEffects();
+        DrawCall();
         foreach (var flight in world.Throws)
         {
             float t = game.Settings.ReducedMotion ? 1 : flight.Age / 16f;
@@ -145,15 +146,23 @@ internal sealed partial class Picture
         var r = m.Recipe;
         int x = r.X, y = r.Y;
         d.YardAnchor(x, y);
-        Shadow(x, y, 61, 19);
+        Shadow(x, y, 107, 19);
+        d.Sprite(docks, Pallet, x, y + 11, 108, 49);
         for (int i = 0; i < world.Fort(Fortress.Gears); i++)
             d.Oval(x - 24 + i * 12, y + 12, 4, 4, Gold);
-        if (m.Jammed > 0) d.Label("JAM / WORK!", x, y - 118, 2, Red);
-        int beat = m.Progress > 0 && m.Fits(world.Capacity) ? Wave(7, 6) : 0;
+        bool running = m.Jammed == 0 && m.Ready && m.Fits(world.Capacity);
+        int beat = running ? Wave(7, 6) : 0;
         switch (r.Product)
         {
             case Item.Iron:
                 d.Sprite(workshop, Forge, x, y - 37, 110, 94);
+                if (!running)
+                {
+                    d.Opacity = .62f;
+                    d.Oval(x, y - 20, 23, 15, Black);
+                    d.Opacity = 1;
+                    break;
+                }
                 d.Opacity = .18f + Wave(8, 5) * .01f;
                 d.Oval(x, y - 20, 24, 16, Gold);
                 for (int i = 0; i < 3; i++)
@@ -166,98 +175,32 @@ internal sealed partial class Picture
                 break;
             case Item.Arrows:
                 d.Sprite(workshop, Rack, x, y - 33, 107, 89);
-                if (m.Progress > 0) Goods(Item.Arrows, x + 9, y - 37 + beat, 14);
+                if (running) Goods(Item.Arrows, x + 9, y - 37 + beat, 14);
                 break;
             case Item.Kit:
                 d.Sprite(workshop, Bench, x, y - 32, 112, 82);
-                if (m.Progress > 0) d.Sprite(workshop, Hammer, x - 12, y - 53 + beat, 37, 39, angle: beat * .09f);
+                if (running) d.Sprite(workshop, Hammer, x - 12, y - 53 + beat, 37, 39, angle: beat * .09f);
                 break;
             case Item.Oil:
                 d.Sprite(workshop, Kettle, x, y - 34, 98, 90);
+                if (!running) break;
                 for (int i = -1; i <= 1; i++)
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
                 break;
         }
-        Meter(x, y + 9, 78, m.Progress, m.Fits(world.Capacity) ? Teal : Red, 7);
-        int n = r.Second == Item.None ? 1 : 2;
-        int width = n * 54 + 14;
-        d.Panel(x - width / 2, y - 105, width, 37);
-        for (int i = 0; i < n; i++)
+        if (m.Jammed > 0)
         {
-            int u = x - (n - 1) * 27 + i * 54;
-            var item = i == 0 ? r.First : r.Second;
-            Goods(item, u - 11, y - 86, 11);
-            int count = m.Stock[(int)item];
-            d.Text(count == 0 ? "!" : count.ToString(), u + 14, y - 97, 3,
-                count == 0 ? Red : count == world.Capacity ? Gold : Cream, max: 22);
-        }
-    }
-
-    private void Chevron(int x, int y, bool up)
-    {
-        int sign = up ? -1 : 1;
-        uint c = up ? Teal : Gold;
-        d.Rod(x - 10, y - 4 * sign, x, y + 4 * sign, 5, c);
-        d.Rod(x + 10, y - 4 * sign, x, y + 4 * sign, 5, c);
-    }
-
-    private void WorkSymbol(int x, int y) => d.Sprite(workshop, Hammer, x, y, 36, 39);
-
-    private void PadArt(Siege world, Pad p)
-    {
-        int x = (int)p.At.X, y = (int)p.At.Y;
-        d.YardAnchor(x, y);
-        uint tint = p.Job switch { Job.Work => 0xc2afe5, Job.Input or Job.Tower or Job.Gate or Job.Trap => Gold, Job.Return => Muted, _ => Teal };
-        if (p.Job == Job.Work)
-        {
-            d.Oval(x, y + 2, 41, 25, Black);
-            d.Oval(x, y, 38, 23, tint);
-            d.Oval(x, y, 35, 20, 0x51485c);
-            WorkSymbol(x, y);
-            d.Text(">", x - 26, y - 8, 2, tint);
-            d.Text("<", x + 26, y - 8, 2, tint);
-        }
-        else
-        {
-            Shadow(x, y + 6, 44, 27);
-            d.Oval(x, y + 1, 42, 30, Black);
-            d.Oval(x, y, 39, 26, tint);
-            d.Oval(x, y, 34, 22, Black);
-            d.Oval(x, y, 32, 20, Cream);
-            if (p.Job == Job.Input && p.Machine is Machine m && m.Recipe.Second != Item.None)
+            for (int i = 0; i < 4; i++)
             {
-                Goods(p.Item, x - 13, y, 12); Goods(m.Recipe.Second, x + 14, y, 12);
+                int age = game.Settings.ReducedMotion ? i * 12 : (world.Clock + 600 + i * 12) % 48;
+                d.Opacity = .83f - age * .015f;
+                d.Oval(x + age / 4, y - 61 - age, 6 + age / 4, 6 + age / 4, Black);
             }
-            else if (p.Job == Job.Return)
-            {
-                d.Text("UNDO", x, y - 10, 2, Black);
-                d.Oval(x, y + 19, 13, 10, Black);
-                d.Text("<", x, y + 10, 2, Cream);
-            }
-            else Goods(p.Item, x, y - 2, 15);
-            if (p.Job != Job.Return)
-            {
-                d.Oval(x, y + 23, 15, 10, Black);
-                Chevron(x, y + 23, tint == Teal);
-            }
-            if (p.Job == Job.Output)
-            {
-                int amount = world.Available(p);
-                d.Oval(x + 27, y - 21, 18, 16, Black);
-                d.Text(amount.ToString(), x + 27, y - 30, amount > 9 ? 2 : 3, amount == 0 ? Muted : Teal, true, 29);
-            }
-            if (p.Job == Job.Trap)
-                for (int i = 0; i < 3; i++) d.Oval(x + 18 * i - 18, y - 25, 7, 6, i < world.Traps.Count ? Red : Black);
-            if (p.Job == Job.Gather && world.Reserve[(int)p.Item] > 0)
-                d.Label("+" + world.Reserve[(int)p.Item], x, y - 48, 2);
+            d.Opacity = 1;
+            d.Label("JAM / WORK!", x, y - 102, 2, Red);
         }
-        if (p.Job == Job.Return) return;
-        int markers = 0;
-        foreach (var w in world.Crew)
-        {
-            bool useful = w.Cargo == Item.None ? Suggested(world, w) == p : world.Accepts(p, w.Cargo);
-            if (useful) d.Mark(w.Seat.Number, x - 27 + markers++ * 18, y + 36, 8);
-        }
+        if (m.Progress > 0 || !m.Fits(world.Capacity))
+            Meter(x, y + 9, 68, m.Progress, m.Fits(world.Capacity) ? Teal : Red, 5);
     }
 
     private static Pad? Suggested(Siege world, Worker worker)
@@ -285,30 +228,26 @@ internal sealed partial class Picture
         int x = (int)worker.Position.X, y = (int)worker.Position.Y;
         d.YardAnchor(x, y);
         int n = worker.Seat.Number;
+        if (!game.Settings.ReducedMotion && worker.Motion.LengthSquared() > .1f)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                int age = (time + i * 6) % 18;
+                d.Opacity = .47f - age * .025f;
+                d.Oval(x - (int)(age * 3 * worker.Motion.X), y - (int)(age * 3 * worker.Motion.Y) - age / 2,
+                    3 + age / 4, 2 + age / 6, 0xc3925c);
+            }
+            d.Opacity = 1;
+        }
         d.Oval(x, y, 38, 14, Black); d.Oval(x, y, 35, 12, Seats[n]); d.Oval(x, y, 29, 8, Black);
         x = DisplayX(world, worker);
-        bool walking = worker.Motion.LengthSquared() > .01f;
-        int arm = worker.Focus?.Job == Job.Work ? 13 + Wave(12, 4) : worker.Count > 0 ? 7 : 0;
-        if (worker.Focus?.Job == Job.Gather && worker.Progress > 0)
-        {
-            arm = 14 + Wave(14, 5);
-            var tool = worker.Focus.Item switch
-            {
-                Item.Ore => Pick,
-                Item.Tar => Ladle,
-                _ => Axe
-            };
-            float angle = (.65f - arm * .052f) * worker.Facing;
-            d.Sprite(tools, tool, x + worker.Facing * 40, y - 19 - arm * 1.3f, 43, 45, worker.Facing < 0, angle);
-        }
-        int size = worker.Character.Talent == Talent.Cute ? 8 : 10;
-        if (worker.Stumble > 0) { arm = 24; size -= 2; }
-        Orc(worker.Seat.Look, x, y, size, walking ? Wave(4, 4) : 0, arm, worker.Facing);
+        WorkingOrc(worker, x, y);
         if (worker.Count > 0)
         {
             for (int i = 0; i < worker.Count; i++) Goods(worker.Cargo, x + (2 * i - worker.Count + 1) * 8, y - 11, 18);
-            d.Oval(x + 31, y - 14, 14, 14, Black);
-            d.Text(worker.Count.ToString(), x + 31, y - 23, 3);
+            int countX = worker.Stroke > 0 && x < worker.Focus?.At.X ? x - 31 : x + 31;
+            d.Oval(countX, y - 14, 14, 14, Black);
+            d.Text(worker.Count.ToString(), countX, y - 23, 3);
         }
     }
 
@@ -326,7 +265,7 @@ internal sealed partial class Picture
             d.Label(worker.Notice, Math.Clamp(markerX, 85, 1195), y - 139, 2, Gold, 164);
         if (worker.Sprint > 0)
             d.Label(">>", x - 38 * worker.Facing, y - 42, 2, Gold);
-        if (worker.Progress > 0) Meter(x, y - 81, 60, worker.Progress, Seats[n], 6);
+        if (worker.Progress > 0) Meter(x, y - 81, worker.Stroke > 0 ? 43 : 60, worker.Progress, Seats[n], 6);
         for (int i = 0; i < worker.Capacity; i++)
         {
             int pip = x + (2 * i - worker.Capacity + 1) * 5;

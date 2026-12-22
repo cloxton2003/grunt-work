@@ -9,7 +9,7 @@ internal sealed partial class Picture
 {
     private readonly Ink d;
     private readonly Session game;
-    private readonly Texture2D backdrop, terrain, workshop, tools, crew, outfits;
+    private readonly Texture2D backdrop, terrain, workshop, docks, tools, crew, outfits;
     private int time;
     private int Wave(int amplitude, int duration) => game.Settings.ReducedMotion ? 0 : (int)Math.Round(amplitude * Math.Sin(time / (double)duration));
 
@@ -20,6 +20,7 @@ internal sealed partial class Picture
         backdrop = d.Load("cover");
         terrain = d.Load("courtyard");
         workshop = d.LoadSheet("workshop");
+        docks = d.LoadSheet("docks");
         tools = d.LoadSheet("tools");
         crew = d.LoadSheet("crew");
         outfits = Costumes.Create(d, crew);
@@ -113,18 +114,12 @@ internal sealed partial class Picture
         d.Panel(926, 188, 309, 380);
         ConfirmPrompt("THROW", 1080, 225);
         string[] lines = ["STOP TO TAKE", "WALK TO DROP", "STAND TO WORK", "RETURN GOODS"];
-        uint[] tones = [Teal, Gold, 0xc2afe5, Muted];
         for (int i = 0; i < 4; i++)
         {
             int y = 299 + i * 70;
-            if (i == 2) WorkSymbol(967, y);
-            else
-            {
-                d.Oval(967, y, 22, 16, tones[i]);
-                d.Oval(967, y, 18, 12, Black);
-                if (i == 3) d.Text("<", 967, y - 7, 2, Muted);
-                else Chevron(967, y, i == 0);
-            }
+            if (i == 2) d.Sprite(workshop, Hammer, 967, y, 36, 39);
+            else if (i == 3) ReturnBin(967, y);
+            else DockSign(967, y, i == 0, true);
             d.Text(lines[i], 1106, y - 10, 3, Cream, true, 211);
         }
     }

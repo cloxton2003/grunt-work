@@ -11,11 +11,19 @@ internal sealed class MusicPlayer : IDisposable
     private MusicScene scene;
     private MusicTrack? current, outgoing;
     private float fadeSeconds = FadeSeconds;
+    private float callSeconds;
+
+    public void DuckForCall() => callSeconds = 1.35f;
 
     public void Update(Session session, float seconds)
     {
         var next = MusicLibrary.Scene(session.Page, session.World?.Health > 0, scene);
         float volume = session.Settings.Quiet ? 0 : session.Settings.MusicVolume / 10f;
+        if (callSeconds > 0)
+        {
+            callSeconds = Math.Max(0, callSeconds - seconds);
+            volume *= 1 - .44f * Math.Min(1, callSeconds / .4f);
+        }
         if (scene != next)
         {
             FadeOut();

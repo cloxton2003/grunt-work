@@ -23,6 +23,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     private readonly Playback demo = new();
     private readonly HashSet<string> recorded = [];
     private Foley? audio;
+    private readonly SupplyCalls calls = new();
     private MusicPlayer? music;
     public Workshop(string[] args)
     {
@@ -95,6 +96,11 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
             if (world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
             if (world.Clock == -YardTicksPerSecond) audio?.Rally(session.Settings);
             foreach (var fx in world.Events) audio?.Play(fx.Sound, session.Settings, fx.Position.X);
+            if (session.Page == Page.Yard && calls.Step(world) is SupplyCall call)
+            {
+                if (audio?.Shout(call, session.Settings) == true) music?.DuckForCall();
+                picture?.ShowCall(call);
+            }
         }
         if (before != Page.Yard && session.Page == Page.Yard) picture?.ResetEffects();
         if (before == Page.Yard && session.Page is Page.Cards or Page.Results && session.World?.Health > 0)
@@ -129,6 +135,21 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         if (session.Page == Page.Yard && session.World is Siege yard)
         {
             name += yard.Wave;
+            if (yard.Wave == 1)
+            {
+                foreach (var worker in yard.Crew)
+                {
+                    if (worker.Focus is not { Job: Job.Gather } source || worker.Stroke == 0) continue;
+                    string pose = worker.Stroke switch
+                    {
+                        >= .4f and <= .55f => "Lift",
+                        >= Worker.Contact and < .85f => "Strike",
+                        _ => ""
+                    };
+                    string action = source.Item + pose;
+                    if (pose.Length > 0 && recorded.Add(action)) SaveFrame(texture, renderer, action, 720);
+                }
+            }
             if (yard.Wave == 4 && yard.Clock >= 600 && measured <= 360)
             {
                 if (measured == 0) watch.Restart();

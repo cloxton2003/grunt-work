@@ -6,6 +6,7 @@ namespace GruntWork.Game;
 internal sealed class Foley : IDisposable
 {
     private readonly Dictionary<Sound, SoundEffect> sounds = [];
+    private readonly Dictionary<Item, SoundEffect> calls = [];
     private readonly int[] delay = new int[Enum.GetValues<Sound>().Length];
     private SoundEffect? rally, payday;
     private bool silent;
@@ -16,7 +17,12 @@ internal sealed class Foley : IDisposable
             rally = BattleCall(true);
             payday = Chimes();
             foreach (var cue in Enum.GetValues<Sound>())
-                sounds.Add(cue, cue == Sound.Horn ? BattleCall(false) : Synthesize(cue));
+                sounds.Add(cue, cue == Sound.Horn ? BattleCall(false) : StationSounds.Create(cue) ?? Synthesize(cue));
+            foreach (var item in Enum.GetValues<Item>())
+            {
+                string path = Path.Combine(AppContext.BaseDirectory, "Calls", item + ".wav");
+                if (File.Exists(path)) calls.Add(item, SoundEffect.FromFile(path));
+            }
         }
         catch (Exception ex) when (ex is NoAudioHardwareException or InvalidOperationException or TypeInitializationException)
         { silent = true; }
@@ -39,11 +45,19 @@ internal sealed class Foley : IDisposable
             PlayEffect(rally, settings, Random.Shared.NextSingle() * .1f - .05f, 0);
     }
 
-    private void PlayEffect(SoundEffect effect, Preferences settings, float pitch, float pan)
+    public bool Shout(SupplyCall call, Preferences settings)
     {
-        try { effect.Play(settings.Volume * .065f, pitch, pan); }
-        catch (Exception e) when (e is NoAudioHardwareException or InvalidOperationException or InstancePlayLimitException)
-        { silent = true; }
+        if (silent || settings.Quiet || settings.Volume == 0 || !calls.TryGetValue(call.Item, out var clip)) return false;
+        return PlayEffect(clip, settings, Random.Shared.NextSingle() * .09f - .06f,
+            (call.Destination.At.X - 640) / 1500, .094f);
+    }
+
+    private bool PlayEffect(SoundEffect effect, Preferences settings, float pitch, float pan, float gain = .065f)
+    {
+        try { return effect.Play(settings.Volume * gain, pitch, pan); }
+        catch (InstancePlayLimitException) { return false; }
+        catch (Exception e) when (e is NoAudioHardwareException or InvalidOperationException)
+        { silent = true; return false; }
     }
 
     private const int rate = 22050;
@@ -124,12 +138,7 @@ internal sealed class Foley : IDisposable
     {
         (double hz, double slide, double noise, double duration) = cue switch
         {
-            Sound.Chop => (197, -125, .38, .17),
-            Sound.Mine => (965, -105, .19, .32),
-            Sound.Pickup => (440, 537, .03, .14),
-            Sound.Forge => (125, 180, .6, .48),
             Sound.Craft => (659, 190, .11, .27),
-            Sound.Unload => (182, -128, .22, .23),
             Sound.Volley => (920, -780, .78, .30),
             Sound.Oil => (84, -45, .82, .72),
             Sound.Hit => (123, -84, .51, .41),
@@ -158,5 +167,6 @@ internal sealed class Foley : IDisposable
         rally?.Dispose();
         payday?.Dispose();
         foreach (var effect in sounds.Values) effect.Dispose();
+        foreach (var clip in calls.Values) clip.Dispose();
     }
 }

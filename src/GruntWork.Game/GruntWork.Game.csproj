@@ -15,6 +15,7 @@
   <ItemGroup>
     <Content Include="Music/**/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Art/*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Calls/*.wav" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../notices/*.txt" Link="notices/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(NetCoreRoot)LICENSE.txt" Link="notices/DotNet.txt" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(NetCoreRoot)ThirdPartyNotices.txt" Link="notices/DotNetThirdParty.txt" CopyToPublishDirectory="PreserveNewest" />

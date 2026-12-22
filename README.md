@@ -54,17 +54,19 @@ The captain can change Mudwall to Frostfang or Bogkeep above the difficulty row.
 
 While carrying goods, tap confirm to throw to a nearby teammate with space for the same cargo. If nobody qualifies, the throw goes to an accepting destination. Hold a direction to limit targets to that direction. Excess stays in your hands. Long Toss doubles throw range.
 
-Watch for mid-wave supplies, speed boosts, overtime and catapult warnings from wave two. Leave the red circle before impact. Sappers can jam the forge or arrow rack in Full Siege. Stand on the hammer mat to clear the jam faster. Practice skips random incidents.
+Watch for mid-wave supplies, speed boosts, overtime and catapult warnings from wave two. Leave the red circle before impact. Sappers can jam the forge or arrow rack in Full Siege. Stand at the tool in front of the station to clear the jam faster. Practice skips random incidents.
 
 Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. Leave the last seat and press Back again to return to the title.
 
 ### First shift
 
-1. Stand still on the mint up-arrow pad beside the arrow rack. Take the waiting bundle to a gold down-arrow pad under either tower. The four pips bank a burst until enemies arrive. The number shows ordinary shots.
-2. Bring logs from the lower left to the rack. Bring ore from the lower right to the forge, then carry the blue iron bars to the rack. All ingredients travel in your arms. A hammer mat speeds up that machine. Machines also work on their own.
-3. Match your color **and shape** to the small hints beside useful pads. Walk across gold pads to deliver. Stop briefly on mint pads to take goods. A full delivery gives you a short sprint. If a destination fills, keep the excess. Stop at Undo or settle on another stocked source to return your old stack. Reclaim returned items from their original source.
+1. Stop at the **amber up-arrow** pallet beside the arrow rack. Carry the waiting bundle to the **blue down-arrow** barrel under either tower. The four pips bank a burst until enemies arrive. The number shows ordinary shots.
+2. Bring logs from the chopping block to the rack. Bring ore from the minecart to the forge, then carry the blue iron bars to the rack. Stand by the tool in front of a machine to work faster. Machines also work on their own.
+3. Match your color **and shape** to the small hints beside useful docks. Walk past blue down-arrows to deliver. Stop briefly at amber up-arrows to take goods. A full delivery gives you a short sprint. If a destination fills, keep the excess. Stop at the Undo bin or settle on another stocked source to return your old stack. Reclaim returned items from their original source.
 4. From wave 2, logs and bars can also become gate repair kits at the right bench. Extra repairs bank up to 60 armor. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
 5. Last until the horn. Bosses have to fall even after the horn. Take a perk between waves and vote on fortress upgrades when offered. Each player picks independently. After 20 seconds the highlighted choices apply. Unassigned players can join during choices and pick missed perks. Combat upgrades reset on replay.
+
+Listen for the orcs calling for supplies. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`; only regenerating them with [Calls.ps1](tools/Calls.ps1) requires Windows SAPI David.
 
 Any player can pause. The captain navigates shared decisions. When a controller drops out, select a reserved orc with an unassigned device and confirm, or have a remaining player press Start to continue with fewer. Abandoned cargo goes to the reserve.
 
@@ -91,7 +93,7 @@ For a repeatable rendering check, pass `--capture` to the executable. It plays a
 - `tests/GruntWork.Tests` exercises the real core without graphics. The graphical capture and tests share the Playback input script. SoloTests runs another route with a single keyboard seat. See PROGRESS.md for evidence and limitations.
 - `notices` contains redistribution notices. The publish task adds the .NET notices.
 
-To add a recipe, update the typed Siege.Recipes table in Workshop.cs. Pick an unlock wave and center with room for two side pads and a work mat. The machine loop handles one or two ingredients. For a new item, extend Item, its stock storage, the delivery sink and Goods artwork together. Add a reachability and conservation test. To add a perk, append a Perk and its matching Catalog.Perks entry, set the cap and earliest wave, apply the effect where the relevant work or delivery happens, and update the card badge, baseline and tests.
+To add a recipe, update the typed Siege.Recipes table in Workshop.cs. Pick an unlock wave and center with room for two side docks and a front work tool. The machine loop handles one or two ingredients. For a new item, extend Item, its stock storage, the delivery sink and Goods artwork together. Add a reachability and conservation test. To add a perk, append a Perk and its matching Catalog.Perks entry, set the cap and earliest wave, apply the effect where the relevant work or delivery happens, and update the card badge, baseline and tests.
 
 ### Troubleshooting
 

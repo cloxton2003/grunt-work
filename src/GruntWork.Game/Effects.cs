@@ -9,9 +9,36 @@ internal sealed partial class Picture
     private readonly List<(Effect effect, int age, int variation)> effects = [];
     private readonly Random cosmetic = new(23);
     public int Shake { get; private set; }
-    public void ResetEffects() { effects.Clear(); Shake = 0; }
+    private SupplyCall call;
+    private int captionTicks;
+    public void ResetEffects() { effects.Clear(); Shake = captionTicks = 0; }
+    public void ShowCall(SupplyCall shortage)
+    {
+        call = shortage;
+        captionTicks = 2 * Siege.TickRate;
+    }
+    private void DrawCall()
+    {
+        if (captionTicks <= 0) return;
+        int x = (int)call.Destination.At.X;
+        int y = call.Destination.Job == Job.Tower ? 34 : (int)call.Destination.At.Y - 102;
+        string line = call.Item switch
+        {
+            Item.Arrows => "MORE ARROWS!",
+            Item.Log => "MORE WOOD!",
+            Item.Iron => "BRING IRON!",
+            Item.Ore => "GET ME ORE!",
+            Item.Tar => "NEED TAR!",
+            Item.Kit => "REPAIR THE GATE!",
+            _ => "BRING THE OIL!"
+        };
+        d.Panel(x - 84, y - 17, 168, 34, Gold);
+        Goods(call.Item, x - 63, y, 10);
+        d.Text(line, x + 12, y - 7, 2, Cream, max: 122);
+    }
     public void Animate(Siege world)
     {
+        if (captionTicks > 0) captionTicks--;
         Shake = Math.Max(0, Shake - 1);
         for (int i = effects.Count - 1; i >= 0; i--)
         {
@@ -21,12 +48,18 @@ internal sealed partial class Picture
         }
         foreach (var fx in world.Events)
         {
-            effects.Add((ProjectEffect(fx), 0, cosmetic.Next(100)));
+            var effect = ProjectEffect(fx);
+            if (fx.OperatorSeat is int seat && world.Crew.Find(w => w.Seat.Number == seat) is Worker worker)
+            {
+                int x = DisplayX(world, worker);
+                int face = x < fx.Position.X ? 1 : -1;
+                float reach = fx.Sound == Sound.Bind ? 21 : 46;
+                if (worker.Character.Talent == Talent.Cute) reach *= .8f;
+                effect = fx with { Position = new(x + face * reach, worker.Position.Y - 15) };
+            }
+            effects.Add((effect, 0, cosmetic.Next(100)));
             if (fx.Sound == Sound.Hit || fx.Target.X == 1) Shake = 6;
         }
-        if (!game.Settings.ReducedMotion && time % 6 == 0)
-            foreach (var worker in world.Crew)
-                if (worker.Motion.LengthSquared() > .1f) effects.Add((new(Sound.Chop, worker.Position), 15, cosmetic.Next(100)));
     }
     // Keep the approach lanes between the illustrated towers. The simulation
     // and its hit timing stay in the original courtyard coordinates.
@@ -67,9 +100,12 @@ internal sealed partial class Picture
                 int u = x + (int)(Math.Sin(i * 5 + v) * age * (boss ? 3 : 1.2f));
                 int j = y + (int)(age * (age * .11 - (boss ? 6 : 3) - Math.Cos(i + v) * 1.5));
                 if (boss) d.Rod(u, j, u + (int)(17 * Math.Sin(age * .2 + i)), j - 10, 11, i % 2 == 0 ? Muted : 0x9f5330);
+                else if (fx.Sound is Sound.Chop or Sound.Hammer or Sound.Bind)
+                    d.Line(u, j, u + (int)(7 * Math.Sin(i + age * .42)), j - 4, 3, i % 2 == 0 ? 0xab5e2eu : 0xffd088u);
                 else d.Oval(u, j, Math.Max(1, 6 - age / 5), 3, fx.Sound switch
                 {
-                    Sound.Chop => 0xd39960,
+                    Sound.Scoop => 0x662567,
+                    Sound.Stir => 0xff9421,
                     Sound.Mine => 0x73dcff,
                     Sound.Hit or Sound.Oil => Red,
                     Sound.Pickup or Sound.Craft => Teal,

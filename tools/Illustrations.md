@@ -1,10 +1,14 @@
 # Grunt Work illustration sources
 
-These five original illustrations were generated with the built-in image generation tool using the supplied style references. Files live in `src/GruntWork.Game/Art`. The published game loads the local PNGs offline. The two scenes are opaque, and the three sprite sheets have transparent backgrounds.
+These six original illustrations were generated with the built-in image generation tool using the supplied style references. Files live in `src/GruntWork.Game/Art`. The published game loads the local PNGs offline. The two scenes are opaque, and the four sprite sheets have transparent backgrounds.
 
 If replacing a drawing, check the source rectangles in Courtyard.cs, Orcs.cs, Costumes.cs and Yard.cs against the new gutters. Run the published game with `--capture` and inspect the same frames at TV sizes. Lettering is generated separately with Lettering.ps1.
 
 ## Generation prompts
+
+### docks.png
+
+Square transparent 3 by 3 sheet of separate hand-painted medieval workshop props, viewed from the front and 30 degrees above. Honey brown wood grain, dark iron studs, dark ink contours, highlights from the upper left. Pallet, open receiving bin, empty barrel; minecart, chopping block, anvil; upright wood axe facing right, pickaxe and stirring paddle. No text or ground shadows. Source rectangles and handle pivots are in Docks.cs and WorkingOrc.cs.
 
 ### courtyard.png
 

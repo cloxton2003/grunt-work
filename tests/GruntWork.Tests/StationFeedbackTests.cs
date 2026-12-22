@@ -1,0 +1,99 @@
+using GruntWork.Core;
+using GruntWork.Game;
+
+namespace GruntWork.Tests;
+
+public class StationFeedbackTests
+{
+    private static Siege Yard(Mode mode = Mode.Practice)
+    {
+        var party = new Party();
+        party.Join("A");
+        return new(party, mode, false, 19);
+    }
+
+    [Theory]
+    [InlineData(Item.Log, Sound.Chop)]
+    [InlineData(Item.Ore, Sound.Mine)]
+    [InlineData(Item.Tar, Sound.Scoop)]
+    public void HarvestHitsOnceAndStillTakes38Ticks(Item item, Sound sound)
+    {
+        var yard = Yard();
+        var worker = yard.Crew.Single();
+        worker.Position = yard.Pads.Single(p => p.Job == Job.Gather && p.Item == item).At;
+        int strikes = 0;
+        for (int tick = 1; tick <= 38; tick++)
+        {
+            yard.Tick(_ => default);
+            Assert.Equal(tick == 38 ? 1 : 0, worker.Count);
+            foreach (var strike in yard.Events.Where(e => e.OperatorSeat == worker.Seat.Number))
+            {
+                Assert.Equal(sound, strike.Sound);
+                Assert.InRange(worker.Stroke, Worker.Contact, Worker.Contact + 1f / 38);
+                strikes++;
+            }
+        }
+        Assert.Equal(1, strikes);
+        Assert.Equal(0, worker.Stroke);
+    }
+
+    [Fact]
+    public void ReturnedWoodNeedsNoAxe()
+    {
+        var yard = Yard();
+        var worker = yard.Crew.Single();
+        worker.Position = yard.Pads.Single(p => p.Job == Job.Gather && p.Item == Item.Log).At;
+        yard.Reserve[(int)Item.Log] = 1;
+        for (int i = 0; i < 13; i++)
+        {
+            yard.Tick(_ => default);
+            Assert.Equal(0, worker.Stroke);
+        }
+        Assert.Contains(yard.Events, e => e.Sound == Sound.Pickup);
+    }
+
+    [Theory]
+    [InlineData(Item.Iron, Sound.Anvil)]
+    [InlineData(Item.Arrows, Sound.Bind)]
+    [InlineData(Item.Kit, Sound.Hammer)]
+    [InlineData(Item.Oil, Sound.Stir)]
+    public void StationStrikesOnlyWhileWorking(Item product, Sound sound)
+    {
+        var yard = Yard();
+        var worker = yard.Crew.Single();
+        var machine = yard.Machines.Single(m => m.Recipe.Product == product);
+        worker.Position = yard.Pads.Single(p => p.Job == Job.Work && p.Machine == machine).At;
+        Array.Clear(machine.Stock);
+        yard.Tick(_ => default);
+        Assert.Equal(0, worker.Stroke);
+        machine.Stock[(int)machine.Recipe.First] = 1;
+        if (machine.Recipe.Second != Item.None) machine.Stock[(int)machine.Recipe.Second] = 1;
+        for (int i = 0; i < 25; i++) yard.Tick(_ => default);
+        Assert.Contains(yard.Events, e => e.Sound == sound && e.OperatorSeat == worker.Seat.Number);
+        worker.Position = new(640, 495);
+        yard.Tick(_ => default);
+        Assert.Equal(0, worker.Stroke);
+    }
+
+    [Fact]
+    public void CallsRespectPrepCooldownAndLockedRecipes()
+    {
+        var yard = Yard(Mode.Quick);
+        var calls = new SupplyCalls();
+        foreach (var machine in yard.Machines) Array.Clear(machine.Stock);
+        while (yard.Clock < Siege.TickRate * 3)
+        {
+            Assert.Null(calls.Step(yard));
+            yard.Tick(_ => default);
+        }
+        Assert.Equal(Item.Arrows, calls.Step(yard)?.Item);
+        for (int i = 1; i < Siege.TickRate * 7; i++) Assert.Null(calls.Step(yard));
+        Assert.Equal(Item.Ore, calls.Step(yard)?.Item);
+        for (int i = 1; i < Siege.TickRate * 17; i++)
+        {
+            var call = calls.Step(yard);
+            if (call.HasValue) Assert.Contains(call.Value.Item, new[] { Item.Log, Item.Iron });
+        }
+        Assert.Null(calls.Step(Yard()));
+    }
+}
