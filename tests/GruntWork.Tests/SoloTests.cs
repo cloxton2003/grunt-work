@@ -31,12 +31,12 @@ public class SoloTests(ITestOutputHelper output)
         Assert.Equal(relaxed, siege.Relaxed);
         var player = Assert.Single(siege.Crew);
         (Vector2 At, int Take)[] stops = [
-            (new(603,395),2),(new(905,266),0),
-            (new(760,322),-1),(new(603,395),2),(new(592,316),-1),(new(375,266),0),
-            (new(114,596),2),(new(445,395),0),
+            (new(719,386),2),(new(905,266),0),
+            (new(760,322),-1),(new(719,386),2),(new(719,310),-1),(new(375,266),0),
+            (new(114,596),2),(new(561,386),0),
             (new(584,507),-1),(new(1012,484),-1),(new(1160,596),2),(new(915,566),0),
             (new(909,646),-1),(new(752,645),-1),(new(757,566),2),(new(550,513),-1),
-            (new(445,395),0),(new(456,477),-1),(new(592,477),-1)
+            (new(561,386),0),(new(561,477),-1),(new(719,477),-1)
         ];
         int current = 0, wait = 0;
         for (int frame = 0; frame < 24000 && game.Page != Page.Results; frame++)
@@ -48,6 +48,7 @@ public class SoloTests(ITestOutputHelper output)
             else
             {
                 Send();
+                if (player.Repairing != null) continue;
                 if (stop.Take < 0 || (stop.Take == 0 ? player.Count == 0 : player.Count >= stop.Take) || ++wait > 118)
                 {
                     current = (current + 1) % stops.Length;

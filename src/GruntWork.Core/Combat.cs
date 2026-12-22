@@ -4,6 +4,8 @@ namespace GruntWork.Core;
 
 public sealed class Archer(int side)
 {
+    public static Vector2 Dock(int side) => new(640 + side * 265, 266);
+    public Building Building { get; } = new(Dock(side));
     public int Side { get; } = side;
     public int Ammo, Charge, Pierce, Cooldown, Recoil;
     public bool Room(int magazine) => Ammo < magazine || Charge < 4;
@@ -85,6 +87,8 @@ public sealed partial class Siege
     {
         if (!Practice) Wave++;
         arrows.Clear();
+        Incoming = null;
+        RallyTicks = RallyCharge = 0;
         FireTicks = BrewTicks = OvertimeTicks = ImpactTicks = 0;
         foreach (var machine in Machines) machine.Jammed = 0;
         Incident = "";
@@ -151,6 +155,7 @@ public sealed partial class Siege
     private void Shoot(Archer tower)
     {
         if (tower.Recoil > 0) tower.Recoil--;
+        if (tower.Building.Disabled) return;
         if (tower.Cooldown > 0) tower.Cooldown--;
         bool volley = tower.Charge > 0;
         if (!volley && (tower.Ammo == 0 || tower.Cooldown > 0)) return;
@@ -173,7 +178,7 @@ public sealed partial class Siege
             {
                 if (volley) { tower.Charge = 0; tower.Pierce = 0; }
                 else tower.Ammo--;
-                tower.Cooldown = 36;
+                tower.Cooldown = tower.Building.Damaged ? 54 : 36;
                 tower.Recoil = 14;
             }
             float damage = (volley ? 2 : 1) * (target.Type == Foe.Shield && i >= piercing ? .5f : 1);
@@ -239,6 +244,7 @@ public sealed partial class Siege
         Production(command);
         Clock++;
         if (Clock < 0) return;
+        Bombardment();
         while (arrows.TryPeek(out var hit) && hit.Tick <= Clock)
         {
             arrows.Dequeue();

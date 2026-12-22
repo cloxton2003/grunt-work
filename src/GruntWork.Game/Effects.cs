@@ -58,7 +58,7 @@ internal sealed partial class Picture
                 effect = fx with { Position = new(x + face * reach, worker.Position.Y - 15) };
             }
             effects.Add((effect, 0, cosmetic.Next(100)));
-            if (fx.Sound == Sound.Hit || fx.Target.X == 1) Shake = 6;
+            if (fx.Sound is Sound.Hit or Sound.Impact || fx.Target.X == 1) Shake = 6;
         }
     }
     // Keep the approach lanes between the illustrated towers. The simulation
@@ -107,7 +107,7 @@ internal sealed partial class Picture
                     Sound.Scoop => 0x662567,
                     Sound.Stir => 0xff9421,
                     Sound.Mine => 0x73dcff,
-                    Sound.Hit or Sound.Oil => Red,
+                    Sound.Hit or Sound.Impact or Sound.Oil => Red,
                     Sound.Pickup or Sound.Craft => Teal,
                     _ => Gold
                 });

@@ -135,6 +135,10 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         if (session.Page == Page.Yard && session.World is Siege yard)
         {
             name += yard.Wave;
+            if (yard.Incoming is { Kind: Missile.Boulder } shot && yard.Clock - shot.Launch >= shot.Flight / 2
+                && recorded.Add("Boulder")) SaveFrame(texture, renderer, "Boulder", 720);
+            if (yard.Crew.Any(w => w.Repairing != null) && recorded.Add("Repair"))
+                SaveFrame(texture, renderer, "Repair", 720);
             if (yard.Wave == 1)
             {
                 foreach (var worker in yard.Crew)

@@ -10,6 +10,24 @@ public sealed partial class Siege
     public int Spikes { get; private set; }
     public int OvertimeTicks { get; private set; }
     public int BrewTicks { get; private set; }
+    public Vector2 Band => new(Map == Keep.Frostfang ? 790 : 490, 627);
+    public const int RallyCost = 2 * TickRate;
+    public int RallyCharge { get; private set; }
+    public int RallyTicks { get; private set; }
+
+    private void RallyBand()
+    {
+        if (RallyTicks > 0) RallyTicks--;
+        if (Clock < 0 || RallyCharge == RallyCost) return;
+        if (!Crew.Any(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48))
+        {
+            RallyCharge = 0;
+            return;
+        }
+        if (++RallyCharge != RallyCost) return;
+        RallyTicks = 10 * TickRate;
+        Events.Add(new(Sound.Horn, Band));
+    }
     public string Incident { get; private set; } = "";
     public int IncidentTicks { get; private set; }
     public List<(Vector2 From, Vector2 To, Item Item, int Age)> Throws { get; } = [];
@@ -96,16 +114,7 @@ public sealed partial class Siege
             if (++flight.Age >= 16) Throws.RemoveAt(i);
             else Throws[i] = flight;
         }
-        if (ImpactTicks > 0 && --ImpactTicks == TickRate * 5)
-        {
-            Events.Add(new(Sound.Break, new(640, 130)));
-            foreach (var w in Crew)
-                if (Vector2.DistanceSquared(w.Position, Impact) < 86 * 86)
-                {
-                    w.Stumble = 27;
-                    w.Say("DUCK!");
-                }
-        }
+        if (ImpactTicks > 0) ImpactTicks--;
         if (IncidentTicks > 0) IncidentTicks--;
         if (OvertimeTicks > 0) OvertimeTicks--;
         if (BrewTicks > 0) BrewTicks--;
@@ -117,7 +126,7 @@ public sealed partial class Siege
         }
         if (Clock != TickRate * 18 || Practice || Wave < 2) return;
         IncidentTicks = TickRate * 4;
-        switch (surprises.Next(4))
+        switch (surprises.Next(3))
         {
             case 0:
                 Incident = "SUPPLY DROP / +3 ARROWS";
@@ -126,11 +135,6 @@ public sealed partial class Siege
             case 1:
                 Incident = "BERSERKER BREW / SPEED UP";
                 BrewTicks = TickRate * 7;
-                break;
-            case 2:
-                Incident = "CATAPULT / DODGE!";
-                Impact = Crew[surprises.Next(Crew.Count)].Position;
-                ImpactTicks = TickRate * 8;
                 break;
             default:
                 OvertimeTicks = IncidentTicks;

@@ -1,0 +1,130 @@
+using GruntWork.Core;
+using System.Numerics;
+
+namespace GruntWork.Tests;
+
+public class BuildingDefenseTests
+{
+    private static Siege Yard(Keep map = Keep.Mudwall)
+    {
+        var party = new Party();
+        party.Join("A");
+        return new(party, Mode.Quick, false, 19, map);
+    }
+
+    private static void AdvanceTo(Siege world, int clock)
+    {
+        // Isolate artillery from gate attacks without bypassing the production tick.
+        while (world.Clock < clock)
+        {
+            world.Enemies.Clear();
+            world.Tick(_ => default);
+            Assert.True(world.Health > 0);
+        }
+    }
+
+    [Fact]
+    public void ArrowsLandAfterWarningAndDamagePersistsUntilRepaired()
+    {
+        var world = Yard();
+        AdvanceTo(world, 8 * Siege.TickRate);
+        var shot = Assert.IsType<IncomingShot>(world.Incoming);
+        Assert.Equal(Missile.Arrow, shot.Kind);
+        var tower = Assert.Single(world.Towers, t => t.Building == shot.Target);
+        AdvanceTo(world, shot.Launch + shot.Flight - 1);
+        Assert.False(shot.Target.Damaged);
+        world.Tick(_ => default);
+        Assert.Null(world.Incoming);
+        Assert.Equal(Building.Full / 2, shot.Target.Integrity);
+        Assert.Contains(world.Events, fx => fx.Sound == Sound.Impact && fx.Position == shot.Target.Position);
+
+        world.Next();
+        Assert.Equal(Building.Full / 2, tower.Building.Integrity);
+        AdvanceTo(world, 42 * Siege.TickRate);
+        Assert.True(tower.Building.Disabled);
+        tower.Load(24, 0);
+        world.Enemies.Add(new(Foe.Knight, tower.Side * 120, 12, 0, 1));
+        world.Tick(_ => default);
+        Assert.Equal(1, tower.Charge);
+        var worker = world.Crew.Single();
+        worker.Position = tower.Building.Position;
+        worker.Cargo = Item.Ore;
+        worker.Count = 2;
+        for (int i = 0; i < 25; i++) world.Tick(_ => default);
+        Assert.Contains(world.Events, fx => fx.Sound == Sound.Hammer && fx.OperatorSeat == 0);
+        world.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
+        Assert.Equal(25, tower.Building.Integrity);
+        Assert.Null(worker.Repairing);
+        worker.Position = world.Band;
+        for (int i = 0; i < 30; i++) world.Tick(_ => default);
+        Assert.Equal(25, tower.Building.Integrity);
+        worker.Position = tower.Building.Position;
+        for (int i = 25; i < Building.Full; i++) world.Tick(_ => default);
+        Assert.False(tower.Building.Damaged);
+        Assert.False(tower.Building.Disabled);
+        Assert.Equal(0, tower.Charge);
+        Assert.Equal(Item.Ore, worker.Cargo);
+        Assert.Equal(2, worker.Count);
+    }
+
+    [Theory]
+    [InlineData(Keep.Mudwall)]
+    [InlineData(Keep.Frostfang)]
+    [InlineData(Keep.Bogkeep)]
+    public void BoulderStopsUnlockedWorkshopAndTwoWorkersRestoreIt(Keep map)
+    {
+        var world = Yard(map);
+        world.Next();
+        AdvanceTo(world, 24 * Siege.TickRate);
+        var shot = Assert.IsType<IncomingShot>(world.Incoming);
+        Assert.Equal(Missile.Boulder, shot.Kind);
+        var machine = Assert.Single(world.Machines, m => m.Building == shot.Target);
+        Assert.True(machine.Recipe.Wave <= world.Wave);
+        var work = world.Pads.Single(p => p.Job == Job.Work && p.Machine == machine);
+        AdvanceTo(world, shot.Launch + shot.Flight - 1);
+        var worker = world.Crew.Single();
+        worker.Position = work.At;
+        world.Tick(_ => default);
+        Assert.True(shot.Target.Disabled);
+        Assert.True(worker.Stumble > 0);
+        Assert.Equal(shot.Target.Position, world.Impact);
+        worker.Position = new(60, 290);
+        Array.Clear(machine.Stock);
+        machine.Stock[(int)machine.Recipe.First] = 1;
+        if (machine.Recipe.Second != Item.None) machine.Stock[(int)machine.Recipe.Second] = 1;
+        machine.Progress = .5f;
+        AdvanceTo(world, world.Clock + 6 * Siege.TickRate);
+        Assert.Equal(0, world.ImpactTicks);
+        Assert.Equal(.5f, machine.Progress);
+        Assert.Equal(0, shot.Target.Integrity);
+        world.Add(new(1, "B"));
+        foreach (var w in world.Crew) w.Position = work.At;
+        AdvanceTo(world, world.Clock + Building.Full / 2 - 1);
+        Assert.True(shot.Target.Disabled);
+        Assert.Equal(.5f, machine.Progress);
+        world.Tick(_ => default);
+        Assert.False(shot.Target.Damaged);
+        Assert.True(machine.Progress > .5f);
+    }
+
+    [Fact]
+    public void BandRequiresContinuousStopAndCanRallyOncePerWave()
+    {
+        var world = Yard();
+        var worker = world.Crew.Single();
+        worker.Position = world.Band;
+        AdvanceTo(world, 0);
+        Assert.Equal(0, world.RallyCharge);
+        AdvanceTo(world, 50);
+        worker.Position = new(640, 490);
+        world.Tick(_ => default);
+        Assert.Equal(0, world.RallyCharge);
+        worker.Position = world.Band;
+        AdvanceTo(world, world.Clock + Siege.RallyCost);
+        Assert.Equal(10 * Siege.TickRate, world.RallyTicks);
+        AdvanceTo(world, world.Clock + 13 * Siege.TickRate);
+        Assert.Equal(0, world.RallyTicks);
+        world.Next();
+        Assert.Equal(0, world.RallyCharge);
+    }
+}

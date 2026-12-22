@@ -159,7 +159,7 @@ internal sealed partial class Picture
         if (machine.Recipe.Product == Item.Oil)
             d.Sprite(docks, Paddle, x, y - 23, 13, 44, angle: .81f);
         else d.Sprite(workshop, Hammer, x, y - 22, 32, 33);
-        if (near || machine.Jammed > 0) d.Label("WORK", x, y - 5, 2, Gold);
+        if (!machine.Building.Damaged && (near || machine.Jammed > 0)) d.Label("WORK", x, y - 5, 2, Gold);
     }
 
     private void Glint(int x, int y)

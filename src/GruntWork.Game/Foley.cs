@@ -142,6 +142,7 @@ internal sealed class Foley : IDisposable
             Sound.Volley => (920, -780, .78, .30),
             Sound.Oil => (84, -45, .82, .72),
             Sound.Hit => (123, -84, .51, .41),
+            Sound.Impact => (146, -109, .68, .54),
             Sound.Lock => (518, 260, .02, .2),
             Sound.Boss => (96, -39, .15, 1.1),
 

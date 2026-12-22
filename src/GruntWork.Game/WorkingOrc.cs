@@ -12,7 +12,8 @@ internal sealed partial class Picture
     {
         int size = worker.Character.Talent == Talent.Cute ? 8 : 10;
         int stride = worker.Motion.LengthSquared() > .01f ? Wave(4, 4) : 0;
-        if (worker.Stroke == 0 || worker.Focus is not Pad pad || worker.Stumble > 0)
+        var target = worker.Repairing?.Position ?? worker.Focus?.At;
+        if (worker.Stroke == 0 || target == null || worker.Stumble > 0)
         {
             int arm = worker.Count > 0 ? 7 : 0;
             if (worker.Stumble > 0) { arm = 24; size -= 2; }
@@ -20,14 +21,15 @@ internal sealed partial class Picture
             return;
         }
 
-        int face = x < pad.At.X ? 1 : -1;
+        int face = x < target.Value.X ? 1 : -1;
         float scale = size / 10f;
         float t = game.Settings.ReducedMotion ? .5f : worker.Stroke;
-        Item task = pad.Machine switch
+        Item task = worker.Focus switch
         {
-            null => pad.Item,
-            { Jammed: > 0 } => Item.None,
-            _ => pad.Machine.Recipe.Product
+            null => Item.None,
+            { Machine: null } pad => pad.Item,
+            { Machine.Jammed: > 0 } => Item.None,
+            var pad => pad.Machine.Recipe.Product
         };
         bool stirring = task is Item.Tar or Item.Oil;
         // A slow lift, committed downswing and short rebound. The simulation emits
@@ -64,8 +66,8 @@ internal sealed partial class Picture
         }
         else if (task is Item.Log or Item.Ore)
         {
-            int target = x + face * (int)(54 * scale);
-            Goods(task, target, y - 6 + (int)(3 * (hit - recoil)), 15);
+            int goodsX = x + face * (int)(54 * scale);
+            Goods(task, goodsX, y - 6 + (int)(3 * (hit - recoil)), 15);
             if (t > .61f && t < Worker.Contact)
             {
                 // Short arc following the blade through the fast part of the swing.

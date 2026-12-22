@@ -7,7 +7,7 @@ public enum Keep { Mudwall, Frostfang, Bogkeep }
 public sealed partial class Siege
 {
     public Keep Map { get; }
-    public Vector2 TerrainCenter => Map == Keep.Frostfang ? new(548, 380) : new(704, 453);
+    public Vector2 TerrainCenter => Map == Keep.Frostfang ? new(430, 472) : new(704, 486);
     public const int TerrainWidth = 150, TerrainHeight = 63;
 
     private void ArrangeYard()
@@ -28,8 +28,8 @@ public sealed partial class Siege
         }
         if (Map == Keep.Bogkeep)
         {
-            Machines[1] = new(Recipes[1] with { X = 985, Side = -1 });
-            Machines[2] = new(Recipes[2] with { X = 505, Side = 1 });
+            Machines[1] = new(Recipes[1] with { X = Recipes[2].X, Side = -1 });
+            Machines[2] = new(Recipes[2] with { X = Recipes[1].X, Side = 1 });
         }
     }
 

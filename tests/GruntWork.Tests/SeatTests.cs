@@ -134,6 +134,9 @@ public class SeatTests
     {
         Seats(5);
         var world = Assert.IsType<Siege>(game.World);
+        // Keep a repairer at each staged tower while testing the menus.
+        for (int i = 0; i < world.Towers.Length; i++)
+            world.Crew[i].Position = world.Towers[i].Building.Position;
         for (int wave = 1; wave <= 2; wave++)
         {
             // Isolate menu transitions from combat. The separate playthrough never stages ammo.

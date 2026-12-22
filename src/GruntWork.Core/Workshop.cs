@@ -4,7 +4,7 @@ namespace GruntWork.Core;
 
 public enum Item { None, Log, Ore, Iron, Arrows, Kit, Tar, Oil }
 public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap }
-public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil }
+public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil, Impact }
 public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default)
 {
     public int? OperatorSeat { get; init; }
@@ -21,6 +21,8 @@ public sealed class Worker(Seat seat)
     public Item Cargo;
     public int Count, Sprint;
     public Pad? Focus;
+    public Building? Repairing { get; internal set; }
+    public bool Stopped => Stumble == 0 && Motion.LengthSquared() < .01f;
     public float Progress;
     public const float Contact = .76f;
     public float Stroke { get; internal set; }
@@ -43,6 +45,7 @@ public sealed class Worker(Seat seat)
 public sealed class Machine(Recipe recipe)
 {
     public Recipe Recipe { get; } = recipe;
+    public Building Building { get; } = new(new(recipe.X, recipe.Y));
     public int Jammed;
     public int[] Stock { get; } = new int[8];
     public float Progress;
@@ -58,15 +61,15 @@ public sealed partial class Siege
     public static readonly Recipe[] Recipes =
     [
         new(Item.Iron, Item.Ore, Item.None, 1, 1, 836, 566, -1),
-        new(Item.Arrows, Item.Log, Item.Iron, 2, 1, 524, 395),
-        new(Item.Kit, Item.Log, Item.Iron, 1, 2, 1002, 380, -1),
-        new(Item.Oil, Item.Tar, Item.Log, 1, 3, 254, 410)
+        new(Item.Arrows, Item.Log, Item.Iron, 2, 1, 640, 386),
+        new(Item.Kit, Item.Log, Item.Iron, 1, 2, 1020, 386, -1),
+        new(Item.Oil, Item.Tar, Item.Log, 1, 3, 260, 386)
     ];
     public List<Worker> Crew { get; } = [];
     public List<Pad> Pads { get; } = [
         new(Job.Gather, new(114,596),Item.Log), new(Job.Gather,new(1160,596),Item.Ore),
-        new(Job.Gather,new(94,393),Item.Tar,Unlock:3),
-        new(Job.Tower,new(375,266),Item.Arrows,Side:-1), new(Job.Tower,new(905,266),Item.Arrows,Side:1),
+        new(Job.Gather,new(270,596),Item.Tar,Unlock:3),
+        new(Job.Tower,Archer.Dock(-1),Item.Arrows,Side:-1), new(Job.Tower,Archer.Dock(1),Item.Arrows,Side:1),
         new(Job.Gate,new(583,265),Item.Kit,Unlock:2), new(Job.Trap,new(697,265),Item.Oil,Unlock:3)
     ];
     public Machine[] Machines { get; } = Recipes.Select(r => new Machine(r)).ToArray();
@@ -94,7 +97,7 @@ public sealed partial class Siege
     public void Add(Seat seat)
     {
         int[] starts = [634, 352, 738, 464, 976, 1074];
-        seat.Position = new(starts[seat.Number], seat.Number % 2 == 0 ? 494 : 553);
+        seat.Position = new(starts[seat.Number], seat.Number % 2 == 0 ? 494 : 519);
         Crew.Add(new(seat));
         PeakCrew = Math.Max(PeakCrew, Crew.Count);
     }
@@ -130,9 +133,10 @@ public sealed partial class Siege
         move = TerrainMotion(w, move);
         w.Motion = move;
         if (w.Stumble > 0) move = Vector2.Zero;
-        if (ImpactTicks is > 0 and <= TickRate * 5 && Vector2.DistanceSquared(w.Position, Impact) < 86 * 86)
+        if (ImpactTicks > 0 && Vector2.DistanceSquared(w.Position, Impact) < BlastRadius * BlastRadius)
             move *= .55f;
         if (BrewTicks > 0) move *= 1.22f;
+        if (RallyTicks > 0) move *= 1.2f;
         if (w.Sprint > 0) w.Sprint--;
         if (move.X != 0) w.Facing = Math.Sign(move.X);
         var position = Vector2.Clamp(w.Position + move * w.Speed, new(48, 253), new(1232, 670));
@@ -149,7 +153,7 @@ public sealed partial class Siege
 
     private void Transfer(Worker w)
     {
-        if (w.Focus?.Job != Job.Work) w.Stroke = 0;
+        if (w.Focus?.Job != Job.Work && w.Repairing == null) w.Stroke = 0;
         Pad? focus = null;
         float nearest = float.MaxValue;
         foreach (var pad in Pads)
@@ -161,6 +165,7 @@ public sealed partial class Siege
                 if (distance <= 46 + 15 * w.Level(Perk.Reach) && Accepts(pad, w.Cargo))
                 {
                     Deposit(w, pad);
+                    w.Repairing = null;
                     w.Focus = null;
                     w.Progress = w.Stroke = 0;
                     return;
@@ -173,6 +178,7 @@ public sealed partial class Siege
                 focus = pad;
             }
         }
+        if (RepairNearby(w)) return;
         if (w.Focus != focus) { w.Focus = focus; w.Progress = w.Stroke = 0; }
         if (focus == null || focus.Job == Job.Work) return;
         if (w.Motion.Length() > .42f) { w.Progress = 0; return; }
@@ -267,9 +273,10 @@ public sealed partial class Siege
             m.Jammed = Math.Max(0, m.Jammed - (staffed ? 5 : 1));
             return;
         }
-        if ((!Practice && r.Wave > Wave) || !m.Ready || !m.Fits(Capacity)) return;
+        if ((!Practice && r.Wave > Wave) || m.Building.Disabled || !m.Ready || !m.Fits(Capacity)) return;
         float passive = (Crew.Count <= 2 ? 1.55f : 1) * (1 + .32f * Fort(Fortress.Gears));
         if (OvertimeTicks > 0) passive *= 2;
+        if (RallyTicks > 0) passive *= 1.5f;
         float remaining = 1 - m.Progress;
         float stitch = 0;
         float work = passive / 225;
@@ -316,6 +323,7 @@ public sealed partial class Siege
             Move(worker, input.Move);
             if (input.A && worker.Count > 0 && worker.Stumble == 0) Toss(worker, input.Move);
         }
+        RallyBand();
         for (int i = 0; i < Crew.Count; i++) Transfer(Crew[(i + turn) % Crew.Count]);
         foreach (var worker in Crew) WorkStroke(worker);
         turn = (turn + 1) % Crew.Count;
@@ -330,14 +338,12 @@ public sealed partial class Siege
     private void WorkStroke(Worker worker)
     {
         if (worker.Focus is not { Job: Job.Work, Machine: Machine m } pad) return;
-        if (m.Jammed == 0 && (!m.Ready || !m.Fits(Capacity)))
+        if (m.Building.Disabled || m.Jammed == 0 && (!m.Ready || !m.Fits(Capacity)))
         {
             worker.Stroke = 0;
             return;
         }
-        float previous = worker.Stroke;
-        worker.Stroke = previous >= 1 ? 1f / 32 : previous + 1f / 32;
-        if (previous >= Worker.Contact || worker.Stroke < Worker.Contact) return;
+        if (!Swing(worker)) return;
         Sound strike = m.Jammed > 0 ? Sound.Hammer : m.Recipe.Product switch
         {
             Item.Iron => Sound.Anvil,
@@ -346,5 +352,12 @@ public sealed partial class Siege
             _ => Sound.Stir
         };
         Events.Add(new(strike, pad.At) { OperatorSeat = worker.Seat.Number });
+    }
+
+    private static bool Swing(Worker worker)
+    {
+        float previous = worker.Stroke;
+        worker.Stroke = previous >= 1 ? 1f / 32 : previous + 1f / 32;
+        return previous < Worker.Contact && worker.Stroke >= Worker.Contact;
     }
 }

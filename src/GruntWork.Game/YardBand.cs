@@ -5,20 +5,26 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
-    // Screen-edge scenery, below the walking limit and clear of incident captions.
-    private void YardBand()
+    private void YardBand(Siege world)
     {
-        const int floor = 715;
-        int beat = Wave(7, 5);
-        Shadow(310, floor, 78, 5);
-        Orc(new Outfit(2, 1, 5, 0), 258, floor, 6, arm: beat);
-        Orc(new Outfit(4, 0, 1, 2), 310, floor, 6, arm: -beat);
-        Orc(new Outfit(1, 2, 3, 0), 362, floor, 6, arm: Wave(4, 10), face: -1);
+        int x = (int)world.Band.X, floor = (int)world.Band.Y + 37;
+        int beat = Wave(7, world.RallyTicks > 0 ? 3 : 5);
+        Platform(x, floor - 17, 102, 0xbc346b);
+        Shadow(x, floor, 78, 5);
+        Orc(new Outfit(2, 1, 5, 0), x - 52, floor, 6, arm: beat);
+        Orc(new Outfit(4, 0, 1, 2), x, floor, 6, arm: -beat);
+        Orc(new Outfit(1, 2, 3, 0), x + 52, floor, 6, arm: Wave(4, 10), face: -1);
+        WarDrum(x - 52, floor, beat);
+        d.Sprite(docks, Anvil, x, floor - 9, 35, 22);
+        d.Sprite(workshop, Hammer, x + 10, floor - 32 + beat, 18, 19, angle: -.5f + beat * .07f);
+        HurdyGurdy(x + 52, floor - 12);
 
-        WarDrum(258, floor, beat);
-        d.Sprite(docks, Anvil, 310, floor - 9, 35, 22);
-        d.Sprite(workshop, Hammer, 320, floor - 32 + beat, 18, 19, angle: -.5f + beat * .07f);
-        HurdyGurdy(362, floor - 12);
+        string status = world.RallyTicks > 0 ? $"RALLY! {(world.RallyTicks + Siege.TickRate - 1) / Siege.TickRate}s"
+            : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "STAND TO RALLY";
+        d.Panel(x - 72, floor - 93, 144, 34, 0xf58bb7);
+        d.Text(status, x, floor - 83, 2, Cream, max: 127);
+        if (world.RallyCharge is > 0 and < Siege.RallyCost)
+            Meter(x, floor - 55, 114, (float)world.RallyCharge / Siege.RallyCost, Gold, 7);
     }
 
     private void WarDrum(int x, int y, int beat)

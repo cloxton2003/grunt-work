@@ -8,7 +8,8 @@ internal sealed partial class Picture
     private void Yard(Siege world)
     {
         DrawTerrain();
-        YardBand();
+        Districts(world);
+        YardBand(world);
         if (world.Map != Keep.Mudwall)
         {
             bool ice = world.Map == Keep.Frostfang;
@@ -29,12 +30,10 @@ internal sealed partial class Picture
         if (world.ImpactTicks > 0)
         {
             int x = (int)world.Impact.X, y = (int)world.Impact.Y;
-            bool warning = world.ImpactTicks > Siege.TickRate * 5;
-            d.Opacity = .54f;
-            d.Oval(x, y, 86, 86, warning ? Red : Black);
+            d.Opacity = .42f;
+            d.Oval(x, y, Siege.BlastRadius, Siege.BlastRadius, Black);
             d.Opacity = 1;
-            if (warning) d.Label("!", x, y - 24 + Wave(4, 4), 6, Gold);
-            else for (int i = -2; i <= 2; i++)
+            for (int i = -2; i <= 2; i++)
                 d.Oval(x + i * 27, y + i * i * 9 - 20, 14, 10, Slate);
         }
         for (int i = 0; i < world.Fort(Fortress.Gate); i++)
@@ -87,6 +86,7 @@ internal sealed partial class Picture
         d.End();
         d.Begin();
         DrawEffects();
+        DrawBombardment(world);
         DrawCall();
         foreach (var flight in world.Throws)
         {
@@ -95,7 +95,10 @@ internal sealed partial class Picture
             Goods(flight.Item, (int)at.X, (int)(at.Y - 30 - 260 * t * (1 - t)), 19);
         }
         if (world.IncidentTicks > 0)
-            d.Label(world.Incident, 640, 687, 3, Gold, 260);
+        {
+            d.Panel(443, 678, 394, 38);
+            d.Text(world.Incident, 640, 687, 3, Gold, max: 366);
+        }
         if (world.Spikes > 0) d.Label($"SPIKES {world.Spikes}", 146, 181, 2, Gold);
         if (world.Clock < 0)
             ConfirmPrompt("THROW", 1120, 115);
@@ -127,7 +130,7 @@ internal sealed partial class Picture
         d.YardAnchor(x, 158);
         int recoil = game.Settings.ReducedMotion ? 0 : tower.Recoil;
         int archer = x + tower.Side * recoil / 2;
-        if (tower.Ammo == 0 && tower.Charge == 0) d.Label("AMMO!", x, 62 + Wave(3, 7), 2, Gold);
+        if (!tower.Building.Damaged && tower.Ammo == 0 && tower.Charge == 0) d.Label("AMMO!", x, 62 + Wave(3, 7), 2, Gold);
         for (int i = 0; i < world.Fort(Fortress.Magazine); i++)
             d.Box(x - 42 + 18 * i, 229, 13, 5, Gold);
         Shadow(archer, 158, 36, 10);
@@ -151,7 +154,7 @@ internal sealed partial class Picture
         d.Sprite(docks, Pallet, x, y + 11, 108, 49);
         for (int i = 0; i < world.Fort(Fortress.Gears); i++)
             d.Oval(x - 24 + i * 12, y + 12, 4, 4, Gold);
-        bool running = m.Jammed == 0 && m.Ready && m.Fits(world.Capacity);
+        bool running = !m.Building.Disabled && m.Jammed == 0 && m.Ready && m.Fits(world.Capacity);
         int beat = running ? Wave(7, 6) : 0;
         switch (r.Product)
         {
@@ -189,7 +192,7 @@ internal sealed partial class Picture
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
                 break;
         }
-        if (m.Jammed > 0)
+        if (m.Jammed > 0 && !m.Building.Disabled)
         {
             for (int i = 0; i < 4; i++)
             {

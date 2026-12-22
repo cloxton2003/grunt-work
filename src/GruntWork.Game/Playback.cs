@@ -10,14 +10,21 @@ internal sealed class Playback(bool full = false, bool relaxed = false)
     private Page last;
     private bool checkedPause;
     private readonly int[] routes = new int[6];
-    private static readonly Vector2[][] Stops =
-    [
-        [new(114,596),new(445,395)],
-        [new(1160,596),new(915,566)],
-        [new(757,566),new(551,510),new(445,395),new(551,510)],
-        [new(603,395),new(608,308),new(375,266),new(608,308)],
-        [new(603,395),new(905,266)]
-    ];
+    private Vector2[][]? routesBySeat;
+
+    private static Vector2[][] Stops(Siege world)
+    {
+        Vector2 At(Job job, Item item) => world.Pads.First(p => p.Job == job && p.Item == item).At;
+        var input = At(Job.Input, Item.Log);
+        var arrows = At(Job.Output, Item.Arrows);
+        return [
+            [At(Job.Gather, Item.Log), input],
+            [At(Job.Gather, Item.Ore), At(Job.Input, Item.Ore)],
+            [At(Job.Output, Item.Iron), new(input.X,510), input, new(input.X,510)],
+            [arrows, new(arrows.X,308), Archer.Dock(-1), new(arrows.X,308)],
+            [arrows, Archer.Dock(1)]
+        ];
+    }
 
     public Reading[] Step(Session session)
     {
@@ -64,11 +71,14 @@ internal sealed class Playback(bool full = false, bool relaxed = false)
         }
         if (session.Page != Page.Yard || session.World == null || frame < 3) return new(id, id, default);
         var worker = session.World.Crew[i];
-        var stops = Stops[i];
+        routesBySeat ??= Stops(session.World);
+        var stops = routesBySeat[i];
         int index = routes[i];
         var delta = stops[index] - worker.Position;
         if (delta.Length() < 9)
         {
+            if (worker.Repairing != null || session.World.Towers.Any(t => t.Building.Damaged &&
+                t.Building.Position == stops[index])) return new(id, id, default);
             if (index == 0 ? worker.Count >= 2 || worker.Count > 0 && i >= 3 : worker.Count == 0 || stops[index].Y == 510 || stops[index].Y == 308)
                 routes[i] = (index + 1) % stops.Length;
             return new(id, id, default);

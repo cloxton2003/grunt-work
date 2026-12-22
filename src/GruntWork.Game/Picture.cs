@@ -113,11 +113,11 @@ internal sealed partial class Picture
         }
         d.Panel(926, 188, 309, 380);
         ConfirmPrompt("THROW", 1080, 225);
-        string[] lines = ["STOP TO TAKE", "WALK TO DROP", "STAND TO WORK", "STOP TO SWAP"];
-        for (int i = 0; i < 4; i++)
+        string[] lines = ["STOP TO TAKE", "WALK TO DROP", "STAND TO WORK", "STOP TO SWAP", "STOP TO REPAIR"];
+        for (int i = 0; i < lines.Length; i++)
         {
-            int y = 299 + i * 70;
-            if (i == 2) d.Sprite(workshop, Hammer, 967, y, 36, 39);
+            int y = 283 + i * 59;
+            if (i is 2 or 4) d.Sprite(workshop, Hammer, 967, y, 36, 39);
             else DockSign(967, y, i is 0 or 3, true);
             d.Text(lines[i], 1106, y - 10, 3, Cream, true, 211);
         }

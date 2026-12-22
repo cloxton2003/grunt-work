@@ -37,7 +37,7 @@ internal sealed class SupplyCalls
     private static IEnumerable<(Item, Pad)> Shortages(Siege world)
     {
         var active = world.Pads.Where(world.Active);
-        var tower = active.Where(p => p.Job == Job.Tower)
+        var tower = active.Where(p => p.Job == Job.Tower && !world.Tower(p.Side).Building.Disabled)
             .MinBy(p => world.Tower(p.Side).Ammo);
         if (tower != null && world.Tower(tower.Side).Ammo <= 6)
             yield return (Item.Arrows, tower);
@@ -47,7 +47,7 @@ internal sealed class SupplyCalls
         foreach (var pad in active)
         {
             if (pad.Job != Job.Input || pad.Machine is not Machine machine || machine.Jammed > 0 ||
-                !machine.Fits(world.Capacity) || machine.Stock[(int)machine.Recipe.Product] >= 3) continue;
+                machine.Building.Disabled || !machine.Fits(world.Capacity) || machine.Stock[(int)machine.Recipe.Product] >= 3) continue;
             var recipe = machine.Recipe;
             if (recipe.Product == Item.Kit && world.Health >= world.MaxHealth) continue;
             if (recipe.Product == Item.Oil && world.Traps.Count > 0) continue;

@@ -54,7 +54,11 @@ The captain can change Mudwall to Frostfang or Bogkeep above the difficulty row.
 
 While carrying goods, tap confirm to throw to a nearby teammate with space for the same cargo. If nobody qualifies, the throw goes to an accepting destination. Hold a direction to limit targets to that direction. Excess stays in your hands. Long Toss doubles throw range.
 
-Watch for mid-wave supplies, speed boosts, overtime and catapult warnings from wave two. Leave the red circle before impact. Sappers can jam the forge or arrow rack in Full Siege. Stand at the tool in front of the station to clear the jam faster. Practice skips random incidents.
+Follow the green pennants for gathering, purple for processing and blue for crafting. Gold strips mark finished goods. The upper road connects both towers and the gate. During a wave, stop at the pink bandstand for two seconds to rally everyone: ten seconds of faster movement and production, once per wave.
+
+**Stop beside a damaged building to repair it.** Enemy arrows slow a tower's ordinary shots; a second unrepaired hit shuts it down. From wave two, catapults can knock a workshop offline. Get clear of the red circle before impact, then return to its hammer. Each worker restores half a building per second. You can leave and return, carry goods while repairing, or bring a teammate to finish faster. Disabled buildings resume only at full health. Stored goods and unfinished batches are safe. Damage persists between waves. Gate repairs still require kits.
+
+Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Stand at the tool in front of the station to clear the jam faster. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
 
 Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. Leave the last seat and press Back again to return to the title.
 
