@@ -123,7 +123,7 @@ public sealed partial class Siege
         w.Cargo = Item.None;
     }
 
-    public bool Active(Pad pad) => Wave >= pad.Unlock || HasCaravan;
+    public bool Active(Pad pad) => pad.Job == Job.Caravan ? HasCaravan && !FinalBase : Wave >= pad.Unlock || HasCaravan;
     public int Available(Pad pad) => Reserve[(int)pad.Item] + (pad.Machine?.Stock[(int)pad.Item] ?? 0);
     public bool Accepts(Pad pad, Item item) => Active(pad) && pad.Job switch
     {

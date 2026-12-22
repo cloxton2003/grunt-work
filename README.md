@@ -2,7 +2,7 @@
 
 Grunt Work is a cooperative siege game for one to six local players. You keep the army fighting by hauling supplies, not by swinging a sword.
 
-**Campaign prototype:** Follow the supply caravan north to capture, rebuild and defend new bases. The [siege campaign](CAMPAIGN.md) currently repeats this loop without a final boss or a fixed wave count.
+**Campaign:** Hold three fortresses across 20 waves. Defeat the Ram on wave 5 and the Troll on wave 10 to open the two northbound expeditions. At the last fortress, survive the Captain on wave 15 and defeat the King on wave 20. Allow about half an hour for a clean run. [Campaign design and pacing](CAMPAIGN.md)
 
 **Playable today:** Load the archers, patch the gate and pour boiling oil in a one-screen fortress workshop. Movement does all the essential work. Use the confirm button to throw cargo.
 
@@ -16,11 +16,13 @@ Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, o
 
 The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Quick Siege** for five waves, **Full Siege** for twenty, or **Practice** for repeating, loss-free drills with all stations available.
 
-**Campaign and Practice expeditions:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles, four logs for the ram and some repair kits. Stand at the cart empty-handed and press confirm to take everyone north.
+**Campaign and Practice expeditions:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles, four logs for the ram and some repair kits. Campaign gives you unlimited packing time after waves 5 and 10. Practice allows departure immediately. Stand at the cart empty-handed and press confirm to take everyone north.
 
 For 40 seconds, keep both escort lanes supplied. Pause on a supply icon below the moving cart to take one bundle. Walk arrows to an archer with two shots or fewer. Bring logs or kits to damaged barricades. Confirm at the cart to stow unwanted cargo. A breach exposes the cart to damage. In Practice the drill ends here.
 
-**Campaign:** Survive the road, then carry logs to the ram and keep the archers firing. Enemy shots hit the cart every five seconds. Once the gate falls, gather logs or make kits in the captured yard and deliver them to the gate. Reach 100 health to resume defense and unlock the next departure. Losing the cart returns you to your launch base. Losing a forward gate sends you back one fortress. Only losing the starting gate ends the run.
+**Taking a fortress:** Survive the road, then carry logs to the ram and keep the archers firing. Enemy shots hit the cart every five seconds. Once the gate falls, gather logs or make kits in the captured yard and deliver them to the gate. Reach 100 health to secure the base and restore its full defenses. At the final base, leftover cargo goes to the usual pickup stations.
+
+**Retreat:** Losing the cart returns you to packing. Losing a forward gate sends you back one fortress to defend its last wave again. Your upgrades travel with you; replaying cleared waves doesn't grant extras. Only the starting gate's destruction ends the run in defeat.
 
 | Device | Move or navigate | Join or confirm | Leave or back | Ready, begin or pause |
 | --- | --- | --- | --- | --- |

@@ -103,7 +103,7 @@ internal sealed partial class Picture
         Shadow(x, y + 9, 46, 11);
         d.Sprite(docks, Cart, x, y - 12, 96, 72);
         DockSign(x - 57, y - 10, false, lit);
-        d.Label("NORTH", x, y + 16, 2, Gold);
+        d.Label(world.CanDepart ? "NORTH" : $"AFTER WAVE {world.DepartureWave}", x, y + 16, 2, Gold);
         d.Panel(x - 79, y - 84, 158, 36, lit ? Gold : 0xbf854c);
         int slot = x - 63;
         foreach (var item in Siege.CaravanGoods)

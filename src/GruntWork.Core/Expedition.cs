@@ -135,7 +135,7 @@ public sealed partial class Siege
     public Expedition? Road { get; private set; }
     private readonly Dictionary<Seat, Vector2> departurePositions = [];
 
-    public bool AtDeparture(Worker worker) => HasCaravan && !Rebuilding && Road == null && worker.Count == 0 &&
+    public bool AtDeparture(Worker worker) => CanDepart && Road == null && worker.Count == 0 &&
         Pads.Any(p => p.Job == Job.Caravan && Vector2.Distance(worker.Position, p.At) <= 46);
 
     private bool TryDepart(Func<Seat, Command> command)

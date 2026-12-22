@@ -68,7 +68,7 @@ public sealed partial class Siege
         Practice = mode == Mode.Practice;
         Campaign = mode == Mode.Campaign;
         Relaxed = relaxed;
-        LastWave = mode == Mode.Full ? 20 : 5;
+        LastWave = mode is Mode.Full or Mode.Campaign ? Catalog.Waves.Length : 5;
         foreach (var seat in party.Members) Add(seat);
         Map = map;
         ArrangeYard();
@@ -80,13 +80,16 @@ public sealed partial class Siege
     {
         float[] factors = [1, 1.32f, 1.61f, 1.88f, 2.09f, 2.28f];
         pressure = factors[Crew.Count - 1] * (Relaxed ? .78f : 1);
+        // Small crews run the whole supply chain between tower visits.
+        if (Campaign) pressure *= Crew.Count switch { 1 => .65f, 2 => .82f, _ => 1f };
         groups = (int)MathF.Ceiling(Plan.Groups * pressure);
         spawned = 0;
     }
 
     public void Next()
     {
-        if (!Practice && !Campaign) Wave++;
+        Packing = EndsLeg;
+        if (!Practice && !Packing) Wave++;
         arrows.Clear();
         Incoming = null;
         RallyTicks = RallyCharge = 0;
@@ -94,7 +97,7 @@ public sealed partial class Siege
         foreach (var machine in Machines) machine.Jammed = 0;
         Incident = "";
         IncidentTicks = 0;
-        Clock = -300;
+        Clock = Campaign ? -600 : -300;
         Cleared = false;
         if (Relaxed) Health = Math.Min(MaxHealth + Armor, Health + 35);
         Pressure();
@@ -162,6 +165,7 @@ public sealed partial class Siege
         int piercing = tower.Pierce;
         int shots = volley ? 2 + tower.Charge * 2 + piercing : 1;
         var origin = new Vector2(640 + tower.Side * 265, 143);
+        bool crossfire = Campaign && Crew.Count <= 2;
         for (int i = 0; i < shots; i++)
         {
             Enemy? target = null;
@@ -169,7 +173,7 @@ public sealed partial class Siege
             foreach (var enemy in Enemies)
             {
                 int lane = enemy.Lane * tower.Side;
-                if (enemy.Life <= enemy.Incoming || lane < -100 && enemy.Distance < .86f) continue;
+                if (enemy.Life <= enemy.Incoming || !crossfire && lane < -100 && enemy.Distance < .86f) continue;
                 float score = enemy.Distance + (lane >= 0 ? .22f : 0) + (enemy.Boss ? .14f : 0);
                 if (score > priority) { target = enemy; priority = score; }
             }
@@ -252,8 +256,9 @@ public sealed partial class Siege
             if (Health >= RebuildTarget) FinishRebuild();
             return;
         }
-        if (HasCaravan && TryDepart(command)) return;
+        if (CanDepart && TryDepart(command)) return;
         Production(command);
+        if (Packing) return;
         Clock++;
         if (Clock < 0) return;
         Bombardment();
@@ -275,7 +280,7 @@ public sealed partial class Siege
         {
             Cleared = true;
             Events.Add(new(Sound.Horn, new(640, 200)));
-            if (Practice || Campaign) Next();
+            if (Practice) Next();
         }
     }
 }

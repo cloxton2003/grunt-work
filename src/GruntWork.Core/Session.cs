@@ -265,11 +265,13 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
 
     public int RewardWave { get; private set; }
     public Siege? World { get; private set; }
+    private int campaignClears;
     private void Begin()
     {
         Hands.Clear();
         ballot = [];
         RewardWave = 0;
+        campaignClears = 0;
         World = new(Team, Mode, Relaxed, seeds.Next(), Map);
         Go(Page.Yard);
     }
@@ -299,14 +301,15 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         if (World == null) return;
         if (Page is Page.Cards or Page.Vote) { Choose(World); return; }
         World.Tick(For);
-        if (World.Campaign)
-        {
-            World = World.ResolveTerritory(Team, seeds);
-            if (World.Health == 0) Go(Page.Results);
-            return;
-        }
+        if (World.Campaign) World = World.ResolveTerritory(Team, seeds);
         if (World.Health == 0) { Go(Page.Results); return; }
         if (!World.Cleared) return;
+        if (World.Campaign)
+        {
+            // Retaking lost territory must not grant duplicate cards or fortress votes.
+            if (World.Wave <= campaignClears) { World.Next(); return; }
+            campaignClears = World.Wave;
+        }
         bool record = Settings.Reward(World.Wave);
         RewardWave = record ? World.Wave : 0;
         Dirty |= record;

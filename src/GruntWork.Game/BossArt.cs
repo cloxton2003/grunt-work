@@ -28,8 +28,9 @@ internal sealed partial class Picture
             d.Sprite(tools, troll ? Mace : BattleAxe, x + 57, y - 46 - pull, 77, 82);
         }
         if (pull > 0) Meter(x, y + 18, 158, e.Attack / (float)e.Windup, Gold);
-        d.Panel(983, 104, 254, 86);
-        d.Text(e.Type == Foe.Ram ? "IRON RAM" : e.Type.ToString(), 1110, 119, 3, Gold);
-        Meter(1110, 154, 224, e.Life / e.Max, Red, 14);
+        d.YardAnchor(1242, 104);
+        d.Panel(1002, 104, 240, 86);
+        d.Text(e.Type == Foe.Ram ? "IRON RAM" : e.Type.ToString(), 1122, 119, 3, Gold);
+        Meter(1122, 154, 210, e.Life / e.Max, Red, 14);
     }
 }

@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-The [campaign brief and incremental roadmap](CAMPAIGN.md) guide new work. Campaign now includes assault, rebuilding, repeat departures and territorial fallback. Use `--capture --campaign` for assault, rebuild and secured-base previews; `--capture --expedition` covers Practice. Next: playtest couch pacing, then add campaign-specific wave progression and the final boss. The milestones below describe the original stationary game.
+The [campaign](CAMPAIGN.md) is playable through wave 20. The crew departs after waves 5 and 10, carries upgrades between sites and faces the King at the third fortress. Release checks passed (71 tests), including solo and five-seat simulated victories in 24.94 and 24.59 minutes, failed assault, fallback, recapture and home defeat. Use `--capture --campaign` for a scripted run through victory; `--capture --expedition` covers Practice. Live couch pacing and controller hardware still need human testing. The milestones below describe the original stationary game.
 
 The four implementation milestones are complete. The playable Windows x64 folder is `artifacts/win-x64`. Start `GruntWork.exe` with the other published files beside it. See README.md for Git Bash commands, controls, development notes and the TV checklist. GRUNT_WORK.md is intact. The working folder originally contained only the brief and has no Git metadata. No commit, push, upload or Steam configuration was performed.
 

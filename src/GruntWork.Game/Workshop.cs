@@ -72,6 +72,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
             session.Input.Guard();
         }
         int ticks = capture && session.Page == Page.Yard && (session.World?.Wave != 4 || session.World.Clock < 600 || measured >= 361) ? 24 : 1;
+        if (capture && session.Page == Page.Yard && session.World?.Campaign == true) ticks = 120;
         for (int i = 0; i < ticks; i++)
         {
             Step();
@@ -144,12 +145,12 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
                     SaveFrame(texture, renderer, "Assault", 720);
                 if (yard.Rebuilding && recorded.Add("Rebuild"))
                     SaveFrame(texture, renderer, "Rebuild", 720);
-                if (yard.BaseNumber > 1 && !yard.Rebuilding)
-                {
+                if (yard.BaseNumber > 1 && !yard.Rebuilding && recorded.Add("Secured"))
                     SaveFrame(texture, renderer, "Secured", 720);
-                    Exit();
-                }
-                if (frames > 500) Exit();
+                if (yard.Packing && recorded.Add("Packing")) SaveFrame(texture, renderer, "Packing", 720);
+                if (yard.Enemies.Any(e => e.Type == Foe.King) && recorded.Add("King"))
+                    SaveFrame(texture, renderer, "King", 720);
+                if (frames > 2000) Exit();
                 return;
             }
             if (yard.Practice)

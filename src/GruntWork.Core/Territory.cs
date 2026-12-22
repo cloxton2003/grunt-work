@@ -4,6 +4,11 @@ public sealed partial class Siege
 {
     public bool Campaign { get; }
     public bool HasCaravan => Practice || Campaign;
+    public bool Packing { get; private set; }
+    public bool CanDepart => Practice || Packing;
+    public bool FinalBase => Campaign && BaseNumber == 3;
+    public int DepartureWave => BaseNumber == 1 ? 5 : 10;
+    public bool EndsLeg => Campaign && !FinalBase && Wave == DepartureWave;
     public const int RebuildTarget = 100;
     public bool Rebuilding { get; private set; }
     public int BaseNumber { get; private set; } = 1;
@@ -22,6 +27,9 @@ public sealed partial class Siege
         if (Health == 0 && previousBase is { } fallback)
         {
             MoveColumnTo(fallback);
+            fallback.Packing = false;
+            fallback.Clock = -600;
+            fallback.Pressure();
             fallback.Announce("BASE LOST! FALL BACK");
             return fallback;
         }
@@ -33,10 +41,12 @@ public sealed partial class Siege
         {
             previousBase = this,
             BaseNumber = BaseNumber + 1,
+            Wave = Wave + 1,
             Rebuilding = true,
             Health = 40
         };
         MoveColumnTo(next);
+        next.Pressure();
         next.Announce("CAPTURED! REBUILD THE GATE");
         return next;
     }
@@ -55,7 +65,14 @@ public sealed partial class Siege
             destination.Crew.Add(worker);
         }
         Crew.Clear();
-        foreach (var item in CaravanGoods) destination.caravan[item] = CaravanStock(item);
+        destination.PeakCrew = Math.Max(destination.PeakCrew, destination.Crew.Count);
+        Improvements.CopyTo(destination.Improvements, 0);
+        foreach (var item in CaravanGoods)
+        {
+            // At the end of the route, unload into the usual pickup stations.
+            if (destination.FinalBase) destination.Reserve[(int)item] += CaravanStock(item);
+            else destination.caravan[item] = CaravanStock(item);
+        }
         caravan.Clear();
         destination.Events.Clear();
     }
@@ -63,7 +80,8 @@ public sealed partial class Siege
     private void FinishRebuild()
     {
         Rebuilding = false;
-        Announce("BASE SECURED! STOCK THE CART");
+        Health = MaxHealth;
+        Announce(FinalBase ? "FINAL STAND! HOLD THE GATE" : "BASE SECURED! HOLD THE GATE");
     }
 
     private void Announce(string message)

@@ -4,25 +4,27 @@ using System.Numerics;
 namespace GruntWork.Game;
 
 // Reproducible couch playthrough for frame inspection. Only sends ordinary inputs.
-internal sealed class Playback(bool full = false, bool relaxed = false, bool expedition = false, bool campaign = false)
+internal sealed class Playback(bool full = false, bool relaxed = false, bool expedition = false, bool campaign = false, int seats = 5)
 {
     private int frame;
     private Page last;
     private bool checkedPause;
     private readonly int[] routes = new int[6];
     private Vector2[][]? routesBySeat;
+    private Siege? routeSite;
 
     private static Vector2[][] Stops(Siege world)
     {
         Vector2 At(Job job, Item item) => world.Pads.First(p => p.Job == job && p.Item == item).At;
         var input = At(Job.Input, Item.Log);
         var arrows = At(Job.Output, Item.Arrows);
+        int near = arrows.X > 640 ? 1 : -1;
         return [
             [At(Job.Gather, Item.Log), input],
             [At(Job.Gather, Item.Ore), At(Job.Input, Item.Ore)],
             [At(Job.Output, Item.Iron), new(input.X,510), input, new(input.X,510)],
-            [arrows, new(arrows.X,308), Archer.Dock(-1), new(arrows.X,308)],
-            [arrows, Archer.Dock(1)]
+            [arrows, new(arrows.X,308), Archer.Dock(-near), new(arrows.X,308)],
+            [arrows, Archer.Dock(near)]
         ];
     }
 
@@ -37,12 +39,6 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
 
         var logs = site.Pads.Single(p => p.Job == Job.Gather && p.Item == Item.Log).At;
         var cart = site.Pads.Single(p => p.Job == Job.Caravan).At;
-        if (seat == 1)
-        {
-            if (site.BaseNumber > 1 || site.Road != null || site.CaravanStock(Item.Log) >= 4)
-                return new(id, id, default);
-            return Walk(worker.Count >= 2 ? cart : logs);
-        }
         if (site.Road is { } road)
         {
             if (road.Assaulting)
@@ -61,19 +57,14 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
             if (worker.Position.Y > 280) return Walk(new(logs.X, 260));
             return Walk(site.Pads.Single(p => p.Job == Job.Gate).At);
         }
-        if (site.BaseNumber > 1) return new(id, id, default);
-        if (site.CaravanStock(Item.Arrows) < 3)
+        if (seat == 3)
         {
-            if (worker.Cargo == Item.Arrows) return Walk(cart);
             var output = site.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Arrows);
-            var rack = site.Machines.Single(m => m.Recipe.Product == Item.Arrows);
-            if (worker.Count > 0)
-                return Walk(site.Pads.Single(p => p.Job == Job.Input && p.Machine == rack).At);
-            if (site.Available(output) > 0 || rack.Ready) return Walk(output.At);
-            if (rack.Stock[(int)Item.Log] == 0) return Walk(logs);
-            return Walk(site.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Iron).At);
+            return Walk(worker.Count > 0 ? cart : output.At);
         }
-        if (site.CaravanStock(Item.Log) < 4) return new(id, id, default);
+        if (worker.Count > 0) return Walk(cart);
+        if (site.CaravanStock(Item.Log) < 4) return Walk(logs);
+        if (site.CaravanStock(Item.Arrows) < 3) return Walk(cart);
         return site.AtDeparture(worker) ? new(id, id, default, true) : Walk(cart);
     }
 
@@ -81,7 +72,7 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
     {
         if (last != session.Page) { last = session.Page; frame = 0; }
         frame++;
-        return Enumerable.Range(0, 5).Select(i => Input(session, i)).ToArray();
+        return Enumerable.Range(0, seats).Select(i => Input(session, i)).ToArray();
     }
     private Reading Input(Session session, int i)
     {
@@ -89,7 +80,15 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
         if (campaign && session.Page == Page.Title)
             return new(id, id, i == 0 && frame is 2 or 4 or 6 ? Vector2.UnitY : default, i == 0 && frame == 8);
         if (campaign && session.Page == Page.Yard && session.World is Siege site)
-            return frame < 3 || i > 1 ? new(id, id, default) : CampaignInput(site, id, i);
+        {
+            if (frame < 3) return new(id, id, default);
+            if (site.Rebuilding || site.Road != null)
+            {
+                routesBySeat = null;
+                return i == 0 ? CampaignInput(site, id, i) : new(id, id, default);
+            }
+            if (site.Packing && i is 0 or 3) return CampaignInput(site, id, i);
+        }
         if (expedition && session.Page == Page.Title)
             return new(id, id, i == 0 && frame is 2 or 4 ? Vector2.UnitY : default, i == 0 && frame == 6);
         if (expedition && session.Page == Page.Yard && session.World is Siege yard)
@@ -131,20 +130,29 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
         {
             var hand = session.Hands[i];
             int best = session.Page == Page.Vote ? (int)Fortress.Gears : i >= 3 ? (int)Perk.Heads : (int)Perk.Boots;
+            if (seats == 1) best = session.Page == Page.Vote ? (int)Fortress.Gate : (int)Perk.Heads;
             int slot = Array.IndexOf(hand.Options, best);
             return new(id, id, frame == 8 && slot > 0 ? (slot == 1 ? Vector2.UnitX : -Vector2.UnitX) : default, frame == 24);
         }
         if (session.Page != Page.Yard || session.World == null || frame < 3) return new(id, id, default);
         var worker = session.World.Crew[i];
-        routesBySeat ??= Stops(session.World);
-        var stops = routesBySeat[i];
-        int index = routes[i];
+        if (routesBySeat == null || routeSite != session.World)
+        {
+            routeSite = session.World;
+            Array.Clear(routes);
+            routesBySeat = Stops(session.World);
+        }
+        int role = session.World.Packing && i == 4 ? 0 : i;
+        var stops = routesBySeat[role];
+        int index = routes[i] % stops.Length;
         var delta = stops[index] - worker.Position;
         if (delta.Length() < 9)
         {
             if (worker.Repairing != null || session.World.Towers.Any(t => t.Building.Damaged &&
                 t.Building.Position == stops[index])) return new(id, id, default);
-            if (index == 0 ? worker.Count >= 2 || worker.Count > 0 && i >= 3 : worker.Count == 0 || stops[index].Y == 510 || stops[index].Y == 308)
+            Item cargo = role switch { 0 => Item.Log, 1 => Item.Ore, 2 => Item.Iron, _ => Item.Arrows };
+            bool loaded = worker.Cargo == cargo && (worker.Count >= 2 || role >= 3);
+            if (index == 0 ? loaded : worker.Count == 0 || stops[index].Y == 510 || stops[index].Y == 308)
                 routes[i] = (index + 1) % stops.Length;
             return new(id, id, default);
         }

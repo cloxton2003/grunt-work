@@ -115,6 +115,11 @@ internal sealed partial class Picture
             d.Panel(450, 100, 380, 39);
             ConfirmPrompt("GO NORTH", 618, 120);
         }
+        else if (world.Packing)
+        {
+            d.Panel(415, 96, 450, 50);
+            d.Text("STOCK CART / RETURN EMPTY-HANDED", 640, 112, 3, Gold, max: 424);
+        }
         else if (world.Clock < 0) ConfirmPrompt("THROW", 1120, 115);
     }
 
@@ -127,7 +132,7 @@ internal sealed partial class Picture
         if (world.Campaign)
         {
             heading = world.Map.ToString().ToUpperInvariant();
-            detail = world.Rebuilding ? "CAPTURED" : $"BASE {world.BaseNumber}";
+            detail = world.Rebuilding ? "CAPTURED" : $"BASE {world.BaseNumber}  /  WAVE {world.Wave}/{world.LastWave}";
         }
         d.Text(heading, 158, 36, 3, Gold);
         d.Text(detail, 158, 63, 2);
@@ -139,6 +144,7 @@ internal sealed partial class Picture
         bool warning = world.Clock is >= 0 and < 2 * rate;
         string timer = world.Rebuilding ? $"REBUILD {world.Health}/{Siege.RebuildTarget}" :
             $"{title} {Math.Max(0, (left + rate - 1) / rate)}";
+        if (world.Packing) timer = $"TO {world.Destination}".ToUpperInvariant();
         d.Text(timer, 1122, warning ? 34 : 44, 3, left < 10 * rate ? Gold : Cream, max: 218);
         if (warning) d.Text("ENEMIES AT THE GATE!", 1122, 61, 2, Gold, max: 212);
         d.YardAnchor(38, 23);
