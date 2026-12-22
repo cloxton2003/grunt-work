@@ -70,7 +70,9 @@ internal sealed partial class Picture
                 break;
             case Job.Tower:
                 d.Sprite(docks, Barrel, x, y - 5, 44, 48);
-                int ammo = world.Tower(pad.Side).Ammo;
+                var tower = world.Tower(pad.Side);
+                if (tower.Building.Damaged) RepairMarker(tower.Building, x + 43 * tower.Side, y);
+                int ammo = tower.Ammo;
                 if (ammo == 0) Stamp(Item.Arrows, x, y - 6);
                 else Stack(Item.Arrows, 1 + ammo / 8, x, y - 28, 13);
                 break;
@@ -154,12 +156,17 @@ internal sealed partial class Picture
 
     private void Workbench(Machine machine, int x, int y, bool near)
     {
+        if (machine.Building.Damaged)
+        {
+            RepairMarker(machine.Building, x, y - 8);
+            return;
+        }
         Shadow(x, y, 27, 8);
         d.Sprite(docks, machine.Recipe.Product == Item.Iron ? Anvil : Stump, x, y - 11, 49, 36);
         if (machine.Recipe.Product == Item.Oil)
             d.Sprite(docks, Paddle, x, y - 23, 13, 44, angle: .81f);
         else d.Sprite(workshop, Hammer, x, y - 22, 32, 33);
-        if (!machine.Building.Damaged && (near || machine.Jammed > 0)) d.Label("WORK", x, y - 5, 2, Gold);
+        if (near || machine.Jammed > 0) d.Label("WORK", x, y - 5, 2, Gold);
     }
 
     private void Glint(int x, int y)

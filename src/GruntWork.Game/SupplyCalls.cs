@@ -4,31 +4,28 @@ namespace GruntWork.Game;
 
 internal readonly record struct SupplyCall(Item Item, Pad Destination);
 
-// One shared voice channel for the couch. A different shortage can get through
-// while the previous material is on cooldown, even if both towers are empty.
+// Leave room for the wave warning and the players talking to one another.
 internal sealed class SupplyCalls
 {
-    private readonly Dictionary<Item, int> nextCall = [];
+    private readonly HashSet<Item> requested = [];
     private Siege? siege;
-    private int elapsed, nextCheck;
+    private int nextCheck;
 
     public SupplyCall? Step(Siege world)
     {
-        if (siege != world)
+        if (siege != world || world.Clock == 0)
         {
             siege = world;
-            nextCall.Clear();
-            elapsed = nextCheck = 0;
+            requested.Clear();
+            nextCheck = 12 * Siege.TickRate;
         }
-        elapsed++;
-        if (world.Clock < 3 * Siege.TickRate || world.Cleared || world.Health <= 0 || elapsed < nextCheck)
+        if (world.Clock < nextCheck || requested.Count >= 2 || world.Cleared || world.Health <= 0)
             return null;
-        nextCheck = elapsed + Siege.TickRate;
+        nextCheck = world.Clock + Siege.TickRate;
         foreach (var (item, destination) in Shortages(world))
         {
-            if (elapsed < nextCall.GetValueOrDefault(item)) continue;
-            nextCall[item] = elapsed + 24 * Siege.TickRate;
-            nextCheck = elapsed + 7 * Siege.TickRate;
+            if (!requested.Add(item)) continue;
+            nextCheck = world.Clock + 20 * Siege.TickRate;
             return new(item, destination);
         }
         return null;
@@ -37,12 +34,11 @@ internal sealed class SupplyCalls
     private static IEnumerable<(Item, Pad)> Shortages(Siege world)
     {
         var active = world.Pads.Where(world.Active);
-        var tower = active.Where(p => p.Job == Job.Tower && !world.Tower(p.Side).Building.Disabled)
-            .MinBy(p => world.Tower(p.Side).Ammo);
-        if (tower != null && world.Tower(tower.Side).Ammo <= 6)
-            yield return (Item.Arrows, tower);
         if (world.Health < world.MaxHealth / 2 && active.FirstOrDefault(p => p.Job == Job.Gate) is Pad gate)
             yield return (Item.Kit, gate);
+        var tower = active.FirstOrDefault(p => p.Job == Job.Tower &&
+            world.Tower(p.Side) is { Ammo: 0, Charge: 0, Building.Disabled: false });
+        if (tower != null) yield return (Item.Arrows, tower);
 
         foreach (var pad in active)
         {
@@ -51,8 +47,8 @@ internal sealed class SupplyCalls
             var recipe = machine.Recipe;
             if (recipe.Product == Item.Kit && world.Health >= world.MaxHealth) continue;
             if (recipe.Product == Item.Oil && world.Traps.Count > 0) continue;
-            if (machine.Stock[(int)recipe.First] <= 1) yield return (recipe.First, pad);
-            if (recipe.Second != Item.None && machine.Stock[(int)recipe.Second] <= 1)
+            if (machine.Stock[(int)recipe.First] == 0) yield return (recipe.First, pad);
+            if (recipe.Second != Item.None && machine.Stock[(int)recipe.Second] == 0)
                 yield return (recipe.Second, pad);
         }
         if (world.Traps.Count == 0 && active.FirstOrDefault(p => p.Job == Job.Trap) is Pad trap &&

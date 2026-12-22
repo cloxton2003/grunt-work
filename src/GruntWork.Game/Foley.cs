@@ -8,16 +8,21 @@ internal sealed class Foley : IDisposable
     private readonly Dictionary<Sound, SoundEffect> sounds = [];
     private readonly Dictionary<Item, SoundEffect> calls = [];
     private readonly int[] delay = new int[Enum.GetValues<Sound>().Length];
-    private SoundEffect? rally, payday;
+    private SoundEffect? payday;
     private bool silent;
     public Foley()
     {
         try
         {
-            rally = BattleCall(true);
             payday = Chimes();
+            string warning = Path.Combine(AppContext.BaseDirectory, "Calls", "WaveStart.wav");
             foreach (var cue in Enum.GetValues<Sound>())
-                sounds.Add(cue, cue == Sound.Horn ? BattleCall(false) : StationSounds.Create(cue) ?? Synthesize(cue));
+                sounds.Add(cue, cue switch
+                {
+                    Sound.WaveStart when File.Exists(warning) => SoundEffect.FromFile(warning),
+                    Sound.WaveStart or Sound.Horn => WarHorn(),
+                    _ => StationSounds.Create(cue) ?? Synthesize(cue)
+                });
             foreach (var item in Enum.GetValues<Item>())
             {
                 string path = Path.Combine(AppContext.BaseDirectory, "Calls", item + ".wav");
@@ -31,18 +36,13 @@ internal sealed class Foley : IDisposable
     {
         for (int i = 0; i < delay.Length; i++) if (delay[i] > 0) delay[i]--;
     }
-    public void Play(Sound cue, Preferences settings, float x = 640)
+    public bool Play(Sound cue, Preferences settings, float x = 640)
     {
-        if (silent || settings.Quiet || settings.Volume == 0 || delay[(int)cue] > 0) return;
+        if (silent || settings.Quiet || settings.Volume == 0 || delay[(int)cue] > 0) return false;
         delay[(int)cue] = cue == Sound.Break ? 7 : 5;
+        if (cue == Sound.WaveStart) return PlayEffect(sounds[cue], settings, 0, 0, .094f);
         float pitch = cue is Sound.Lock or Sound.Horn ? 0 : Random.Shared.NextSingle() * .12f - .06f;
-        PlayEffect(sounds[cue], settings, pitch, Math.Clamp((x - 640) / 1100, -1, 1));
-    }
-
-    public void Rally(Preferences settings)
-    {
-        if (!silent && !settings.Quiet && settings.Volume > 0 && rally != null)
-            PlayEffect(rally, settings, Random.Shared.NextSingle() * .1f - .05f, 0);
+        return PlayEffect(sounds[cue], settings, pitch, Math.Clamp((x - 640) / 1100, -1, 1));
     }
 
     public bool Shout(SupplyCall call, Preferences settings)
@@ -88,22 +88,13 @@ internal sealed class Foley : IDisposable
         return new(pcm, rate, AudioChannels.Mono);
     }
 
-    private static SoundEffect BattleCall(bool grunts)
+    private static SoundEffect WarHorn()
     {
-        var mix = new double[(int)(rate * (grunts ? .95 : 1.75))];
+        var mix = new double[(int)(rate * 1.75)];
         var random = new Random(47);
-        if (grunts)
-        {
-            Voice(0, .42, 92);
-            Voice(.13, .49, 73);
-            Voice(.38, .52, 105);
-        }
-        else
-        {
-            Voice(0, .59, 110);
-            Voice(.46, 1.23, 165);
-            Voice(.54, 1.16, 109);
-        }
+        Voice(0, .59, 110);
+        Voice(.46, 1.23, 165);
+        Voice(.54, 1.16, 109);
 
         byte[] pcm = new byte[mix.Length * 2];
         for (int i = 0; i < mix.Length; i++)
@@ -118,17 +109,12 @@ internal sealed class Foley : IDisposable
                 double t = (double)i / rate;
                 double progress = t / length;
                 double breath = 2 * random.NextDouble() - 1;
-                double bend = grunts
-                    ? 1.32 - .58 * progress + .09 * breath
-                    : 1 - .13 * Math.Exp(-35 * t) + .008 * Math.Sin(31 * t);
+                double bend = 1 - .13 * Math.Exp(-35 * t) + .008 * Math.Sin(31 * t);
                 phase += Math.Tau * hz * bend / rate;
-                double tone = grunts
-                    ? (.42 * Math.Sin(phase) + .3 * Math.Sin(5 * phase) + .19 * Math.Sin(9 * phase)
-                        + .14 * breath) * (.8 + .2 * Math.Sin(phase / 2))
-                    : .42 * Math.Sin(phase) + .24 * Math.Sin(2 * phase) + .19 * Math.Sin(3 * phase)
+                double tone = .42 * Math.Sin(phase) + .24 * Math.Sin(2 * phase) + .19 * Math.Sin(3 * phase)
                         + .11 * Math.Sin(5 * phase) + .03 * breath;
-                double attack = Math.Min(1, t / (grunts ? .03 : .09));
-                double release = Math.Min(1, (1 - progress) * (grunts ? 1.5 : 3));
+                double attack = Math.Min(1, t / .09);
+                double release = Math.Min(1, (1 - progress) * 3);
                 mix[(int)(start * rate) + i] += tone * attack * release;
             }
         }
@@ -165,7 +151,6 @@ internal sealed class Foley : IDisposable
     }
     public void Dispose()
     {
-        rally?.Dispose();
         payday?.Dispose();
         foreach (var effect in sounds.Values) effect.Dispose();
         foreach (var clip in calls.Values) clip.Dispose();

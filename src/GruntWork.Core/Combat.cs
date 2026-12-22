@@ -118,7 +118,7 @@ public sealed partial class Siege
     }
     private void Muster()
     {
-        if (Clock == 0) Events.Add(new(Sound.Horn, new(640, 200)));
+        if (Clock == 0) Events.Add(new(Sound.WaveStart, new(640, 200)));
         if (Clock == 660 && Plan.Boss is Foe boss)
         {
             Spawn(boss, 0);
@@ -129,7 +129,6 @@ public sealed partial class Siege
         {
             Spawn(Foe.Shield, 145);
             Spawn(Foe.Shield, -145);
-            Events.Add(new(Sound.Horn, leader.Position));
         }
         if (leader?.Type == Foe.King && leader.Phase < 2 && leader.Life / leader.Max <= (2 - leader.Phase) / 3f)
         {

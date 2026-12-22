@@ -4,7 +4,7 @@ namespace GruntWork.Core;
 
 public enum Item { None, Log, Ore, Iron, Arrows, Kit, Tar, Oil }
 public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap }
-public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil, Impact }
+public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil, Impact, WaveStart }
 public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default)
 {
     public int? OperatorSeat { get; init; }

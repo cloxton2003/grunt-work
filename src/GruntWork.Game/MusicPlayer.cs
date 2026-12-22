@@ -13,7 +13,7 @@ internal sealed class MusicPlayer : IDisposable
     private float fadeSeconds = FadeSeconds;
     private float callSeconds;
 
-    public void DuckForCall() => callSeconds = 1.35f;
+    public void DuckForCall() => callSeconds = 2.1f;
 
     public void Update(Session session, float seconds)
     {

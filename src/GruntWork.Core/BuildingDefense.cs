@@ -54,8 +54,6 @@ public sealed partial class Siege
         var site = shot.Target.Position;
         Events.Add(new(Sound.Impact, site));
         shot.Target.Hit(shot.Kind == Missile.Boulder ? Building.Full : Building.Full / 2);
-        Incident = "STOP BY THE HAMMER TO REPAIR";
-        IncidentTicks = 3 * TickRate;
         if (shot.Kind != Missile.Boulder) return;
         Impact = site;
         ImpactTicks = TickRate * 5;

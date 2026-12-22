@@ -115,7 +115,9 @@ internal sealed partial class Picture
         int left = world.Clock < 0 ? -world.Clock : Siege.Duration - world.Clock;
         string title = world.Clock < 0 ? "PREP" : left > 0 ? "HOLD" : "FURY";
         const int rate = Workshop.YardTicksPerSecond;
-        d.Text($"{title} {Math.Max(0, (left + rate - 1) / rate)}", 1122, 44, 3, left < 10 * rate ? Gold : Cream);
+        bool warning = world.Clock is >= 0 and < 2 * rate;
+        d.Text($"{title} {Math.Max(0, (left + rate - 1) / rate)}", 1122, warning ? 34 : 44, 3, left < 10 * rate ? Gold : Cream);
+        if (warning) d.Text("ENEMIES AT THE GATE!", 1122, 61, 2, Gold, max: 212);
         d.YardAnchor(38, 23);
         d.Panel(38, 98, 240, 84);
         d.Text("GATE", 99, 113, 3);
@@ -139,6 +141,7 @@ internal sealed partial class Picture
         d.Sprite(crew, new(1003, 930, 242, 324), bow, 127, 42, 56, tower.Side < 0, -tower.Side * .58f);
         d.Line(bow, 97, bow + tower.Side * recoil, 127, 1, Cream);
         d.Line(bow + tower.Side * recoil, 127, bow, 157, 1, Cream);
+        FireDamage(tower.Building, x, 148);
         d.Panel(x - 51, 166, 102, 60);
         Goods(Item.Arrows, x - 20, 185, 13);
         d.Text(tower.Ammo == 0 ? "!!" : tower.Ammo.ToString(), x + 18, 174, 3, tower.Ammo == 0 ? Red : Cream);
@@ -192,7 +195,12 @@ internal sealed partial class Picture
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
                 break;
         }
-        if (m.Jammed > 0 && !m.Building.Disabled)
+        if (m.Building.Disabled)
+        {
+            FireDamage(m.Building, x, y - 18);
+            return;
+        }
+        if (m.Jammed > 0)
         {
             for (int i = 0; i < 4; i++)
             {

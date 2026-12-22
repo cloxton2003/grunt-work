@@ -70,7 +70,9 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 4. From wave 2, logs and bars can also become gate repair kits at the right bench. Extra repairs bank up to 60 armor. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
 5. Last until the horn. Bosses have to fall even after the horn. Take a perk between waves and vote on fortress upgrades when offered. Each player picks independently. After 20 seconds the highlighted choices apply. Unassigned players can join during choices and pick missed perks. Combat upgrades reset on replay.
 
-Listen for the orcs calling for supplies. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`; only regenerating them with [Calls.ps1](tools/Calls.ps1) requires Windows SAPI David.
+Each wave opens with “Enemies at the gate!” and a brief caption in the timer. Orcs call out at most two different supply shortages per wave, at least 20 seconds apart. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`; only regenerating them with [Calls.ps1](tools/Calls.ps1) requires Windows SAPI David.
+
+Look for smoke and a small fire on a damaged tower. Multiple flames mark a disabled tower or workshop. The hammer and small bar at its base show where to stand and how much integrity has been restored.
 
 Any player can pause. The captain navigates shared decisions. When a controller drops out, select a reserved orc with an unassigned device and confirm, or have a remaining player press Start to continue with fewer. Abandoned cargo goes to the reserve.
 

@@ -8,11 +8,6 @@ internal sealed partial class Picture
 {
     private void DrawBombardment(Siege world)
     {
-        foreach (var tower in world.Towers)
-            Damage(tower.Building, 640 + tower.Side * 290, 68);
-        foreach (var machine in world.Machines)
-            Damage(machine.Building, machine.Recipe.X, machine.Recipe.Y - 91);
-
         if (world.Incoming is not { } shot) return;
         bool rock = shot.Kind == Missile.Boulder;
         float t = (world.Clock - shot.Launch) / (float)shot.Flight;
@@ -57,16 +52,50 @@ internal sealed partial class Picture
         }
     }
 
-    private void Damage(Building building, int x, int y)
+    // Draw in the structure's own layer so runners and their cargo stay in front.
+    private void FireDamage(Building building, int x, int y)
     {
         if (!building.Damaged) return;
-        int dockX = (int)building.Position.X, dockY = (int)building.Position.Y;
-        Flame(x + 29, y + 47, building.Disabled ? 19 : 13);
-        d.Panel(x - 58, y - 13, 116, 36, Red);
-        d.Text(building.Disabled ? "OFFLINE" : "DAMAGED", x, y - 7, 2, Cream);
-        Meter(x, y + 10, 92, (float)building.Integrity / Building.Full, Teal, 6);
-        d.Panel(dockX - 53, dockY + 20, 106, 32, Gold);
-        d.Sprite(workshop, Hammer, dockX - 34, dockY + 35, 25, 26);
-        d.Text("REPAIR", dockX + 12, dockY + 29, 2, Gold);
+        int clock = game.Settings.ReducedMotion ? 0 : time;
+        float severity = 1 - (float)building.Integrity / Building.Full;
+        int size = 8 + (int)(severity * 12);
+        int count = building.Disabled ? 3 : 1;
+        for (int i = 0; i < count; i++)
+        {
+            int u = x + (i == 0 ? 32 : i == 1 ? -30 : 2);
+            int v = y - (i == 0 ? 0 : i == 1 ? 9 : 28);
+            int phase = clock + x + i * 19;
+            d.Opacity = .62f;
+            d.Oval(u, v, size + 5, size, 0x281915);
+            d.Rod(u - 9, v + 3, u + 4, v + 12, 2, 0x58321e);
+            d.Line(u + 4, v + 12, u + 11, v + 6, 3, Black);
+            for (int puff = 0; puff < 5; puff++)
+            {
+                int age = (phase + puff * 12) % 60;
+                int radius = size / 2 + age / 5;
+                d.Opacity = .66f * (1 - age / 60f);
+                d.Oval(u + age / 4 + Wave(3, 7 + i), v - size - age, radius, radius,
+                    puff % 2 == 0 ? 0x312622u : 0x524740u);
+            }
+            d.Opacity = .22f;
+            d.Oval(u, v - size / 2, size * 2, size * 2, 0xff630b);
+            d.Opacity = 1;
+            Flame(u, v - size / 2, size + Wave(2, 4 + i));
+            for (int spark = 0; spark < 4; spark++)
+            {
+                int age = (phase + spark * 9) % 36;
+                int sx = u - 11 + spark * 7 + age / 5;
+                int sy = v - size - age;
+                d.Line(sx, sy, sx + 1, sy - 3, 2, spark % 2 == 0 ? Gold : Red);
+            }
+        }
+    }
+
+    private void RepairMarker(Building building, int x, int y)
+    {
+        d.Oval(x, y, 16, 16, Black);
+        d.Oval(x, y, 14, 14, building.Disabled ? Rust : Slate);
+        d.Sprite(workshop, Hammer, x, y, 23, 24);
+        Meter(x, y + 16, 46, (float)building.Integrity / Building.Full, Teal, 4);
     }
 }

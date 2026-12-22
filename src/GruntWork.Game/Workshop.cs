@@ -94,8 +94,11 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         {
             picture?.Animate(world);
             if (world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
-            if (world.Clock == -YardTicksPerSecond) audio?.Rally(session.Settings);
-            foreach (var fx in world.Events) audio?.Play(fx.Sound, session.Settings, fx.Position.X);
+            foreach (var fx in world.Events)
+            {
+                bool played = audio?.Play(fx.Sound, session.Settings, fx.Position.X) == true;
+                if (played && fx.Sound == Sound.WaveStart) music?.DuckForCall();
+            }
             if (session.Page == Page.Yard && calls.Step(world) is SupplyCall call)
             {
                 if (audio?.Shout(call, session.Settings) == true) music?.DuckForCall();

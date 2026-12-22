@@ -76,24 +76,38 @@ public class StationFeedbackTests
     }
 
     [Fact]
+    public void OneWarningPerWaveEvenWithMoreSpawnsAndRepeatedPractice()
+    {
+        var yard = Yard();
+        for (int drill = 0; drill < 2; drill++)
+        {
+            int groups = 0;
+            int ticks = Siege.Duration - yard.Clock;
+            for (int tick = 0; tick < ticks; tick++)
+            {
+                yard.Enemies.Clear();
+                yard.Tick(_ => default);
+                if (yard.Enemies.Count > 0) groups++;
+                Assert.Equal(yard.Clock == 0 ? 1 : 0, yard.Events.Count(e => e.Sound == Sound.WaveStart));
+            }
+            Assert.True(groups > 1);
+        }
+    }
+
+    [Fact]
     public void CallsRespectPrepCooldownAndLockedRecipes()
     {
         var yard = Yard(Mode.Quick);
         var calls = new SupplyCalls();
         foreach (var machine in yard.Machines) Array.Clear(machine.Stock);
-        while (yard.Clock < Siege.TickRate * 3)
+        List<(int Clock, Item Item)> heard = [];
+        while (!yard.Cleared)
         {
-            Assert.Null(calls.Step(yard));
+            if (calls.Step(yard) is SupplyCall call) heard.Add((yard.Clock, call.Item));
+            yard.Enemies.Clear();
             yard.Tick(_ => default);
         }
-        Assert.Equal(Item.Arrows, calls.Step(yard)?.Item);
-        for (int i = 1; i < Siege.TickRate * 7; i++) Assert.Null(calls.Step(yard));
-        Assert.Equal(Item.Ore, calls.Step(yard)?.Item);
-        for (int i = 1; i < Siege.TickRate * 17; i++)
-        {
-            var call = calls.Step(yard);
-            if (call.HasValue) Assert.Contains(call.Value.Item, new[] { Item.Log, Item.Iron });
-        }
+        Assert.Equal([(12 * Siege.TickRate, Item.Arrows), (32 * Siege.TickRate, Item.Ore)], heard);
         Assert.Null(calls.Step(Yard()));
     }
 }

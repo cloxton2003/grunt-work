@@ -24,12 +24,12 @@ internal sealed partial class Picture
         int y = call.Destination.Job == Job.Tower ? 34 : (int)call.Destination.At.Y - 102;
         string line = call.Item switch
         {
-            Item.Arrows => "MORE ARROWS!",
-            Item.Log => "MORE WOOD!",
-            Item.Iron => "BRING IRON!",
-            Item.Ore => "GET ME ORE!",
-            Item.Tar => "NEED TAR!",
-            Item.Kit => "REPAIR THE GATE!",
+            Item.Arrows => "QUIVERS EMPTY!",
+            Item.Log => "CHOP MORE WOOD!",
+            Item.Iron => "HAUL THAT IRON!",
+            Item.Ore => "DIG UP ORE!",
+            Item.Tar => "FETCH THE TAR!",
+            Item.Kit => "PATCH THE GATE!",
             _ => "BRING THE OIL!"
         };
         d.Panel(x - 84, y - 17, 168, 34, Gold);
@@ -94,7 +94,7 @@ internal sealed partial class Picture
                 continue;
             }
             if (fx.Sound == Sound.Volley) { x = (int)fx.Target.X; y = (int)fx.Target.Y; }
-            if (fx.Sound == Sound.Horn || game.Settings.ReducedMotion) continue;
+            if (fx.Sound is Sound.Horn or Sound.WaveStart || game.Settings.ReducedMotion) continue;
             for (int i = 0; i < (boss ? 22 : 6); i++)
             {
                 int u = x + (int)(Math.Sin(i * 5 + v) * age * (boss ? 3 : 1.2f));
