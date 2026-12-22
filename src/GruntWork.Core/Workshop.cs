@@ -3,7 +3,7 @@ using System.Numerics;
 namespace GruntWork.Core;
 
 public enum Item { None, Log, Ore, Iron, Arrows, Kit, Tar, Oil }
-public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap }
+public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap, Caravan }
 public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil, Impact, WaveStart }
 public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default)
 {
@@ -74,6 +74,10 @@ public sealed partial class Siege
     ];
     public Machine[] Machines { get; } = Recipes.Select(r => new Machine(r)).ToArray();
     public int[] Reserve { get; } = new int[8];
+    public const int CaravanLimit = 6;
+    public static ReadOnlySpan<Item> CaravanGoods => [Item.Arrows, Item.Log, Item.Kit];
+    private readonly Dictionary<Item, int> caravan = [];
+    public int CaravanStock(Item item) => caravan.GetValueOrDefault(item);
     public int Capacity => 6 + 2 * Math.Max(0, PeakCrew - 2);
     private int PeakCrew;
     private int turn;
@@ -87,6 +91,9 @@ public sealed partial class Siege
             Pads.Add(new(Job.Output, new(r.X + 79 * r.Side, r.Y), r.Product, machine, Unlock: r.Wave));
             Pads.Add(new(Job.Work, new(r.X, r.Y + 60), Item.None, machine, Unlock: r.Wave));
         }
+        if (Practice)
+            Pads.Add(new(Job.Caravan, new(640, 600)));
+
         int staged = Crew.Count <= 2 ? 3 : 2;
         Machines[0].Stock[(int)Item.Ore] = staged;
         Machines[1].Stock[(int)Item.Log] = staged;
@@ -125,6 +132,7 @@ public sealed partial class Siege
         Job.Tower => item == Item.Arrows && Tower(pad.Side).Room(Magazine),
         Job.Gate => item == Item.Kit && Health < MaxHealth + Armor,
         Job.Trap => item == Item.Oil && Traps.Count < 3,
+        Job.Caravan => Practice && CaravanGoods.Contains(item) && CaravanStock(item) < CaravanLimit,
         _ => false
     };
 
@@ -160,7 +168,7 @@ public sealed partial class Siege
         {
             if (!Active(pad)) continue;
             float distance = Vector2.Distance(w.Position, pad.At);
-            if (pad.Job is Job.Input or Job.Tower or Job.Gate or Job.Trap)
+            if (pad.Job is Job.Input or Job.Tower or Job.Gate or Job.Trap or Job.Caravan)
             {
                 if (distance <= 46 + 15 * w.Level(Perk.Reach) && Accepts(pad, w.Cargo))
                 {
@@ -237,6 +245,7 @@ public sealed partial class Siege
         {
             switch (pad.Job)
             {
+                case Job.Caravan: caravan[w.Cargo] = CaravanStock(w.Cargo) + 1; break;
                 case Job.Input when pad.Machine is Machine m: m.Stock[(int)w.Cargo]++; break;
                 case Job.Tower:
                     Tower(pad.Side).Load(Magazine, w.Level(Perk.Heads));

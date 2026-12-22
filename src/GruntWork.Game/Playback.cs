@@ -4,7 +4,7 @@ using System.Numerics;
 namespace GruntWork.Game;
 
 // Reproducible couch playthrough for frame inspection. Only sends ordinary inputs.
-internal sealed class Playback(bool full = false, bool relaxed = false)
+internal sealed class Playback(bool full = false, bool relaxed = false, bool expedition = false)
 {
     private int frame;
     private Page last;
@@ -35,6 +35,16 @@ internal sealed class Playback(bool full = false, bool relaxed = false)
     private Reading Input(Session session, int i)
     {
         string id = "Demo" + i;
+        if (expedition && session.Page == Page.Title)
+            return new(id, id, i == 0 && frame is 2 or 4 ? Vector2.UnitY : default, i == 0 && frame == 6);
+        if (expedition && session.Page == Page.Yard && session.World is Siege yard)
+        {
+            if (frame < 3 || i != 0 || yard.Road != null) return new(id, id, default);
+            var leader = yard.Crew[0];
+            var toCart = yard.Pads.Single(p => p.Job == Job.Caravan).At - leader.Position;
+            if (yard.AtDeparture(leader)) return new(id, id, default, frame > 180);
+            return new(id, id, Vector2.Normalize(toCart));
+        }
         if (session.Page == Page.Title) return new(id, id, full && i == 0 && frame == 2 ? Vector2.UnitY : default, i == 0 && frame == 4);
         if (session.Page == Page.Lobby)
         {

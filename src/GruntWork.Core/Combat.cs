@@ -240,6 +240,12 @@ public sealed partial class Siege
     {
         Events.Clear();
         if (Health <= 0 || Cleared) return;
+        if (Road is { } road)
+        {
+            Travel(road, command);
+            return;
+        }
+        if (Practice && TryDepart(command)) return;
         Production(command);
         Clock++;
         if (Clock < 0) return;

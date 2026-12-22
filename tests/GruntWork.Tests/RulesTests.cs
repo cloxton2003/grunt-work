@@ -15,6 +15,76 @@ public class RulesTests
     {
         for (int i = 0; i < frames; i++) siege.Tick(_ => default);
     }
+    [Theory]
+    [InlineData(Item.Arrows)]
+    [InlineData(Item.Log)]
+    [InlineData(Item.Kit)]
+    public void CaravanAcceptsWalkAndThrow(Item item)
+    {
+        var yard = Solo();
+        var cart = yard.Pads.Single(p => p.Job == Job.Caravan);
+        var worker = yard.Crew[0];
+        worker.Position = cart.At - new Vector2(100, 0);
+        worker.Cargo = item;
+        worker.Count = 2;
+        yard.Tick(_ => new(default, 0, 0, true, false, false));
+        Assert.Equal(cart.At, Assert.Single(yard.Throws).To);
+        Assert.Equal(2, yard.CaravanStock(item));
+        Assert.Equal(0, worker.Count);
+
+        worker.Position = cart.At;
+        worker.Cargo = item;
+        worker.Count = 1;
+        Wait(yard, 1);
+        Assert.Equal(3, yard.CaravanStock(item));
+        Assert.Equal(Item.None, worker.Cargo);
+    }
+
+    [Fact]
+    public void SimultaneousLoadsKeepOverflowWithCrewUntilRemoval()
+    {
+        var yard = Solo();
+        var cart = yard.Pads.Single(p => p.Job == Job.Caravan);
+        yard.Add(new(1, "second"));
+        var first = yard.Crew[0];
+        first.Position = cart.At;
+        first.Cargo = Item.Log;
+        first.Count = 1;
+        Wait(yard, 1);
+        for (int i = 0; i < 2; i++)
+        {
+            foreach (var worker in yard.Crew)
+            {
+                worker.Position = cart.At;
+                worker.Cargo = Item.Log;
+                worker.Count = 2;
+            }
+            Wait(yard, 1);
+        }
+        Assert.Equal(6, yard.CaravanStock(Item.Log));
+        Assert.Equal(3, yard.Crew.Sum(w => w.Count));
+        yard.Remove(yard.Crew.Single(w => w.Count == 2).Seat);
+        Assert.Equal(1, Assert.Single(yard.Crew).Count);
+        Assert.Equal(2, yard.Reserve[(int)Item.Log]);
+        Assert.Equal(6, yard.CaravanStock(Item.Log));
+        Assert.True(yard.Accepts(cart, Item.Arrows));
+    }
+
+    [Fact]
+    public void CaravanRejectsOreAndIsAbsentFromSieges()
+    {
+        var yard = Solo();
+        var worker = yard.Crew[0];
+        worker.Position = yard.Pads.Single(p => p.Job == Job.Caravan).At;
+        worker.Cargo = Item.Ore;
+        worker.Count = 1;
+        Wait(yard, 1);
+        Assert.Equal(1, worker.Count);
+        Assert.Equal(0, yard.CaravanStock(Item.Ore));
+        Assert.DoesNotContain(Solo(Mode.Quick).Pads, p => p.Job == Job.Caravan);
+        Assert.DoesNotContain(Solo(Mode.Full).Pads, p => p.Job == Job.Caravan);
+    }
+
     [Fact]
     public void RepairAndBankArmor()
     {
@@ -174,7 +244,8 @@ public class RulesTests
         {
             int units = siege.Crew.Sum(w => w.Count * Units(w.Cargo) + w.Volleys + 2 * w.Oil);
             foreach (var item in Enum.GetValues<Item>())
-                units += Units(item) * (siege.Reserve[(int)item] + siege.Machines.Sum(m => m.Stock[(int)item]));
+                units += Units(item) * (siege.Reserve[(int)item] + siege.CaravanStock(item)
+                    + siege.Machines.Sum(m => m.Stock[(int)item]));
             return units;
         }
         int initial = Stock();

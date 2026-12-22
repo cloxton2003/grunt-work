@@ -48,7 +48,7 @@ internal sealed partial class Picture
         }
         foreach (var fx in world.Events)
         {
-            var effect = ProjectEffect(fx);
+            var effect = world.Road == null ? ProjectEffect(fx) : fx;
             if (fx.OperatorSeat is int seat && world.Crew.Find(w => w.Seat.Number == seat) is Worker worker)
             {
                 int x = DisplayX(world, worker);

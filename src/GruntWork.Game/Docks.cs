@@ -33,6 +33,11 @@ internal sealed partial class Picture
             d.Mark(worker.Seat.Number, x + offset, y + 26, 7);
             markers++;
         }
+        if (pad.Job == Job.Caravan)
+        {
+            CaravanDock(world, x, y, markers > 0);
+            return;
+        }
         if (pad.Job == Job.Work)
         {
             Workbench(pad.Machine!, x, y, near);
@@ -90,6 +95,24 @@ internal sealed partial class Picture
         }
         DockSign(signX, signY, take, near || markers > 0);
         if (blocked) d.Label("FULL", signX, signY - 32, 2, Red);
+    }
+
+    private void CaravanDock(Siege world, int x, int y, bool lit)
+    {
+        Shadow(x, y + 9, 46, 11);
+        d.Sprite(docks, Cart, x, y - 12, 96, 72);
+        DockSign(x - 57, y - 10, false, lit);
+        d.Label("NORTH", x, y + 16, 2, Gold);
+        d.Panel(x - 79, y - 84, 158, 36, lit ? Gold : 0xbf854c);
+        int slot = x - 63;
+        foreach (var item in Siege.CaravanGoods)
+        {
+            int count = world.CaravanStock(item);
+            Goods(item, slot, y - 66, 12);
+            d.Label($"{count}/{Siege.CaravanLimit}", slot + 24, y - 73, 2,
+                count == Siege.CaravanLimit ? Gold : Cream);
+            slot += 52;
+        }
     }
 
     private void DockSign(int x, int y, bool take, bool lit)

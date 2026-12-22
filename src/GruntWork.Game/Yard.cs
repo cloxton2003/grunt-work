@@ -7,6 +7,11 @@ internal sealed partial class Picture
 {
     private void Yard(Siege world)
     {
+        if (world.Road is { } road)
+        {
+            NorthRoad(world, road);
+            return;
+        }
         DrawTerrain();
         Districts(world);
         YardBand(world);
@@ -100,8 +105,12 @@ internal sealed partial class Picture
             d.Text(world.Incident, 640, 687, 3, Gold, max: 366);
         }
         if (world.Spikes > 0) d.Label($"SPIKES {world.Spikes}", 146, 181, 2, Gold);
-        if (world.Clock < 0)
-            ConfirmPrompt("THROW", 1120, 115);
+        if (world.Crew.Any(world.AtDeparture))
+        {
+            d.Panel(450, 100, 380, 39);
+            ConfirmPrompt("GO NORTH", 618, 120);
+        }
+        else if (world.Clock < 0) ConfirmPrompt("THROW", 1120, 115);
     }
 
     private void Hud(Siege world)

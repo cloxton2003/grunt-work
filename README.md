@@ -16,6 +16,10 @@ Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, o
 
 The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Quick Siege** for five waves, **Full Siege** for twenty, or **Practice** for repeating, loss-free drills with all stations available.
 
+**Practice expedition:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles and some repair supplies. Stand at the cart empty-handed and press confirm to take everyone north.
+
+For 40 seconds, keep both escort lanes supplied. Pause on a supply icon below the moving cart to take one bundle. Walk arrows to an archer with two shots or fewer. Bring logs or kits to damaged barricades. Confirm at the cart to stow unwanted cargo. A breach exposes the cart to damage. Success or retreat returns everyone to the paused courtyard with unused stock. Quick and Full Siege are unchanged.
+
 | Device | Move or navigate | Join or confirm | Leave or back | Ready, begin or pause |
 | --- | --- | --- | --- | --- |
 | Gamepad | Left stick or D-pad | A / south | B / east | Start |

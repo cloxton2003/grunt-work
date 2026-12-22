@@ -12,6 +12,8 @@ This is the design direction for future development. [The original brief](GRUNT_
 4. **Take and rebuild a fortress.** The army assaults an enemy-held stronghold while players sustain it. Capture gives the crew a damaged site to restore. Once rebuilt, it becomes the operating base for the next expedition. Repeat across distinct environments, varying routes and supply pressure without making players relearn their jobs.
 5. **Win the campaign.** Sustain the army through a major final boss encounter. Aim for roughly **20 waves in 30 minutes across the whole campaign**, not per fortress. That averages 90 seconds per wave including preparation, travel, choices and rebuilding. Time a full run before fixing the number of bases.
 
+**Prototype status:** Practice covers slices 1 and 2. Any empty-handed player can confirm at the cart to start a 40-second escort drill. Six bundles per type is a trial capacity, not a departure requirement. Cart destruction triggers retreat. Both outcomes currently return to the paused courtyard with unused stock; forward bases and territory are next.
+
 ## Losing ground
 
 An expedition that fails before securing a new base falls back to its launch fortress. Losing an established forward fortress cedes that territory and returns the crew to the previous held base. The crew can regroup and push north again. **Only the fall of the starting fortress ends the campaign.** Failing the first expedition is not the same as losing the starting gate.

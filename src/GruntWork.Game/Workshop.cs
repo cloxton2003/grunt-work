@@ -20,7 +20,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     private int frames;
     private readonly System.Diagnostics.Stopwatch watch = new();
     private int measured;
-    private readonly Playback demo = new();
+    private readonly Playback demo;
     private readonly HashSet<string> recorded = [];
     private Foley? audio;
     private readonly SupplyCalls calls = new();
@@ -29,6 +29,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     {
         display = new(this) { HardwareModeSwitch = false, SynchronizeWithVerticalRetrace = true };
         capture = args.Contains("--capture");
+        demo = new(expedition: args.Contains("--expedition"));
         session = new(capture ? new() : save.Load(), args.Contains("--input-test"), capture ? 19 : Environment.TickCount);
         Window.Title = "Grunt Work";
         TargetElapsedTime = TimeSpan.FromSeconds(1.0 / 60);
@@ -93,13 +94,13 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         if (before == Page.Yard && session.World is Siege world && session.Page != Page.Pause && session.Page != Page.Recovery)
         {
             picture?.Animate(world);
-            if (world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
+            if (world.Road == null && world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
             foreach (var fx in world.Events)
             {
                 bool played = audio?.Play(fx.Sound, session.Settings, fx.Position.X) == true;
                 if (played && fx.Sound == Sound.WaveStart) music?.DuckForCall();
             }
-            if (session.Page == Page.Yard && calls.Step(world) is SupplyCall call)
+            if (session.Page == Page.Yard && world.Road == null && calls.Step(world) is SupplyCall call)
             {
                 if (audio?.Shout(call, session.Settings) == true) music?.DuckForCall();
                 picture?.ShowCall(call);
@@ -137,6 +138,18 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         string name = session.Page.ToString();
         if (session.Page == Page.Yard && session.World is Siege yard)
         {
+            if (yard.Practice)
+            {
+                if (yard.Crew.Any(yard.AtDeparture) && recorded.Add("Departure"))
+                    SaveFrame(texture, renderer, "Departure", 720);
+                if (yard.Road is { Elapsed: > 380 })
+                {
+                    SaveFrame(texture, renderer, "NorthRoad", 720);
+                    Exit();
+                }
+                if (frames > 300) Exit();
+                return;
+            }
             name += yard.Wave;
             if (yard.Incoming is { Kind: Missile.Boulder } shot && yard.Clock - shot.Launch >= shot.Flight / 2
                 && recorded.Add("Boulder")) SaveFrame(texture, renderer, "Boulder", 720);
