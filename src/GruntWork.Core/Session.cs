@@ -3,7 +3,7 @@ using System.Numerics;
 namespace GruntWork.Core;
 
 public enum Page { Title, Lobby, Check, Yard, Settings, Pause, Recovery, Results, Cards, Vote }
-public enum Mode { Quick, Full, Practice }
+public enum Mode { Quick, Full, Practice, Campaign }
 
 public sealed partial class Session(Preferences preferences, bool diagnostic = false, int seed = 37)
 {
@@ -18,7 +18,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     public bool Exit, Dirty;
     private Page previous, interrupted, settingsParent;
     private readonly Random seeds = new(seed);
-    public static readonly string[] Title = ["QUICK SIEGE", "FULL SIEGE", "PRACTICE", "CONTROLLER CHECK", "SETTINGS", "QUIT"];
+    public static readonly string[] Title = ["QUICK SIEGE", "FULL SIEGE", "PRACTICE", "CAMPAIGN", "CONTROLLER CHECK", "SETTINGS", "QUIT"];
     public static readonly string[] Pause = ["RESUME", "RESTART", "PASS CROWN", "SETTINGS", "LOBBY", "QUIT"];
     public static readonly string[] Options = ["SFX VOLUME", "MUSIC VOLUME", "MUTE", "REDUCED MOTION", "SHAKE", "DEAD ZONE", "WINDOWED", "DONE"];
     public static readonly string[] Results = ["PLAY AGAIN", "LOBBY", "TITLE"];
@@ -66,13 +66,13 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             case Page.Title:
                 Cursor = Wrap(Cursor + lead.Direction, Title.Length);
                 if (!lead.A && !lead.Start) break;
-                if (Cursor < 3)
+                if (Cursor <= (int)Mode.Campaign)
                 {
                     Mode = (Mode)Cursor;
                     Go(Page.Lobby);
                 }
-                else if (Cursor == 3) Go(Page.Check);
-                else if (Cursor == 4) OptionsFrom(Page);
+                else if (Cursor == 4) Go(Page.Check);
+                else if (Cursor == 5) OptionsFrom(Page);
                 else Exit = true;
                 break;
             case Page.Lobby:
@@ -299,6 +299,12 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         if (World == null) return;
         if (Page is Page.Cards or Page.Vote) { Choose(World); return; }
         World.Tick(For);
+        if (World.Campaign)
+        {
+            World = World.ResolveTerritory(Team, seeds);
+            if (World.Health == 0) Go(Page.Results);
+            return;
+        }
         if (World.Health == 0) { Go(Page.Results); return; }
         if (!World.Cleared) return;
         bool record = Settings.Reward(World.Wave);

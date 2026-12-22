@@ -130,7 +130,8 @@ internal sealed partial class Picture
         if (win)
             for (int i = 0; i < 92; i++) d.Box(45 + i * 181 % 1190, game.Settings.ReducedMotion ? i * 79 % 640 : (time * 2 + i * 79) % 660, 7, 12, Seats[i % 6]);
         d.Label(win ? "WALL HELD!" : "DOOR FOR SALE", 640, 42, 7, Gold);
-        d.Label(win ? "THE ARCHERS TAKE ALL THE CREDIT" : "WAVE " + result.Wave + "  /  SLIGHTLY USED. ONE CAREFUL OWNER.", 640, 115, 3);
+        string verdict = win ? "THE ARCHERS TAKE ALL THE CREDIT" : $"WAVE {result.Wave}  /  SLIGHTLY USED. ONE CAREFUL OWNER.";
+        d.Label(result.Campaign ? "THE STARTING FORTRESS HAS FALLEN" : verdict, 640, 115, 3);
         int spacing = 1170 / result.Crew.Count;
         for (int i = 0; i < result.Crew.Count; i++)
         {

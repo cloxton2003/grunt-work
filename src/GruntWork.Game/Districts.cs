@@ -15,7 +15,7 @@ internal sealed partial class Picture
         foreach (var machine in world.Machines)
         {
             var r = machine.Recipe;
-            if (!world.Practice && r.Wave > world.Wave) continue;
+            if (!world.HasCaravan && r.Wave > world.Wave) continue;
             uint trim = r.Product is Item.Iron or Item.Oil ? 0x734585u : 0x266691u;
             Platform(r.X, r.Y, 132, trim);
             Pennant(r.X - 144 * r.Side, r.Y - 16, trim, r.Product);

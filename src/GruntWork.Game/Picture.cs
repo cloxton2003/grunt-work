@@ -42,7 +42,7 @@ internal sealed partial class Picture
                 d.Text("GRUNT WORK", 640, 68, 11, 0xd3aa78, max: 670);
                 d.Text("GRUNT WORK", 640, 64, 11, Black, max: 670);
                 d.Text("KEEP THE WALL  /  FEED THE TOWERS", 640, 168, 3, Rust, max: 540);
-                Menu(Session.Title, 224);
+                Menu(Session.Title, 209);
                 d.Panel(349, 635, 582, 54);
                 ConfirmPrompt("SELECT", 565, 662);
                 d.Text("1 - 6 GRUNTS", 789, 654, 2, Gold);
@@ -129,7 +129,7 @@ internal sealed partial class Picture
         for (int i = 0; i < rows.Length; i++)
         {
             bool chosen = i == game.Cursor;
-            int y = top + (game.Page == Page.Settings ? 61 : 65) * i;
+            int y = top + (game.Page switch { Page.Title => 59, Page.Settings => 61, _ => 65 }) * i;
             int half = game.Page == Page.Title ? 201 : 241;
             d.Panel(640 - half, y, 2 * half, 53, chosen ? Gold : Brass, chosen ? Rust : Slate);
             if (chosen)

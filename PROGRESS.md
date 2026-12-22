@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-The [campaign brief and incremental roadmap](CAMPAIGN.md) guide new work. Practice now includes cart loading and one North Road escort drill. Use `--capture --expedition` for departure and road previews. Playtest departure coordination and supply pacing with a couch crew. Next: replace the successful drill return with a fortress assault and rebuild. The milestones below describe the original stationary game.
+The [campaign brief and incremental roadmap](CAMPAIGN.md) guide new work. Campaign now includes assault, rebuilding, repeat departures and territorial fallback. Use `--capture --campaign` for assault, rebuild and secured-base previews; `--capture --expedition` covers Practice. Next: playtest couch pacing, then add campaign-specific wave progression and the final boss. The milestones below describe the original stationary game.
 
 The four implementation milestones are complete. The playable Windows x64 folder is `artifacts/win-x64`. Start `GruntWork.exe` with the other published files beside it. See README.md for Git Bash commands, controls, development notes and the TV checklist. GRUNT_WORK.md is intact. The working folder originally contained only the brief and has no Git metadata. No commit, push, upload or Steam configuration was performed.
 

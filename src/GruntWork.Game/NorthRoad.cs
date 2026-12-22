@@ -9,8 +9,16 @@ internal sealed partial class Picture
     {
         // Scroll the open paving, leaving the fortress wall behind.
         int scroll = game.Settings.ReducedMotion ? 90 : road.Elapsed * 180 / Expedition.Duration;
-        d.Sprite(terrain, new(0, 338, terrain.Width, terrain.Height - 338), 640, 270 + scroll, 1600, 900);
-        foreach (var escort in road.Escorts) DrawEscort(escort);
+        if (road.Assaulting)
+        {
+            DrawTerrain();
+            foreach (var escort in road.Escorts)
+                d.Sprite(workshop, Guard, 640 + escort.Side * 290, 145, 62, 65, escort.Side > 0);
+            d.Sprite(workshop, Ram, 640, (int)Expedition.Ram.Y - 28, 118, 90);
+            Goods(Item.Log, 640, (int)Expedition.Ram.Y + 18, 19);
+        }
+        else d.Sprite(terrain, new(0, 338, terrain.Width, terrain.Height - 338), 640, 270 + scroll, 1600, 900);
+        foreach (var escort in road.Escorts) DrawEscort(escort, road.Assaulting);
 
         int cartY = (int)road.Cart.Y;
         Shadow(640, cartY, 66, 16);
@@ -33,19 +41,31 @@ internal sealed partial class Picture
         d.Text("CARAVAN", 146, 30, 3, Gold);
         Meter(146, 72, 195, road.Integrity / 100f, Red);
         d.Panel(490, 17, 300, 67);
-        d.Text($"NORTH ROAD   {(Expedition.Duration - road.Elapsed + Siege.TickRate - 1) / Siege.TickRate}s",
-            640, 30, 3, Cream, max: 268);
-        Meter(640, 65, 255, (float)road.Elapsed / Expedition.Duration, Gold);
+        if (road.Assaulting)
+        {
+            d.Text($"TAKE {world.Destination}".ToUpperInvariant(), 640, 30, 3, Gold, max: 268);
+            Meter(640, 65, 255, (float)road.EnemyGate / Expedition.GateStrength, Red);
+            d.Label("ENEMY GATE", 640, 98, 2, Cream);
+            int seconds = (road.CounterattackIn + Siege.TickRate - 1) / Siege.TickRate;
+            d.Panel(1010, 17, 245, 67);
+            d.Text($"INCOMING   {seconds}s", 1132, 38, 3, seconds <= 2 ? Red : Gold, max: 218);
+        }
+        else
+        {
+            d.Text($"NORTH ROAD   {(Expedition.Duration - road.Elapsed + Siege.TickRate - 1) / Siege.TickRate}s",
+                640, 30, 3, Cream, max: 268);
+            Meter(640, 65, 255, (float)road.Elapsed / Expedition.Duration, Gold);
+        }
         d.Panel(25, 506, 245, 148);
         d.Text("FIELD ORDERS", 147, 522, 3, Gold);
-        d.Text("STOP ON SUPPLIES", 147, 560, 2);
+        d.Text(road.Assaulting ? "BREAK THE GATE" : "STOP ON SUPPLIES", 147, 560, 2);
         d.Text("ARROWS TO ARCHERS", 147, 590, 2);
-        d.Text("LOG / KIT TO WALL", 147, 620, 2);
+        d.Text(road.Assaulting ? "LOGS TO RAM" : "LOG / KIT TO WALL", 147, 620, 2);
         if (world.Crew.Any(w => w.Count > 0 && System.Numerics.Vector2.Distance(w.Position, road.Cart) <= 50))
             ConfirmPrompt("STOW", 1090, 592);
     }
 
-    private void DrawEscort(Escort escort)
+    private void DrawEscort(Escort escort, bool assaulting)
     {
         int x = (int)escort.ArcherAt.X, y = (int)escort.ArcherAt.Y;
         int side = escort.Side;
@@ -64,7 +84,7 @@ internal sealed partial class Picture
                 d.Rod(wallX + i * 21, wallY - 30, wallX + i * 21, wallY + 7, 14, 0x874822);
             d.Rod(wallX - 55, wallY - 5, wallX + 55, wallY - 21, 9, 0xd39348);
         }
-        if (escort.Deployed)
+        if (escort.Deployed && !assaulting)
         {
             Meter(x, wallY + 14, 100, escort.Barricade / 40f, Gold);
             if (escort.Barricade < 40) Goods(Item.Log, x - side * 70, wallY, 18);

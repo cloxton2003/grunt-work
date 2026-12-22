@@ -62,7 +62,7 @@ internal sealed partial class Picture
         }
         foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(enemy);
         foreach (var machine in world.Machines)
-            if (world.Wave >= machine.Recipe.Wave || world.Practice) Station(world, machine);
+            if (world.Wave >= machine.Recipe.Wave || world.HasCaravan) Station(world, machine);
         foreach (var pad in world.Pads) if (world.Active(pad)) Dock(world, pad);
         if (world.Fort(Fortress.Chute) > 0)
         {
@@ -72,7 +72,7 @@ internal sealed partial class Picture
             d.Rod(source, 560, source + direction * 132, 560, 18, 0x57352b);
             Goods(Item.Ore, source + direction * Math.Max(0, world.ChuteTimer - 480) * 132 / 120, 560);
         }
-        if (world.Wave == 1 && world.Clock < 0 && world.Crew.All(w => w.Delivered == 0))
+        if (!world.Rebuilding && world.Wave == 1 && world.Clock < 0 && world.Crew.All(w => w.Delivered == 0))
         {
             float t = game.Settings.ReducedMotion ? .5f : Math.Clamp((world.Clock + 600) % 172 / 112f, 0, 1);
             var start = world.Pads.First(p => p.Job == Job.Output && p.Item == Item.Arrows).At;
@@ -105,7 +105,12 @@ internal sealed partial class Picture
             d.Text(world.Incident, 640, 687, 3, Gold, max: 366);
         }
         if (world.Spikes > 0) d.Label($"SPIKES {world.Spikes}", 146, 181, 2, Gold);
-        if (world.Crew.Any(world.AtDeparture))
+        if (world.Rebuilding)
+        {
+            d.Panel(428, 96, 424, 50);
+            d.Text("BRING LOGS OR KITS TO THE GATE", 640, 112, 3, Gold, max: 395);
+        }
+        else if (world.Crew.Any(world.AtDeparture))
         {
             d.Panel(450, 100, 380, 39);
             ConfirmPrompt("GO NORTH", 618, 120);
@@ -117,15 +122,24 @@ internal sealed partial class Picture
     {
         d.YardAnchor(38, 23);
         d.Panel(38, 23, 240, 65);
-        d.Text(world.Practice ? "DRILLS" : $"WAVE {world.Wave}/{world.LastWave}", 158, 36, 3, Gold);
-        d.Text(world.Practice ? "PRACTICE" : world.Relaxed ? "RELAXED" : "STANDARD", 158, 63, 2);
+        string heading = world.Practice ? "DRILLS" : $"WAVE {world.Wave}/{world.LastWave}";
+        string detail = world.Practice ? "PRACTICE" : world.Relaxed ? "RELAXED" : "STANDARD";
+        if (world.Campaign)
+        {
+            heading = world.Map.ToString().ToUpperInvariant();
+            detail = world.Rebuilding ? "CAPTURED" : $"BASE {world.BaseNumber}";
+        }
+        d.Text(heading, 158, 36, 3, Gold);
+        d.Text(detail, 158, 63, 2);
         d.YardAnchor(1242, 23);
         d.Panel(1002, 23, 240, 65);
         int left = world.Clock < 0 ? -world.Clock : Siege.Duration - world.Clock;
         string title = world.Clock < 0 ? "PREP" : left > 0 ? "HOLD" : "FURY";
         const int rate = Workshop.YardTicksPerSecond;
         bool warning = world.Clock is >= 0 and < 2 * rate;
-        d.Text($"{title} {Math.Max(0, (left + rate - 1) / rate)}", 1122, warning ? 34 : 44, 3, left < 10 * rate ? Gold : Cream);
+        string timer = world.Rebuilding ? $"REBUILD {world.Health}/{Siege.RebuildTarget}" :
+            $"{title} {Math.Max(0, (left + rate - 1) / rate)}";
+        d.Text(timer, 1122, warning ? 34 : 44, 3, left < 10 * rate ? Gold : Cream, max: 218);
         if (warning) d.Text("ENEMIES AT THE GATE!", 1122, 61, 2, Gold, max: 212);
         d.YardAnchor(38, 23);
         d.Panel(38, 98, 240, 84);

@@ -8,6 +8,42 @@ public sealed class Expedition
     public const int Duration = 8 * Interval;
     public int Elapsed { get; private set; }
     public int Integrity { get; private set; } = 100;
+    public const int GateStrength = 10;
+    public int EnemyGate { get; private set; } = GateStrength;
+    public bool Assaulting { get; private set; }
+    public bool Captured => Assaulting && EnemyGate == 0;
+    public static Vector2 Ram => new(640, 260);
+    private int assaultTicks;
+    public int CounterattackIn => Interval - assaultTicks % Interval;
+
+    internal void BeginAssault() => Assaulting = true;
+
+    internal bool FeedRam(Item item, Vector2 position)
+    {
+        if (!Assaulting || Captured || item != Item.Log || Vector2.Distance(position, Ram) > 55) return false;
+        EnemyGate = Math.Max(0, EnemyGate - 3);
+        return true;
+    }
+
+    private void Assault(List<Effect> events)
+    {
+        assaultTicks++;
+        if (assaultTicks % (2 * Siege.TickRate) == 0)
+        {
+            foreach (var escort in Escorts)
+            {
+                if (Captured || !escort.Fire()) continue;
+                EnemyGate--;
+                events.Add(new(Sound.Volley, escort.ArcherAt, new(640, 148)));
+            }
+        }
+        if (!Captured && assaultTicks % Interval == 0)
+        {
+            Integrity = Math.Max(0, Integrity - 20);
+            events.Add(new(Sound.Hit, Cart));
+        }
+    }
+
     public Escort[] Escorts { get; } = [new(-1), new(1)];
     public Vector2 Cart => new(640, 548 - 88 * Elapsed / Duration);
     public Vector2 Supply(Item item) => Cart + new Vector2(item switch
@@ -17,6 +53,11 @@ public sealed class Expedition
 
     internal void Advance(List<Effect> events)
     {
+        if (Assaulting)
+        {
+            Assault(events);
+            return;
+        }
         Elapsed++;
         foreach (var escort in Escorts)
         {
@@ -37,6 +78,13 @@ public sealed class Escort(int side)
     public int Barricade { get; private set; }
     public int RaiderLife { get; private set; }
     public bool Deployed { get; private set; }
+
+    internal bool Fire()
+    {
+        if (Ammo == 0) return false;
+        Ammo--;
+        return true;
+    }
 
     internal bool Supply(Item item, Vector2 position)
     {
@@ -68,9 +116,8 @@ public sealed class Escort(int side)
         if (phase == 0) RaiderLife = 2;
         if (RaiderLife == 0) return false;
         Raider = Vector2.Lerp(new(Wall.X, 98), Wall, phase / (Expedition.Interval - 1f));
-        if (Ammo > 0 && phase >= 60 && phase % 45 == 0)
+        if (phase >= 60 && phase % 45 == 0 && Fire())
         {
-            Ammo--;
             RaiderLife--;
             events.Add(new(Sound.Volley, ArcherAt, Raider));
         }
@@ -88,7 +135,7 @@ public sealed partial class Siege
     public Expedition? Road { get; private set; }
     private readonly Dictionary<Seat, Vector2> departurePositions = [];
 
-    public bool AtDeparture(Worker worker) => Practice && Road == null && worker.Count == 0 &&
+    public bool AtDeparture(Worker worker) => HasCaravan && !Rebuilding && Road == null && worker.Count == 0 &&
         Pads.Any(p => p.Job == Job.Caravan && Vector2.Distance(worker.Position, p.At) <= 46);
 
     private bool TryDepart(Func<Seat, Command> command)
@@ -123,7 +170,19 @@ public sealed partial class Siege
             FieldTransfer(road, worker, input.A);
         }
         road.Advance(Events);
-        if (road.Integrity > 0 && road.Elapsed < Expedition.Duration) return;
+        if (road.Integrity > 0)
+        {
+            if (road.Elapsed < Expedition.Duration) return;
+            if (Campaign)
+            {
+                if (!road.Assaulting)
+                {
+                    road.BeginAssault();
+                    Events.Add(new(Sound.Horn, road.Cart));
+                }
+                return;
+            }
+        }
         foreach (var worker in Crew)
         {
             worker.Position = departurePositions[worker.Seat];
@@ -153,6 +212,14 @@ public sealed partial class Siege
                 worker.Say("STOWED");
                 return;
             }
+            if (road.FeedRam(worker.Cargo, worker.Position))
+            {
+                Events.Add(new(Sound.Impact, Expedition.Ram));
+                if (--worker.Count == 0) worker.Cargo = Item.None;
+                worker.Delivered++;
+                return;
+            }
+            if (road.Assaulting && worker.Cargo != Item.Arrows) return;
             foreach (var escort in road.Escorts)
             {
                 if (!escort.Supply(worker.Cargo, worker.Position)) continue;

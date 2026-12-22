@@ -12,7 +12,9 @@ This is the design direction for future development. [The original brief](GRUNT_
 4. **Take and rebuild a fortress.** The army assaults an enemy-held stronghold while players sustain it. Capture gives the crew a damaged site to restore. Once rebuilt, it becomes the operating base for the next expedition. Repeat across distinct environments, varying routes and supply pressure without making players relearn their jobs.
 5. **Win the campaign.** Sustain the army through a major final boss encounter. Aim for roughly **20 waves in 30 minutes across the whole campaign**, not per fortress. That averages 90 seconds per wave including preparation, travel, choices and rebuilding. Time a full run before fixing the number of bases.
 
-**Prototype status:** Practice covers slices 1 and 2. Any empty-handed player can confirm at the cart to start a 40-second escort drill. Six bundles per type is a trial capacity, not a departure requirement. Cart destruction triggers retreat. Both outcomes currently return to the paused courtyard with unused stock; forward bases and territory are next.
+**Prototype status:** Campaign covers slices 1–3. Practice retains the loss-free road drill. In either mode, any empty-handed player can confirm at the cart to depart. Six bundles per type is a trial capacity, not a departure requirement.
+
+Campaign cycles through Mudwall, Frostfang and Bogkeep from the selected starting map. Each 40-second escort leads to a ten-point enemy gate: a log powers a three-point ram strike and each archer shot removes one point. The enemy deals 20 cart damage every five seconds. A captured gate starts at 40 health; four logs, two kits or a mix restore it to 100. Defense and departure wait for that repair. Crew, carried goods and unused cart stock travel together; each held yard retains its own gate, workshop, reserves and paused defense. The prototype repeats the opening defense wave until the next departure. It has no campaign victory condition yet.
 
 ## Losing ground
 
@@ -38,4 +40,4 @@ Build one playable loop before adding environments or tuning the full wave roste
 - Reuse [combat](src/GruntWork.Core/Combat.cs), [wave data](src/GruntWork.Core/Catalog.cs) and [upgrade choices](src/GruntWork.Core/Choices.cs) where they fit. Separate moving recipients from fixed courtyard coordinates when the road slice needs it. Keep simulation deterministic and test transitions in [the core tests](tests/GruntWork.Tests).
 - Preserve movement-first controls, shared-screen cooperation and the existing join, pause and reconnect flows. Introduce state and abstractions with the slice that exercises them, not as an up-front campaign framework.
 
-**Decisions to test:** Start with cart capacity and how much stock crews are willing to divert from defense. Before the road slice, settle departure coordination, field failure conditions and what supplies survive retreat. Before adding a second base, define rebuild requirements, upgrade ownership and how replayed waves affect pacing.
+**Decisions to test:** Check departure coordination, ram costs, recovery after retreat and whether larger crews have enough to do. For slice 4, decide how upgrades and replayed waves affect campaign pacing.

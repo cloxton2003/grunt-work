@@ -83,7 +83,8 @@ internal sealed partial class Picture
                 break;
             case Job.Gate:
                 d.Sprite(docks, Bin, x, y - 3, 69, 41);
-                Goods(Item.Kit, x, y - 15, 15);
+                Goods(Item.Kit, world.Rebuilding ? x - 13 : x, y - 15, 15);
+                if (world.Rebuilding) Goods(Item.Log, x + 13, y - 15, 14);
                 break;
             case Job.Trap:
                 d.Sprite(docks, Pallet, x, y - 1, 72, 40);

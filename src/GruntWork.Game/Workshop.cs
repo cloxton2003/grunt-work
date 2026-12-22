@@ -29,7 +29,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     {
         display = new(this) { HardwareModeSwitch = false, SynchronizeWithVerticalRetrace = true };
         capture = args.Contains("--capture");
-        demo = new(expedition: args.Contains("--expedition"));
+        demo = new(expedition: args.Contains("--expedition"), campaign: args.Contains("--campaign"));
         session = new(capture ? new() : save.Load(), args.Contains("--input-test"), capture ? 19 : Environment.TickCount);
         Window.Title = "Grunt Work";
         TargetElapsedTime = TimeSpan.FromSeconds(1.0 / 60);
@@ -138,6 +138,20 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
         string name = session.Page.ToString();
         if (session.Page == Page.Yard && session.World is Siege yard)
         {
+            if (yard.Campaign)
+            {
+                if (yard.Road is { Assaulting: true } && recorded.Add("Assault"))
+                    SaveFrame(texture, renderer, "Assault", 720);
+                if (yard.Rebuilding && recorded.Add("Rebuild"))
+                    SaveFrame(texture, renderer, "Rebuild", 720);
+                if (yard.BaseNumber > 1 && !yard.Rebuilding)
+                {
+                    SaveFrame(texture, renderer, "Secured", 720);
+                    Exit();
+                }
+                if (frames > 500) Exit();
+                return;
+            }
             if (yard.Practice)
             {
                 if (yard.Crew.Any(yard.AtDeparture) && recorded.Add("Departure"))

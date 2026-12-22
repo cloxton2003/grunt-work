@@ -4,7 +4,7 @@ using System.Numerics;
 namespace GruntWork.Game;
 
 // Reproducible couch playthrough for frame inspection. Only sends ordinary inputs.
-internal sealed class Playback(bool full = false, bool relaxed = false, bool expedition = false)
+internal sealed class Playback(bool full = false, bool relaxed = false, bool expedition = false, bool campaign = false)
 {
     private int frame;
     private Page last;
@@ -26,6 +26,57 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
         ];
     }
 
+    private static Reading CampaignInput(Siege site, string id, int seat)
+    {
+        var worker = site.Crew[seat];
+        Reading Walk(Vector2 target)
+        {
+            var delta = target - worker.Position;
+            return new(id, id, delta.Length() < 10 ? default : Vector2.Normalize(delta));
+        }
+
+        var logs = site.Pads.Single(p => p.Job == Job.Gather && p.Item == Item.Log).At;
+        var cart = site.Pads.Single(p => p.Job == Job.Caravan).At;
+        if (seat == 1)
+        {
+            if (site.BaseNumber > 1 || site.Road != null || site.CaravanStock(Item.Log) >= 4)
+                return new(id, id, default);
+            return Walk(worker.Count >= 2 ? cart : logs);
+        }
+        if (site.Road is { } road)
+        {
+            if (road.Assaulting)
+                return Walk(worker.Count == 0 ? road.Supply(Item.Log) : Expedition.Ram);
+            var archer = road.Escorts.FirstOrDefault(e => e.Ammo == 0);
+            if (archer == null || worker.Count == 0 && site.CaravanStock(Item.Arrows) == 0)
+                return new(id, id, default);
+            return Walk(worker.Count == 0 ? road.Supply(Item.Arrows) : archer.ArcherAt);
+        }
+
+        if (site.Rebuilding)
+        {
+            // Cross above the benches so they don't take lumber intended for the gate.
+            if (worker.Count == 0 || (worker.Count < 2 && worker.Position.Y > 500))
+                return Walk(logs);
+            if (worker.Position.Y > 280) return Walk(new(logs.X, 260));
+            return Walk(site.Pads.Single(p => p.Job == Job.Gate).At);
+        }
+        if (site.BaseNumber > 1) return new(id, id, default);
+        if (site.CaravanStock(Item.Arrows) < 3)
+        {
+            if (worker.Cargo == Item.Arrows) return Walk(cart);
+            var output = site.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Arrows);
+            var rack = site.Machines.Single(m => m.Recipe.Product == Item.Arrows);
+            if (worker.Count > 0)
+                return Walk(site.Pads.Single(p => p.Job == Job.Input && p.Machine == rack).At);
+            if (site.Available(output) > 0 || rack.Ready) return Walk(output.At);
+            if (rack.Stock[(int)Item.Log] == 0) return Walk(logs);
+            return Walk(site.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Iron).At);
+        }
+        if (site.CaravanStock(Item.Log) < 4) return new(id, id, default);
+        return site.AtDeparture(worker) ? new(id, id, default, true) : Walk(cart);
+    }
+
     public Reading[] Step(Session session)
     {
         if (last != session.Page) { last = session.Page; frame = 0; }
@@ -35,6 +86,10 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
     private Reading Input(Session session, int i)
     {
         string id = "Demo" + i;
+        if (campaign && session.Page == Page.Title)
+            return new(id, id, i == 0 && frame is 2 or 4 or 6 ? Vector2.UnitY : default, i == 0 && frame == 8);
+        if (campaign && session.Page == Page.Yard && session.World is Siege site)
+            return frame < 3 || i > 1 ? new(id, id, default) : CampaignInput(site, id, i);
         if (expedition && session.Page == Page.Title)
             return new(id, id, i == 0 && frame is 2 or 4 ? Vector2.UnitY : default, i == 0 && frame == 6);
         if (expedition && session.Page == Page.Yard && session.World is Siege yard)

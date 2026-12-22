@@ -66,6 +66,7 @@ public sealed partial class Siege
         random = new(seed);
         surprises = new(seed ^ 619);
         Practice = mode == Mode.Practice;
+        Campaign = mode == Mode.Campaign;
         Relaxed = relaxed;
         LastWave = mode == Mode.Full ? 20 : 5;
         foreach (var seat in party.Members) Add(seat);
@@ -85,7 +86,7 @@ public sealed partial class Siege
 
     public void Next()
     {
-        if (!Practice) Wave++;
+        if (!Practice && !Campaign) Wave++;
         arrows.Clear();
         Incoming = null;
         RallyTicks = RallyCharge = 0;
@@ -245,7 +246,13 @@ public sealed partial class Siege
             Travel(road, command);
             return;
         }
-        if (Practice && TryDepart(command)) return;
+        if (Rebuilding)
+        {
+            Production(command);
+            if (Health >= RebuildTarget) FinishRebuild();
+            return;
+        }
+        if (HasCaravan && TryDepart(command)) return;
         Production(command);
         Clock++;
         if (Clock < 0) return;
@@ -268,7 +275,7 @@ public sealed partial class Siege
         {
             Cleared = true;
             Events.Add(new(Sound.Horn, new(640, 200)));
-            if (Practice) Next();
+            if (Practice || Campaign) Next();
         }
     }
 }

@@ -91,7 +91,7 @@ public sealed partial class Siege
             Pads.Add(new(Job.Output, new(r.X + 79 * r.Side, r.Y), r.Product, machine, Unlock: r.Wave));
             Pads.Add(new(Job.Work, new(r.X, r.Y + 60), Item.None, machine, Unlock: r.Wave));
         }
-        if (Practice)
+        if (HasCaravan)
             Pads.Add(new(Job.Caravan, new(640, 600)));
 
         int staged = Crew.Count <= 2 ? 3 : 2;
@@ -123,16 +123,17 @@ public sealed partial class Siege
         w.Cargo = Item.None;
     }
 
-    public bool Active(Pad pad) => Wave >= pad.Unlock || Practice;
+    public bool Active(Pad pad) => Wave >= pad.Unlock || HasCaravan;
     public int Available(Pad pad) => Reserve[(int)pad.Item] + (pad.Machine?.Stock[(int)pad.Item] ?? 0);
     public bool Accepts(Pad pad, Item item) => Active(pad) && pad.Job switch
     {
         Job.Input when pad.Machine is Machine m => (item == m.Recipe.First || item != Item.None && item == m.Recipe.Second)
             && m.Stock[(int)item] < Capacity,
         Job.Tower => item == Item.Arrows && Tower(pad.Side).Room(Magazine),
+        Job.Gate when Rebuilding => item is Item.Kit or Item.Log && Health < RebuildTarget,
         Job.Gate => item == Item.Kit && Health < MaxHealth + Armor,
         Job.Trap => item == Item.Oil && Traps.Count < 3,
-        Job.Caravan => Practice && CaravanGoods.Contains(item) && CaravanStock(item) < CaravanLimit,
+        Job.Caravan => HasCaravan && CaravanGoods.Contains(item) && CaravanStock(item) < CaravanLimit,
         _ => false
     };
 
@@ -152,7 +153,7 @@ public sealed partial class Siege
         {
             var center = new Vector2(machine.Recipe.X, machine.Recipe.Y - 12);
             var delta = position - center;
-            if (!Practice && machine.Recipe.Wave > Wave) continue;
+            if (!HasCaravan && machine.Recipe.Wave > Wave) continue;
             if (delta.LengthSquared() < 33 * 33)
                 position = center + (delta == Vector2.Zero ? Vector2.UnitY : Vector2.Normalize(delta)) * 33;
         }
@@ -252,6 +253,13 @@ public sealed partial class Siege
                     w.Volleys++;
                     break;
                 case Job.Gate:
+                    if (Rebuilding)
+                    {
+                        int repair = Math.Min(RebuildTarget - Health, w.Cargo == Item.Log ? 15 : 30);
+                        Health += repair;
+                        w.Restored += repair;
+                        break;
+                    }
                     if (w.Level(Perk.Thorns) > 0) Spikes = Math.Min(9, Spikes + 3);
                     int before = Health;
                     Health = Math.Min(MaxHealth + Armor, Health + 30 + 15 * w.Level(Perk.Patch));
@@ -282,7 +290,7 @@ public sealed partial class Siege
             m.Jammed = Math.Max(0, m.Jammed - (staffed ? 5 : 1));
             return;
         }
-        if ((!Practice && r.Wave > Wave) || m.Building.Disabled || !m.Ready || !m.Fits(Capacity)) return;
+        if ((!HasCaravan && r.Wave > Wave) || m.Building.Disabled || !m.Ready || !m.Fits(Capacity)) return;
         float passive = (Crew.Count <= 2 ? 1.55f : 1) * (1 + .32f * Fort(Fortress.Gears));
         if (OvertimeTicks > 0) passive *= 2;
         if (RallyTicks > 0) passive *= 1.5f;
