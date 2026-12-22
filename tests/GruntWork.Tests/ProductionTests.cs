@@ -1,0 +1,108 @@
+using System.Numerics;
+using GruntWork.Core;
+
+namespace GruntWork.Tests;
+
+public class ProductionTests
+{
+    private readonly Siege yard;
+    private Worker Grunt => yard.Crew[0];
+    private readonly Machine forge, fletcher;
+    public ProductionTests()
+    {
+        var team = new Party();
+        team.Join("A");
+        yard = new(team, Mode.Quick, false, 22);
+        forge = yard.Machines[0];
+        fletcher = yard.Machines[1];
+        foreach (var machine in yard.Machines) Array.Clear(machine.Stock);
+    }
+    private void Wait(int ticks)
+    {
+        for (int t = 0; t < ticks; t++) yard.Tick(_ => default);
+    }
+    private void Visit(Job job, Item item, int ticks = 1)
+    {
+        Grunt.Position = yard.Pads.First(p => p.Job == job && p.Item == item).At;
+        Wait(ticks);
+    }
+    [Fact]
+    public void MineToOpeningVolley()
+    {
+        Visit(Job.Gather, Item.Ore, 76);
+        Assert.Equal(2, Grunt.Count);
+        Visit(Job.Input, Item.Ore);
+        Assert.Equal(2, forge.Stock[(int)Item.Ore]);
+        Wait(150);
+        Visit(Job.Output, Item.Iron, 13);
+        Assert.Equal(Item.Iron, Grunt.Cargo);
+        Visit(Job.Input, Item.Log);
+        Visit(Job.Gather, Item.Log, 38);
+        Visit(Job.Input, Item.Log);
+        Wait(150);
+        Assert.Equal(0, fletcher.Stock[(int)Item.Log]);
+        Assert.Equal(0, fletcher.Stock[(int)Item.Iron]);
+        Visit(Job.Output, Item.Arrows, 13);
+        Assert.Equal(2, Grunt.Count);
+        Visit(Job.Tower, Item.Arrows);
+        Assert.Equal(2, yard.Towers[0].Charge);
+        Wait(-yard.Clock);
+        Assert.Contains(yard.Events, e => e.Sound == Sound.Volley);
+        Assert.Equal(0, yard.Towers[0].Charge);
+        Assert.Equal(12, yard.Towers[0].Ammo);
+    }
+    [Fact]
+    public void PartialAndFull()
+    {
+        Visit(Job.Gather, Item.Ore, 76);
+        forge.Stock[(int)Item.Ore] = yard.Capacity - 1;
+        forge.Stock[(int)Item.Iron] = yard.Capacity;
+        Visit(Job.Input, Item.Ore, 300);
+        Assert.Equal(1, Grunt.Count);
+        Assert.Equal(yard.Capacity, forge.Stock[(int)Item.Ore]);
+        Assert.Equal(0, forge.Progress);
+        Visit(Job.Output, Item.Iron, 30);
+        Assert.Equal(1, yard.Reserve[(int)Item.Ore]);
+        Assert.Equal(2, Grunt.Count);
+        Visit(Job.Return, Item.None, 26);
+        forge.Stock[(int)Item.Iron] = yard.Capacity;
+        Visit(Job.Output, Item.Iron, 90);
+        Assert.Equal(2, Grunt.Count);
+        Assert.Equal(yard.Capacity, forge.Stock[(int)Item.Iron]);
+        Assert.Equal(0, yard.Reserve[(int)Item.Iron]);
+    }
+    [Fact]
+    public void MovingThroughStockPreservesCargo()
+    {
+        Visit(Job.Gather, Item.Log, 38);
+        forge.Stock[(int)Item.Iron] = 3;
+        Grunt.Position = new(707, 566);
+        for (int i = 0; i < 16; i++) yard.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
+        Assert.Equal(Item.Log, Grunt.Cargo);
+    }
+    [Fact]
+    public void LastBundleClaimedOnce()
+    {
+        yard.Add(new(1, "B"));
+        fletcher.Stock[(int)Item.Arrows] = 1;
+        foreach (var w in yard.Crew) w.Position = yard.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Arrows).At;
+        Wait(80);
+        Assert.Equal(1, yard.Crew.Sum(w => w.Count));
+        Assert.Equal(0, fletcher.Stock[(int)Item.Arrows]);
+    }
+    [Fact]
+    public void WorkMatTriplesRate()
+    {
+        forge.Stock[(int)Item.Ore] = 1;
+        Wait(10);
+        float passive = forge.Progress;
+        Visit(Job.Work, Item.None, 10);
+        Assert.Equal(passive * 4, forge.Progress, 4);
+    }
+    [Fact]
+    public void IdleLoses()
+    {
+        Wait(3600);
+        Assert.Equal(0, yard.Health);
+    }
+}

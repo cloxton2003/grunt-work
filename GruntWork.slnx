@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GruntWork.Core/GruntWork.Core.csproj" />
+    <Project Path="src/GruntWork.Game/GruntWork.Game.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GruntWork.Tests/GruntWork.Tests.csproj" />
+  </Folder>
+</Solution>

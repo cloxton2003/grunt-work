@@ -1,0 +1,217 @@
+using GruntWork.Core;
+using System.Numerics;
+
+namespace GruntWork.Tests;
+
+public class RulesTests
+{
+    private static Siege Solo(Mode mode = Mode.Practice, Keep map = Keep.Mudwall)
+    {
+        var team = new Party();
+        team.Join("pad");
+        return new(team, mode, false, 77, map);
+    }
+    private static void Wait(Siege siege, int frames)
+    {
+        for (int i = 0; i < frames; i++) siege.Tick(_ => default);
+    }
+    [Fact]
+    public void RepairAndBankArmor()
+    {
+        var siege = Solo();
+        var w = siege.Crew[0];
+        siege.Health = 135;
+        w.Skills[(int)Perk.Patch] = 1;
+        w.Position = siege.Pads.First(p => p.Job == Job.Gate).At;
+        w.Cargo = Item.Kit;
+        w.Count = 2;
+        Wait(siege, 1);
+        Assert.Equal(220, siege.Health);
+        Assert.Equal(85, w.Restored);
+        Assert.Equal(0, w.Count);
+        w.Cargo = Item.Kit;
+        w.Count = 1;
+        Wait(siege, 60);
+        Assert.Equal(1, w.Count);
+    }
+    [Fact]
+    public void TrapWaitsForCrowdAndLoneAttacker()
+    {
+        var siege = Solo();
+        var w = siege.Crew[0];
+        w.Skills[(int)Perk.Fire] = 2;
+        w.Position = siege.Pads.First(p => p.Job == Job.Trap).At;
+        w.Cargo = Item.Oil;
+        w.Count = 2;
+        Wait(siege, 600);
+        var enemies = siege.Enemies.ToArray();
+        enemies[0].Distance = .68f;
+        Wait(siege, 1);
+        Assert.Equal(2, siege.Traps.Count);
+        enemies[1].Distance = .68f;
+        Wait(siege, 1);
+        Assert.Single(siege.Traps);
+        Assert.Empty(siege.Enemies);
+        Assert.Equal(149, siege.FireTicks);
+        Wait(siege, 150);
+        siege.Enemies.Add(new(Foe.Knight, 23, 3, 0, 6) { Distance = 1 });
+        Wait(siege, 1);
+        Assert.Empty(siege.Traps);
+        Assert.Empty(siege.Enemies);
+    }
+    [Fact]
+    public void BossSurvivesHornAndEscalates()
+    {
+        var siege = Solo(Mode.Full);
+        for (int i = 1; i < 5; i++) siege.Next();
+        while (siege.Clock < Siege.Duration)
+        {
+            siege.Enemies.RemoveAll(e => !e.Boss);
+            foreach (var boss in siege.Enemies) boss.Distance = 0;
+            Wait(siege, 1);
+        }
+        Assert.False(siege.Cleared);
+        var ram = Assert.Single(siege.Enemies);
+        Assert.Equal(Foe.Ram, ram.Type);
+        Wait(siege, 240);
+        Assert.True(siege.Enraged);
+        ram.Distance = 1;
+        Wait(siege, 27);
+        Assert.Equal(160 - 23 * 3, siege.Health);
+        ram.Life = 1;
+        siege.Tower(1).Load(24, 0);
+        Wait(siege, 16);
+        Assert.True(siege.Cleared);
+    }
+    [Fact]
+    public void UpgradeStacksRequireContributions()
+    {
+        var siege = Solo();
+        var w = siege.Crew[0];
+        w.Skills[(int)Perk.Back] = 3;
+        w.Skills[(int)Perk.Lumber] = 2;
+        w.Skills[(int)Perk.Stitch] = 2;
+        w.Position = siege.Pads.First(p => p.Item == Item.Log).At;
+        Wait(siege, 38);
+        Assert.Equal(3, w.Count);
+        Wait(siege, 38);
+        Assert.Equal(5, w.Count);
+        var bench = siege.Machines[1];
+        w.Position = siege.Pads.First(p => p.Machine == bench && p.Job == Job.Work).At;
+        Wait(siege, 40);
+        Assert.Equal(4, bench.Stock[(int)Item.Arrows]);
+        Assert.Equal(1, w.Worked);
+    }
+    [Fact]
+    public void TowerLimitsAndSurplus()
+    {
+        var siege = Solo();
+        var w = siege.Crew[0];
+        w.Position = siege.Pads.First(p => p.Job == Job.Tower).At;
+        var tower = siege.Tower(-1);
+        for (int i = 0; i < 3; i++) tower.Load(24, 0);
+        w.Count = 2;
+        w.Cargo = Item.Arrows;
+        Wait(siege, 120);
+        Assert.Equal(1, w.Count);
+        Assert.Equal(24, tower.Ammo);
+        Assert.Equal(4, tower.Charge);
+        Assert.False(siege.Accepts(siege.Pads.First(p => p.Side == -1), Item.Arrows));
+        Assert.True(siege.Accepts(siege.Pads.First(p => p.Side == 1), Item.Arrows));
+    }
+    [Fact]
+    public void PracticeNeverLoses()
+    {
+        var siege = Solo();
+        Wait(siege, 7500);
+        Assert.Equal(1, siege.Health);
+        Assert.Equal(1, siege.Wave);
+    }
+    [Fact]
+    public void CaptainAndSeededTies()
+    {
+        int[] votes = [1, 1, 2, 2, 0];
+        Assert.Equal(2, Session.Winner(votes, 2, new(1)));
+        int tie = Session.Winner(votes, 0, new(22));
+        Assert.InRange(tie, 1, 2);
+        Assert.Equal(tie, Session.Winner(votes, 0, new(22)));
+    }
+    [Fact]
+    public void SaveBackupAndRewards()
+    {
+        string root = Directory.CreateTempSubdirectory("grunt-test").FullName;
+        try
+        {
+            var store = new SaveFile(root);
+            var options = store.Load();
+            Assert.True(options.Reward(5));
+            Assert.False(options.Reward(4));
+            Assert.False(options.Reward(5));
+            Assert.Equal(7, options.Hats);
+            options.Profiles[3] = new(4, 6, 1, 2);
+            Assert.True(store.Write(options));
+            options.Volume = 1;
+            Assert.True(store.Write(options));
+            Assert.Equal(1, store.Load().Volume);
+            File.WriteAllText(Path.Combine(root, "save.json"), "{");
+            Assert.Equal(5, store.Load().Best);
+            Assert.Equal(options.Profiles[3], store.Load().Profiles[3]);
+            File.WriteAllText(Path.Combine(root, "save.json.bak"), """{"Profiles":null}""");
+            Assert.Equal(0, store.Load().Best);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+    [Fact]
+    public void StockConservedWithSixWorkers()
+    {
+        var siege = Solo();
+        for (int i = 1; i < 6; i++) siege.Add(new(i, "seat" + i));
+        int Units(Item item) => item is Item.Kit or Item.Oil ? 2 : 1;
+        // With default perks a pair of ingredients produces two arrow bundles or one kit or oil.
+        int Stock()
+        {
+            int units = siege.Crew.Sum(w => w.Count * Units(w.Cargo) + w.Volleys + 2 * w.Oil);
+            foreach (var item in Enum.GetValues<Item>())
+                units += Units(item) * (siege.Reserve[(int)item] + siege.Machines.Sum(m => m.Stock[(int)item]));
+            return units;
+        }
+        int initial = Stock();
+        var random = new Random(39);
+        var pads = siege.Pads.Where(p => p.Job != Job.Gate).ToArray();
+        for (int turn = 0; turn < 250; turn++)
+        {
+            foreach (var worker in siege.Crew) worker.Position = pads[random.Next(pads.Length)].At;
+            Wait(siege, 55);
+            Assert.Equal(initial + siege.Crew.Sum(w => w.Gathered), Stock());
+        }
+    }
+    [Theory]
+    [InlineData(Keep.Mudwall)]
+    [InlineData(Keep.Frostfang)]
+    [InlineData(Keep.Bogkeep)]
+    public void ReachAllPadsByWalking(Keep map)
+    {
+        var siege = Solo(map: map);
+        var w = siege.Crew[0];
+        // Traverse a grid using the real movement and collision rules.
+        var pending = new Queue<Vector2>();
+        var visited = new HashSet<(int, int)>();
+        var pads = siege.Pads.ToList();
+        pending.Enqueue(w.Position);
+        Vector2[] moves = [Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY];
+        while (pending.Count > 0 && pads.Count > 0)
+        {
+            var point = pending.Dequeue();
+            if (!visited.Add(((int)point.X / 20, (int)point.Y / 20))) continue;
+            pads.RemoveAll(p => Vector2.Distance(point, p.At) < 25);
+            foreach (var move in moves)
+            {
+                w.Position = point;
+                w.Motion = Vector2.Zero;
+                for (int i = 0; i < 4; i++) siege.Tick(_ => new(move, 0, 0, false, false, false));
+                pending.Enqueue(w.Position);
+            }
+        }
+        Assert.Empty(pads);
+    }
+}

@@ -1,0 +1,17 @@
+Grunt Work uses MonoGame.Framework.DesktopGL 3.8.6.1 (Microsoft Public License),
+MonoGame.Library.SDL 2.32.10.2, MonoGame.Library.OpenAL 1.24.3.4, NVorbis
+0.10.4 and the Microsoft .NET 10 runtime. See companion notices in this folder.
+
+Lettering uses glyphs from Alegreya SC Black and Alegreya Sans ExtraBold.
+See AlegreyaSC.txt and AlegreyaSans.txt for the SIL Open Font License and credits.
+
+OpenAL Soft is linked as a separate, replaceable openal.dll. The library ships
+unmodified from the MonoGame.Library.OpenAL package. The OpenAL package's
+additional BSD notice and upstream library license are included.
+
+https://github.com/MonoGame/MonoGame/tree/76ed1c24f7dbe91421023c553978fa723548b22a
+https://github.com/MonoGame/MonoGame.Library.OpenAL/tree/4d08985956a3278adad0bd51486fc1b217b829d2
+https://github.com/kcat/openal-soft/tree/1.24.3
+https://github.com/MonoGame/MonoGame.Library.SDL/tree/9f64afcc0c04d1714c412f8be2704d47096a6b9e
+https://github.com/NVorbis/NVorbis
+https://github.com/dotnet/runtime

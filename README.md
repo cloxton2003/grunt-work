@@ -1,0 +1,86 @@
+# Grunt Work
+
+A one-screen fortress workshop for one to six local players. Load the archers, patch the gate and pour boiling oil while the knights do their worst. Movement does all the essential work. Use the confirm button to throw cargo.
+
+## Play on Windows x64
+
+Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, or run this from the repository root in Git Bash.
+
+```bash
+./artifacts/win-x64/GruntWork.exe
+```
+
+The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Quick Siege** for five waves, **Full Siege** for twenty, or **Practice** for repeating, loss-free drills with all stations available.
+
+| Device | Move or navigate | Join or confirm | Leave or back | Ready, begin or pause |
+| --- | --- | --- | --- | --- |
+| Gamepad | Left stick or D-pad | A / south | B / east | Start |
+| Keyboard 1 | WASD | Space, E or F | Q or G | Left Shift or T |
+| Keyboard 2 | Arrows | Enter | Right Shift | Backspace |
+| Keyboard 3 | IJKL | U | O | P |
+
+Escape pauses or backs out of menus. In the lobby it cancels an open character selection or edits a ready captain. Otherwise it drops the captain. Multiple keyboard seats share the keyboard's simultaneous key limit.
+
+### Hiring Hall
+
+After joining, press confirm on your name to see every recruit. Move to preview a trait, confirm to hire or back out to keep your current character. You can also change characters directly with left and right. Select an unlocked character for every seat before starting. Choosing a new recruit equips their signature outfit as a guest. You can then select a saved outfit without changing the trait.
+
+Four recruits start unlocked. Pip adds one free item to the supply at its source every 15 seconds. Zip moves 18% faster and has a one-in-three chance of stumbling every six seconds of movement. Brick carries an extra item at a slower pace. Grunt has standard handling. Clearing waves unlocks another 16 recruits through wave 20. Your saved best wave counts automatically. The gold chests show earned rewards without an extra confirmation.
+
+### Courtyards and teamwork
+
+The captain can change Mudwall to Frostfang or Bogkeep above the difficulty row. Frostfang mirrors production and adds slippery ice. In Bogkeep the rack and repair bench move and mud slows runners. The directions below describe Mudwall.
+
+While carrying goods, tap confirm to throw to a nearby teammate with space for the same cargo. If nobody qualifies, the throw goes to an accepting destination. Hold a direction to limit targets to that direction. Excess stays in your hands. Long Toss doubles throw range.
+
+Watch for mid-wave supplies, speed boosts, overtime and catapult warnings from wave two. Leave the red circle before impact. Sappers can jam the forge or arrow rack in Full Siege. Stand on the hammer mat to clear the jam faster. Practice skips random incidents.
+
+Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain. In the lobby use up and down to pick a row and left and right to change it. Switch Guest to an orc portrait slot to save skin and coat colors. Each recruit has fixed accessories. The captain can choose Relaxed for gentler pressure and recovery, or pass the crown. Each player selects Ready and confirms or presses their Ready key directly. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. For WASD, press Left Shift to ready up, then Space to begin. Leave the last seat and press Back again to return to the title.
+
+### First shift
+
+1. Stand still on the mint up-arrow pad beside the arrow rack. Take the waiting bundle to a gold down-arrow pad under either tower. The four pips bank a burst until enemies arrive. The number shows ordinary shots.
+2. Bring logs from the lower left to the rack. Bring ore from the lower right to the forge, then carry the blue iron bars to the rack. All ingredients travel in your arms. A hammer mat speeds up that machine. Machines also work on their own.
+3. Match your color **and shape** to the small hints beside useful pads. Walk across gold pads to deliver. Stop briefly on mint pads to take goods. A full delivery gives you a short sprint. If a destination fills, keep the excess. Stop at Undo or settle on another stocked source to return your old stack. Reclaim returned items from their original source.
+4. From wave 2, logs and bars can also become gate repair kits at the right bench. Extra repairs bank up to 60 armor. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
+5. Last until the horn. Bosses have to fall even after the horn. Take a perk between waves and vote on fortress upgrades when offered. Each player picks independently. After 20 seconds the highlighted choices apply. Unassigned players can join during choices and pick missed perks. Combat upgrades reset on replay.
+
+Any player can pause. The captain navigates shared decisions. When a controller drops out, select a reserved orc with an unassigned device and confirm, or have a remaining player press Start to continue with fewer. Abandoned cargo goes to the reserve.
+
+## Build and verify
+
+Use Windows x64, the .NET 10 SDK and Git Bash in this folder. Restore needs NuGet access on a new machine. MonoGame.Framework.DesktopGL is pinned to 3.8.6.1. Close each game window before the next launch or publish.
+
+```bash
+dotnet restore
+dotnet build -c Release
+dotnet test -c Release
+dotnet run --project src/GruntWork.Game -- --input-test
+dotnet run --project src/GruntWork.Game
+dotnet publish src/GruntWork.Game -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o artifacts/win-x64
+```
+
+For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
+
+### Project map
+
+- `src/GruntWork.Core` contains no MonoGame dependency. Controls and Session own device snapshots, bindings and screen transitions. Siege is split between Workshop and Combat. Catalog defines waves and upgrade data. Choices handles independent picks, timeouts and ties. Preferences contains versioned data and SaveFile handles atomic replacement and backup recovery.
+- `src/GruntWork.Game` owns the host (54 Hz in the yard and 60 Hz in menus), hardware polling, save location and aspect-preserving 1280 by 720 layout. Ink renders to a 2560 by 1440 surface and filters the drawings at smaller sizes. Picture and its partial files draw the menus, terrain, characters, machines and effects. Costumes builds the skin and coat palettes at load time. Foley creates PCM sounds locally.
+- `src/GruntWork.Game/Art` ships beside the executable. Keep this folder intact. See [illustration sources](tools/Illustrations.md) for the scene and sprite sheets. Lettering uses bundled glyph atlases from [Alegreya SC Black](https://github.com/google/fonts/tree/main/ofl/alegreyasc) and [Alegreya Sans ExtraBold](https://github.com/google/fonts/tree/main/ofl/alegreyasans). To regenerate them, place the two TTFs listed in `tools/Lettering.ps1` in `artifacts` and run the script in Windows PowerShell. Normal builds use the checked-in atlases.
+- `tests/GruntWork.Tests` exercises the real core without graphics. The graphical capture and tests share the Playback input script. SoloTests runs another route with a single keyboard seat. See PROGRESS.md for evidence and limitations.
+- `notices` contains redistribution notices. The publish task adds the .NET notices.
+
+To add a recipe, update the typed Siege.Recipes table in Workshop.cs. Pick an unlock wave and center with room for two side pads and a work mat. The machine loop handles one or two ingredients. For a new item, extend Item, its stock storage, the delivery sink and Goods artwork together. Add a reachability and conservation test. To add a perk, append a Perk and its matching Catalog.Perks entry, set the cap and earliest wave, apply the effect where the relevant work or delivery happens, and update the card badge, baseline and tests.
+
+### Troubleshooting
+
+- Open **Controller Check** from the title or use `--input-test`. Device numbers can have gaps. A stick marker, button state and seat symbol identify each input. Start clears seats and exits the check. Release controls between screens. Adjust dead zone in Settings if the stick drifts.
+- Alt+Enter toggles windowed mode. Focus loss pauses a siege. Settings include volume, mute, reduced motion and shake. All critical cues are visible. If no audio hardware is available the game can run silently.
+- Preferences and profiles live at `%LOCALAPPDATA%\GruntWork\save.json`. A damaged file falls back to `save.json.bak` and then defaults. A save warning means to check write access and free space there. Keep the game folder intact if relocating. If startup fails, check that the graphics driver supports desktop OpenGL and that SDL2.dll, openal.dll and the runtime files are present.
+
+### Owner checklist for the TV
+
+- [ ] Start the published EXE directly. Check the real pads in Controller Check, including five independent orcs moving together.
+- [ ] Add that same executable to Steam as a non-Steam shortcut, keeping its whole folder. Launch through Steam Link. Compare names, indices and active buttons with the direct run.
+- [ ] If only four pads reach the host, try a fifth seat on a keyboard reaching the host. Record whether a device disappears locally or only while streaming. The game can only bind devices exposed by the host.
+- [ ] Check picture margins, sound, focus loss, pause, unplug and reclaim while carrying goods, simultaneous choices, a full wave, replay and exit back to Steam.

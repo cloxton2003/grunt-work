@@ -1,0 +1,12 @@
+bin/
+obj/
+artifacts/
+captures/
+.vs/
+*.user
+*.suo
+*.log
+*.tmp
+save*.json*
+.dotnet/
+.nuget/

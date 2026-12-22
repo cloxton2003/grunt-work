@@ -1,0 +1,177 @@
+using GruntWork.Core;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace GruntWork.Game;
+
+internal sealed class Workshop : Microsoft.Xna.Framework.Game
+{
+    private readonly GraphicsDeviceManager display;
+    internal const int YardTicksPerSecond = Siege.TickRate;
+    private readonly Hardware hardware = new();
+    private readonly SaveFile save = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork"));
+    private readonly Session session;
+    private Ink? ink;
+    private Picture? picture;
+    private SpriteBatch? batch;
+    private RenderTarget2D? stage;
+    private bool windowed, saveFailed;
+    private readonly bool capture;
+    private int frames;
+    private readonly System.Diagnostics.Stopwatch watch = new();
+    private int measured;
+    private readonly Playback demo = new();
+    private readonly HashSet<string> recorded = [];
+    private Foley? audio;
+    public Workshop(string[] args)
+    {
+        display = new(this) { HardwareModeSwitch = false, SynchronizeWithVerticalRetrace = true };
+        capture = args.Contains("--capture");
+        session = new(capture ? new() : save.Load(), args.Contains("--input-test"), capture ? 19 : Environment.TickCount);
+        Window.Title = "Grunt Work";
+        TargetElapsedTime = TimeSpan.FromSeconds(1.0 / 60);
+        MaxElapsedTime = TimeSpan.FromMilliseconds(100);
+        Deactivated += (_, _) => { if (!capture) session.Blur(); };
+        Activated += (_, _) => ResetElapsedTime();
+    }
+    protected override void Initialize()
+    {
+        Resize();
+        base.Initialize();
+    }
+    private void Resize()
+    {
+        windowed = session.Settings.Windowed;
+        var desktop = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        Window.IsBorderless = !windowed;
+        display.PreferredBackBufferWidth = windowed ? Math.Min(1280, desktop.Width - 64) : desktop.Width;
+        display.PreferredBackBufferHeight = windowed ? Math.Min(720, desktop.Height - 100) : desktop.Height;
+        display.ApplyChanges();
+        Window.Position = windowed ? new(30, 35) : Point.Zero;
+    }
+    protected override void LoadContent()
+    {
+        audio = new();
+        batch = new(GraphicsDevice);
+        ink = new(GraphicsDevice);
+        picture = new(ink, session);
+        stage = new(GraphicsDevice, 1280 * Ink.Resolution, 720 * Ink.Resolution);
+    }
+    protected override void Update(GameTime gameTime)
+    {
+        if (!IsActive && !capture) { ResetElapsedTime(); return; }
+        if (hardware.Poll(session) && !capture)
+        {
+            session.Settings.Windowed = !windowed;
+            session.Dirty = true;
+            session.Input.Guard();
+        }
+        int ticks = capture && session.Page == Page.Yard && (session.World?.Wave != 4 || session.World.Clock < 600 || measured >= 361) ? 24 : 1;
+        for (int i = 0; i < ticks; i++)
+        {
+            Step();
+            if (session.Page != Page.Yard) break;
+        }
+        TargetElapsedTime = TimeSpan.FromSeconds(1.0 / (session.Page == Page.Yard ? YardTicksPerSecond : 60));
+        if (session.Settings.Windowed != windowed) Resize();
+        if (session.Dirty && !capture)
+        {
+            saveFailed = !save.Write(session.Settings);
+            session.Dirty = false;
+        }
+        if (session.Exit) Exit();
+    }
+    private void Step()
+    {
+        audio?.Step();
+        var before = session.Page;
+        var browsing = session.Browsing;
+        session.Tick(capture && session.Page != Page.Check ? demo.Step(session) : hardware.Devices);
+        if (before == Page.Yard && session.World is Siege world && session.Page != Page.Pause && session.Page != Page.Recovery)
+        {
+            picture?.Animate(world);
+            if (world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
+            if (world.Clock == -YardTicksPerSecond) audio?.Rally(session.Settings);
+            foreach (var fx in world.Events) audio?.Play(fx.Sound, session.Settings, fx.Position.X);
+        }
+        if (before != Page.Yard && session.Page == Page.Yard) picture?.ResetEffects();
+        if (before == Page.Yard && session.Page is Page.Cards or Page.Results && session.World?.Health > 0)
+            audio?.Reward(session.Settings);
+        else if (session.Browsing != browsing || before != session.Page || before != Page.Yard && session.Input.Frame.Values.Any(c => c.A)) audio?.Play(Sound.Lock, session.Settings);
+    }
+    protected override void Draw(GameTime gameTime)
+    {
+        if (stage == null || batch == null || picture == null || ink == null) return;
+        GraphicsDevice.SetRenderTarget(stage);
+        ink.Begin();
+        picture.Draw(hardware.Devices);
+        if (saveFailed && session.Page != Page.Yard) ink.Label("SAVE FAILED", 640, 7, 2, Ink.Red);
+        ink.End();
+        GraphicsDevice.SetRenderTarget(null);
+        if (capture) Record(stage, batch);
+        GraphicsDevice.Clear(Color.Black);
+        var vp = GraphicsDevice.Viewport;
+        float scale = Math.Min(vp.Width / 1280f, vp.Height / 720f);
+        int w = (int)(1280 * scale), h = (int)(720 * scale);
+        batch.Begin(samplerState: SamplerState.LinearClamp);
+        int shake = session.Page == Page.Yard && session.Settings.Shake && !session.Settings.ReducedMotion ? picture.Shake % 3 : 0;
+        batch.Draw(stage, new Rectangle((vp.Width - w) / 2, (vp.Height - h) / 2 - shake, w, h + shake), Color.White);
+        batch.End();
+
+    }
+    private void Record(RenderTarget2D texture, SpriteBatch renderer)
+    {
+        frames++;
+        string name = session.Page.ToString();
+        if (session.Page == Page.Yard && session.World is Siege yard)
+        {
+            name += yard.Wave;
+            if (yard.Wave == 4 && yard.Clock >= 600 && measured <= 360)
+            {
+                if (measured == 0) watch.Restart();
+                if (measured++ == 360)
+                {
+                    watch.Stop();
+                    var vp = GraphicsDevice.Viewport;
+                    File.WriteAllText(Path.Combine(Path.GetTempPath(), "grunt-fps.log"),
+                        $"{vp.Width}x{vp.Height} 360 draws in {watch.Elapsed.TotalSeconds:F3}s = {360 / watch.Elapsed.TotalSeconds:F2} fps");
+                }
+            }
+            if (yard.Clock < 0) name += "prep";
+            else if (yard.Clock < (yard.Wave == 5 ? 910 : 550)) return;
+        }
+        if (session.Page == Page.Lobby && session.Team.Members.Count < 5) return;
+        if (session.Browsing != null) name = "Gallery";
+        if (session.Page == Page.Lobby && session.AllReady) name = "Ready";
+        if (recorded.Add(name))
+        {
+            SaveFrame(texture, renderer, name, 720);
+            if (name is "Lobby" or "Yard4" or "Yard5" or "Cards" or "Results")
+            {
+                SaveFrame(texture, renderer, name + "-1080", 1080);
+                SaveFrame(texture, renderer, name + "-2160", 2160);
+            }
+        }
+        if (session.Page is Page.Results or Page.Check || frames > 2000) Exit();
+    }
+    private void SaveFrame(Texture2D texture, SpriteBatch renderer, string name, int height)
+    {
+        int width = height * 16 / 9;
+        using var tv = new RenderTarget2D(GraphicsDevice, width, height);
+        GraphicsDevice.SetRenderTarget(tv);
+        renderer.Begin(samplerState: SamplerState.LinearClamp);
+        renderer.Draw(texture, new Rectangle(0, 0, width, height), Color.White);
+        renderer.End();
+        GraphicsDevice.SetRenderTarget(null);
+        using var file = File.Create(Path.Combine(Path.GetTempPath(), $"grunt-{name}.png"));
+        tv.SaveAsPng(file, width, height);
+    }
+
+    protected override void UnloadContent()
+    {
+        audio?.Dispose();
+        stage?.Dispose();
+        ink?.Dispose();
+        batch?.Dispose();
+    }
+}
