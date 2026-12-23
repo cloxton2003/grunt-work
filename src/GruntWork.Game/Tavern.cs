@@ -68,11 +68,11 @@ internal sealed partial class Picture
         }
 
         if (behindTable)
-            Orc(seat.Look, x, 421, 34, face: x > 464 ? -1 : 1, cropBottom: 348);
+            Bust(RecruitArt.For(seat.Character.Talent, number), seat.Look, x, 348, 34, x > 464 ? -1 : 1);
         else
         {
             d.Oval(x, y + 10, 64, 13, Black);
-            Orc(seat.Look, x, y + 15, 23, face: x > 464 ? -1 : 1);
+            DrawRecruit(seat, x, y + 15, 23, face: x > 464 ? -1 : 1);
         }
 
         int badge = behindTable ? 114 : 574;

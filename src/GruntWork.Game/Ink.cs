@@ -52,14 +52,16 @@ internal sealed class Ink : IDisposable
 
     public Texture2D Load(string name)
     {
-        var texture = Texture2D.FromFile(device, ArtPath(name + ".png"), DefaultColorProcessors.PremultiplyAlpha);
+        var texture = ReadSource(name);
         cached.Add(texture);
         return texture;
     }
 
+    public Texture2D ReadSource(string name) => Texture2D.FromFile(device, ArtPath(name + ".png"), DefaultColorProcessors.PremultiplyAlpha);
+
     public Texture2D LoadSheet(string name)
     {
-        using var source = Texture2D.FromFile(device, ArtPath(name + ".png"), DefaultColorProcessors.PremultiplyAlpha);
+        using var source = ReadSource(name);
         var colors = new Color[source.Width * source.Height];
         source.GetData(colors);
         return Sheet(source.Width, source.Height, colors);

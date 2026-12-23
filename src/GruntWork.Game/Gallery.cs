@@ -32,12 +32,14 @@ internal sealed partial class Picture
             bool large = rows == 1;
             d.Panel(x, y, width - 7, height, Seats[seat.Number], Pine);
             var outfit = seat.Panel == LobbyPanel.Colours ? seat.Draft : seat.Look;
-            int bottom = y + (large ? 180 : 144);
-            Orc(outfit, center - 116, bottom + (large ? 76 : 58), large ? 28 : 21, cropBottom: bottom);
+            var art = RecruitArt.For(seat.Character.Talent, seat.Number);
+            bool solo = members.Count == 1;
+            if (solo) Bust(art, outfit, center - 214, y + height - 7, 48);
+            else Bust(art, outfit, center - 105, y + (large ? 180 : 144), large ? 25 : 21);
             Badge(seat.Number, x + 7, y + 7);
             if (seat == captain) Crown(x + 59, y + 20);
-            if (seat.Panel != LobbyPanel.Browse) Editor(seat, center - 25, y + (height - 151) / 2);
-            else Details(seat, center, y, large);
+            if (seat.Panel != LobbyPanel.Browse) Editor(seat, center + (solo ? 50 : -25), y + (height - 151) / 2);
+            else Details(seat, center, y, large, solo);
         }
 
         d.Panel(18, 390, 1244, 255, Gold, Pine);
@@ -63,23 +65,23 @@ internal sealed partial class Picture
         }
     }
 
-    private void Details(Seat seat, int center, int y, bool large)
+    private void Details(Seat seat, int center, int y, bool large, bool solo)
     {
         var recruit = seat.Character;
         bool locked = recruit.Wave > game.Settings.Best;
         bool drawback = recruit.Pace < 1 || recruit.Talent == Talent.Speedy;
-        int x = center + 79;
+        int x = center + (solo ? 160 : 79);
         d.Label(seat.Ready ? "READY" : "CHOOSING", x, y + 12, 2, seat.Ready ? Lime : Cream);
         d.Label(recruit.Name, x, y + (large ? 50 : 34), large ? 5 : 3, Cream, 210);
         d.Label(recruit.Talent.ToString(), x, y + (large ? 101 : 61), 3, Gold, 210);
-        if (large) d.Box(center - 182, y + 182, 364, 3, Brass);
-        int axis = large ? center : x;
+        int axis = large && !solo ? center : x;
+        if (large) d.Box(axis - 182, y + 182, 364, 3, Brass);
         int width = large ? 365 : 216;
         d.Label(recruit.Benefit, axis, y + (large ? 194 : 85), large ? 4 : 2, Lime, width);
         d.Label((drawback ? "- " : "") + recruit.Quirk, axis, y + (large ? 235 : 106),
             large ? 3 : 2, drawback ? Red : Cream, width);
         d.Label(locked ? $"BEAT WAVE {recruit.Wave}" : Description(recruit.Talent),
-            large ? center : x, y + (large ? 271 : 126), 2, locked ? Gold : Teal, width);
+            axis, y + (large ? 271 : 126), 2, locked ? Gold : Teal, width);
     }
 
     private void Editor(Seat seat, int x, int y)
@@ -114,8 +116,8 @@ internal sealed partial class Picture
         bool locked = recruit.Wave > game.Settings.Best;
         uint rim = first == null ? Brass : Seats[first.Number];
         d.Panel(x, y, 119, 79, rim, first == null ? Pine : 0x38493b);
-        if (locked) d.Opacity = .38f;
-        Orc(recruit.Look, x + 59, y + 108, 12, cropBottom: y + 73);
+        if (locked) d.Opacity = .83f;
+        Bust(RecruitArt.For(recruit.Talent), recruit.Look, x + 59, y + 73, 12);
         d.Opacity = 1;
         if (locked)
         {

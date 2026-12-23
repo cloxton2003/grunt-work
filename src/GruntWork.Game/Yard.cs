@@ -315,7 +315,7 @@ internal sealed partial class Picture
         {
             int beat = game.Settings.ReducedMotion ? 0
                 : (int)Math.Round(10 * Math.Cos(Math.PI * world.DrumPhase / Siege.DrumInterval));
-            Orc(worker.Seat.Look, x, y, worker.Character.Talent == Talent.Cute ? 8 : 10, arm: beat);
+            DrawRecruit(worker.Seat, x, y, worker.Character.Talent == Talent.Cute ? 8 : 10, arm: beat);
             WarDrum(x, y + 20, beat);
             x += 40;
         }

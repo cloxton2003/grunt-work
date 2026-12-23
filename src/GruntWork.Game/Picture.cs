@@ -11,6 +11,7 @@ internal sealed partial class Picture
     private readonly Session game;
     private readonly Texture2D backdrop, terrain, keep, stations, workshop, docks, tools, crew, outfits;
     private readonly Texture2D tavern, tavernPanels, tankard;
+    private readonly Texture2D[] faces;
     private int time;
     private int Wave(int amplitude, int duration) => game.Settings.ReducedMotion ? 0 : (int)Math.Round(amplitude * Math.Sin(time / (double)duration));
 
@@ -30,6 +31,7 @@ internal sealed partial class Picture
         tools = d.LoadSheet("tools");
         crew = d.LoadSheet("crew");
         outfits = Costumes.Create(d, crew);
+        faces = Costumes.CreateFaces(d);
     }
 
     public void Draw(IReadOnlyList<Reading> readings)
@@ -82,7 +84,7 @@ internal sealed partial class Picture
                 {
                     int x = 165 + seat.Number * 190;
                     d.Mark(seat.Number, x, 280);
-                    Orc(seat.Look, x, 435, 15);
+                    DrawRecruit(seat, x, 435, 15);
                 }
                 Prompt(Glyph.Horizontal, $"SEAT {game.Missing[game.Cursor].Number + 1}", 436, 520);
                 ConfirmPrompt("RECLAIM", 770, 520);

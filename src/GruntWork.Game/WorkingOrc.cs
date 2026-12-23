@@ -11,13 +11,13 @@ internal sealed partial class Picture
     private void WorkingOrc(Worker worker, int x, int y)
     {
         int size = worker.Character.Talent == Talent.Cute ? 8 : 10;
-        int stride = worker.Motion.LengthSquared() > .01f ? Wave(4, 4) : 0;
+        bool walking = worker.Motion.LengthSquared() > .01f;
         var focus = worker.Focus;
         if (worker.Stroke == 0 || focus == null || worker.Stumble > 0)
         {
             int arm = worker.Count > 0 ? 7 : 0;
             if (worker.Stumble > 0) { arm = 24; size -= 2; }
-            Orc(worker.Seat.Look, x, y, size, stride, arm, worker.Facing);
+            DrawRecruit(worker.Seat, x, y, size, walking, arm, worker.Facing);
             return;
         }
 
@@ -35,11 +35,10 @@ internal sealed partial class Picture
         float cycle = MathF.Tau * t;
         float lift = stirring ? 12 + 7 * MathF.Cos(cycle) : 7 + 21 * windup - 28 * hit + 7 * recoil;
         int crouch = stirring ? 0 : (int)(4 * (hit - recoil));
-        Orc(worker.Seat.Look, x, y + crouch, size, stride, (int)lift, face);
+        var wrist = DrawRecruit(worker.Seat, x, y + crouch, size, arm: lift, face: face, working: true);
 
         // Rotate about the fist, not the centre of the tool sprite.
-        float wristX = x + face * scale * (22 + lift * .24f + 10 * MathF.Sin(lift * .061f));
-        float wristY = y + crouch + scale * (-25 - lift * .48f + 10 * MathF.Cos(lift * .061f));
+        float wristX = wrist.X, wristY = wrist.Y;
         float angle = .77f - .84f * windup + 1.15f * hit - .31f * recoil;
         if (stirring) angle = 2.23f + .38f * MathF.Sin(cycle);
         float reach = scale * 18;

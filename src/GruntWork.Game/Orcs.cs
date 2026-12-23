@@ -12,28 +12,16 @@ internal sealed partial class Picture
         new(0, 641, 314, 286), new(315, 650, 311, 280), new(628, 663, 301, 253), new(932, 655, 322, 257)
     ];
 
-    private void Orc(Outfit look, int x, int y, int size, int stride = 0, int arm = 0, int face = 1, int? cropBottom = null)
+    private void Orc(Outfit look, int x, int y, int size, int stride = 0, int arm = 0, int face = 1)
     {
         float scale = size / 10f;
-        // Keep the feet anchored and scale the whole outfit, including portrait crops.
+        // Keep the feet anchored and scale the whole outfit, for NPCs.
         float breadth = look.Trinket switch { 1 => 1.27f, 2 => .88f, 3 => 1.12f, _ => 1 };
         scale *= look.Trinket switch { 1 => .92f, 2 => 1.07f, 3 => .86f, _ => 1 };
         float bob = Math.Abs(stride) * .6f;
         void Part(Rectangle source, float dx, float dy, float width, float height,
             bool mirror = false, float angle = 0, bool dyed = false)
         {
-            // Portraits share the live outfit, cropped at the chest without clipping the whole batch.
-            if (cropBottom is int bottom)
-            {
-                float visible = (bottom - y) / scale - dy + height / 2;
-                if (visible <= 0) return;
-                if (visible < height)
-                {
-                    source.Height = (int)Math.Ceiling(source.Height * visible / height);
-                    dy -= (height - visible) / 2;
-                    height = visible;
-                }
-            }
             d.Sprite(dyed ? outfits : crew, source, x + dx * scale * breadth * face, y + dy * scale,
                 width * scale * breadth, height * scale, mirror != (face < 0), angle * face);
         }
@@ -79,7 +67,7 @@ internal sealed partial class Picture
         d.Oval(x, y, 34, 12, Seats[seat.Number]);
         d.Oval(x, y, 28, 8, Black);
         var move = game.For(seat).Move;
-        Orc(seat.Look, x, y, 10, move.Length() > .1f ? Wave(5, 5) : 0, 0, move.X < 0 ? -1 : 1);
+        DrawRecruit(seat, x, y, 10, walking: move.Length() > .1f, face: move.X < 0 ? -1 : 1);
         d.Mark(seat.Number, x, y - 98);
     }
 }

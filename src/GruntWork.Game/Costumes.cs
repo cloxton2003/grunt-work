@@ -27,6 +27,37 @@ internal static class Costumes
     public static Rectangle Tunic(int coat) => new(320, coat * Height + 43, 299, 304);
     public static Rectangle Arm(int skin) => new(687, skin * Height, 206, 360);
 
+    public const int FaceSize = 192;
+
+    public static Texture2D[] CreateFaces(Ink ink)
+    {
+        using var source = ink.ReadSource("recruits");
+        var pixels = new Color[source.Width * source.Height];
+        source.GetData(pixels);
+        var dyed = new Color[pixels.Length];
+        var sheets = new Texture2D[Skin.Length];
+        for (int skin = 0; skin < Skin.Length; skin++)
+        {
+            var pigment = Skin[skin].ToVector3();
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var c = pixels[i];
+                // The portrait sheet uses chartreuse skin, slightly yellower than the arms.
+                // Exclude warm gold, hair and ivory; retain the original ink and highlights.
+                float saturation = c.G * .78f - c.B;
+                // Noses and cheeks are painted warmer than the rest of the skin.
+                int x = i % source.Width % FaceSize, y = i / source.Width % FaceSize;
+                float edge = Math.Min(69 - Math.Abs(x - 96), 42 - Math.Abs(y - 100));
+                float warmth = 1.27f + .21f * Math.Clamp(edge / 18, 0, 1);
+                float strength = Math.Clamp(Math.Min(saturation, c.G * warmth - c.R) / 21, 0, 1);
+                var wash = new Color(new Vector4(pigment * (c.G / 193f), c.A / 255f));
+                dyed[i] = Color.Lerp(c, wash, strength);
+            }
+            sheets[skin] = ink.Sheet(source.Width, source.Height, dyed);
+        }
+        return sheets;
+    }
+
     public static Texture2D Create(Ink ink, Texture2D crew)
     {
         var strip = new Color[Width * Height];

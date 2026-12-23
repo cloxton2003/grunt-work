@@ -77,7 +77,7 @@ internal sealed partial class Picture
             if (w.Seat == game.Team.Captain) d.Text("CAPTAIN", x + 155, y + 17, 2, Gold);
             if (locked) d.Text("READY", x + width - 105, y + 14, 3, Teal);
             else Icon(KeysFor(w.Seat.Device).Confirm, x + width - 105, y + 24);
-            if (hand == null) { Orc(w.Seat.Look, x + width / 2, y + 190, 15); continue; }
+            if (hand == null) { DrawRecruit(w.Seat, x + width / 2, y + 190, 15); continue; }
             int cw = (width - 28) / 3;
             for (int j = 0; j < 3; j++)
             {
@@ -115,7 +115,7 @@ internal sealed partial class Picture
             int x = 55 + spacing * i + spacing / 2;
             d.Panel(x - 92, 160, 184, 226, Seats[w.Seat.Number]);
             d.Mark(w.Seat.Number, x, 186);
-            Orc(w.Seat.Look, x, 298 + (win ? Wave(7, 6 + i) : 0), 10, 0, win ? 26 : 0);
+            DrawRecruit(w.Seat, x, 298 + (win ? Wave(7, 6 + i) : 0), 10, arm: win ? 26 : 0);
             var award = CrewAward.For(w);
             d.Label(award.Title, x, 207, 2, Gold, 164);
             d.Text(award.Stat, x, 317, 3, Cream, true, 164);
