@@ -5,95 +5,134 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
+    internal const int TavernPhoneCenter = 1102;
+
     private void Tavern()
     {
-        var captain = game.Team.Captain;
-        d.Panel(18, 16, 1244, 58, Gold, Pine);
-        d.Text("01  ASSEMBLE YOUR CREW", 46, 29, 4, Gold, false);
-        d.Label($"{game.Team.Members.Count}/6 JOINED", 1120, 34);
-
-        (int X, int Y)[] stools = [(325, 280), (585, 280), (117, 414), (793, 414), (325, 565), (585, 565)];
-        for (int i = 0; i < stools.Length; i++)
+        d.Sprite(tavern, tavern.Bounds, 464, 350, 928, 552);
+        TavernPanel(0, 0, 1280, 76);
+        d.Oval(85, 38, 33, 33, Black);
+        d.Oval(85, 38, 30, 30, Gold);
+        d.Oval(85, 38, 27, 27, Rust);
+        d.Oval(85, 38, 25, 25, Gold);
+        d.Text("01", 85, 24, 4, Black);
+        d.Label("ASSEMBLE YOUR CREW", 408, 20, 5, Gold, 545);
+        for (int i = -1; i <= 1; i++)
         {
-            if (i == 2) TavernTable();
-            var (x, y) = stools[i];
-            var seat = game.Team.Members.FirstOrDefault(s => s.Number == i);
-            d.Oval(x, y + 61, 96, 14, Black);
-            for (int leg = -1; leg <= 1; leg += 2)
-            {
-                d.Line(x + leg * 50, y, x + leg * 65, y + 61, 22, 0x341b13);
-                d.Line(x + leg * 50, y, x + leg * 65, y + 58, 12, 0x98502a);
-            }
-            d.Oval(x, y + 8, 89, 34, 0x35190f);
-            d.Oval(x, y, 88, 31, Brass);
-            d.Oval(x, y, 82, 26, 0x844322);
-            if (seat == null)
-            {
-                d.Label("+", x, y - 18, 5, Cream);
-                continue;
-            }
-            Orc(seat.Look, x, y + 13, 17, arm: 7, face: x < 455 ? 1 : -1);
-            // Keep the near seats' badges off the tabletop.
-            int badgeY = i >= 4 ? y + 25 : y - 198;
-            d.Panel(x - 85, badgeY, 170, 44, Seats[i], Pine);
-            if (seat == captain) Crown(x - 57, badgeY + 24);
-            d.Label($"P{i + 1}", x - 16, badgeY + 11, 3, Seats[i]);
-            DeviceIcon(seat.Device, x + 47, badgeY + 22);
+            int x = 1004 + 16 * i, y = i == 0 ? 28 : 32;
+            d.Oval(x, y, 6, 6, Gold);
+            d.Oval(x, y + 15, 8, 7, Gold);
+            d.Box(x - 8, y + 15, 16, 6, Gold);
         }
+        d.Label($"{game.Team.Members.Count}/6 JOINED", 1142, 24, 4, Cream, 185);
 
-        d.Panel(898, 82, 364, 560, Gold, Pine);
-        d.Label("JOIN WITH PHONE", 1080, 102, 4, Gold, 325);
-        d.Label("USE THE SAME WI-FI", 1080, 497, 3, Cream, 310);
-        d.Label("SCAN AND TAP JOIN", 1080, 529, 3, Cream, 310);
-        d.Box(928, 571, 304, 3, Brass);
-        ConfirmPrompt("JOIN", 1092, 606);
+        // Match the two rows of stools painted into the tavern.
+        for (int i = 0; i < 3; i++) TavernSeat(i, 251 + i * 213, 320, true);
+        foreach (var seat in game.Team.Members)
+        {
+            if (seat.Number >= 3) continue;
+            int mug = seat.Number switch { 0 => 325, 1 => 469, _ => 611 };
+            d.Oval(mug, 373, 34, 7, Black);
+            d.Sprite(tankard, tankard.Bounds, mug, 336, 73, 78, flip: seat.Number == 2);
+        }
+        for (int i = 0; i < 3; i++) TavernSeat(i + 3, 210 + i * 254, 513, false);
 
-        d.Panel(18, 650, 1244, 56, Brass, Pine);
+        TavernJoinPanel();
+        TavernPanel(0, 624, 1280, 96);
+        var captain = game.Team.Captain;
+        Icon(captain == null ? Glyph.Esc : KeysFor(captain.Device).Back, 69, 672);
+        d.Label(captain == null ? "TITLE" : "LEAVE", 139, 661);
+        d.Box(208, 654, 3, 36, Gold);
+        Crown(251, 675);
         if (captain == null)
         {
-            Prompt(Glyph.Esc, "TITLE", 64, 677);
-            d.Label("FIRST TO JOIN IS CAPTAIN", 833, 668, 3, Gold);
+            d.Text("FIRST TO JOIN IS CAPTAIN", 282, 661, 3, Gold, false);
             return;
         }
-        var keys = KeysFor(captain.Device);
-        Prompt(keys.Back, "LEAVE", 64, 677);
-        Crown(330, 679);
-        d.Label($"P{captain.Number + 1} CAPTAIN", 440, 670, 2, Gold);
-        Prompt(keys.Confirm, "CHOOSE CHARACTERS", 930, 677);
+        d.Text($"P{captain.Number + 1} CAPTAIN CONTROLS", 282, 661, 3, Cream, false);
+        TavernPanel(792, 639, 458, 66, button: true);
+        Icon(KeysFor(captain.Device).Confirm, 841, 672);
+        d.Text("CHOOSE CHARACTERS", 1026, 658, 4, Black, max: 303);
+        d.Line(1191, 672, 1216, 672, 5, Black);
+        d.Line(1205, 661, 1217, 673, 5, Black);
+        d.Line(1205, 683, 1217, 671, 5, Black);
     }
 
-    private void TavernTable()
+    private void TavernSeat(int number, int x, int y, bool behindTable)
     {
-        d.Oval(455, 422, 265, 94, Black);
-        d.Oval(455, 378, 260, 99, 0x391c14);
-        d.Oval(455, 362, 260, 99, Brass);
-        d.Oval(455, 362, 251, 92, 0x633319);
-        for (int row = -3; row <= 3; row++)
+        var seat = game.Team.Members.FirstOrDefault(s => s.Number == number);
+        if (seat == null)
         {
-            int y = 362 + row * 25;
-            int half = (int)(240 * Math.Sqrt(1 - row * row / 14.0));
-            for (int offset = -11; offset <= 10; offset++)
+            d.Label("+", x, y - 18, 5);
+            return;
+        }
+
+        if (behindTable)
+            Orc(seat.Look, x, 421, 34, face: x > 464 ? -1 : 1, cropBottom: 348);
+        else
+        {
+            d.Oval(x, y + 10, 64, 13, Black);
+            Orc(seat.Look, x, y + 15, 23, face: x > 464 ? -1 : 1);
+        }
+
+        int badge = behindTable ? 114 : 574;
+        uint color = Seats[number];
+        bool captain = seat == game.Team.Captain;
+        int tip = behindTable ? 1 : -1;
+        for (int i = 0; i < 13; i++)
+            d.Box(x - 13 + i, badge + tip * (22 + i), 26 - 2 * i, 1, color);
+        d.Panel(x - 82, badge - 25, 164, 50, color, Pine);
+        if (captain) Crown(x - 55, badge + 2);
+        d.Label($"P{number + 1}", x - (captain ? 14 : 33), badge - 14, 4, color);
+        d.Box(x + 14, badge - 13, 2, 26, color);
+        DeviceIcon(seat.Device, x + 47, badge);
+    }
+
+    private void TavernJoinPanel()
+    {
+        const int x = TavernPhoneCenter;
+        TavernPanel(924, 76, 356, 548);
+        d.Label("JOIN WITH PHONE", x, 96, 4, Gold, 303);
+        // PhonePanel draws the rotating code and LAN address in the space above the instructions.
+        d.Label("USE THE SAME WI-FI", x, 414, 3, Cream, 301);
+        d.Label("SCAN AND TAP JOIN", x, 444, 3, Cream, 301);
+        d.Box(x - 142, 484, 120, 2, Gold);
+        d.Box(x + 22, 484, 120, 2, Gold);
+        Crown(x, 487);
+        DeviceIcon(null, x - 113, 522);
+        DeviceIcon("WASD", x - 113, 573);
+        d.Box(x - 72, 506, 2, 32, Gold);
+        d.Box(x - 72, 557, 2, 32, Gold);
+        Icon(Glyph.A, x - 35, 522);
+        d.Label("JOIN", x + 30, 511);
+        Keycap("SPACE", x - 15, 76);
+        Keycap("ENTER", x + 68, 76);
+        Keycap("U", x + 130, 32);
+
+        void Keycap(string name, int center, int width)
+        {
+            d.Box(center - width / 2, 558, width, 30, Cream);
+            d.Text(name, center, 566, 2, Black, max: width - 10);
+        }
+    }
+
+    // Nine-slice the painted plaques so the rivets stay round on both bars and the tall sidebar.
+    private void TavernPanel(int x, int y, int width, int height, bool button = false)
+    {
+        int top = button ? 458 : 36;
+        int corner = button ? 19 : 30;
+        ReadOnlySpan<int> sourceX = [5, 116, 1658, 1769];
+        ReadOnlySpan<int> sourceY = [top, top + 111, top + 281, top + 392];
+        ReadOnlySpan<int> targetX = [x, x + corner, x + width - corner, x + width];
+        ReadOnlySpan<int> targetY = [y, y + corner, y + height - corner, y + height];
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 3; col++)
             {
-                double height = (row * 25 + offset) / 92.0;
-                int span = (int)(250 * Math.Sqrt(1 - height * height));
-                d.Box(455 - span, y + offset, span * 2, 1, row % 2 == 0 ? 0xa45a2cu : 0x914924u);
+                int w = targetX[col + 1] - targetX[col], h = targetY[row + 1] - targetY[row];
+                d.Sprite(tavernPanels, new(sourceX[col], sourceY[row],
+                    sourceX[col + 1] - sourceX[col], sourceY[row + 1] - sourceY[row]),
+                    targetX[col] + w / 2f, targetY[row] + h / 2f, w, h);
             }
-            d.Line(490 - half, y - 8, 420 + half, y - 8, 2, 0xcb8142);
-            for (int side = -1; side <= 1; side += 2)
-                d.Oval(455 + side * (half - 9), y, 3, 3, Black);
-        }
-        for (int side = -1; side <= 1; side += 2)
-        {
-            int x = 455 + side * 107;
-            d.Oval(x, 362, 24, 9, 0x572812);
-            d.Oval(x + 15, 345, 11, 12, Brass);
-            d.Oval(x + 15, 345, 6, 7, 0x633319);
-            d.Box(x - 15, 330, 30, 32, Brass);
-            d.Box(x - 13, 336, 26, 20, 0x643119);
-            d.Oval(x, 330, 16, 7, Cream);
-            d.Oval(x - 9, 334, 5, 9, Cream);
-        }
-        Crown(455, 360);
     }
 
     private void DeviceIcon(string? device, int x, int y)

@@ -10,7 +10,28 @@ public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Targ
     public int? OperatorSeat { get; init; }
 }
 public record Recipe(Item Product, Item First, Item Second, int Yield, int Wave, int X, int Y, int Side = 1);
-public record Pad(Job Job, Vector2 At, Item Item = Item.None, Machine? Machine = null, int Side = 0, int Unlock = 1);
+public record Pad(Job Job, Vector2 At, Item Item = Item.None, Machine? Machine = null, int Side = 0, int Unlock = 1)
+{
+    // Stumps and boulders face into the yard, including on mirrored maps.
+    public int Inward => At.X < 640 ? 1 : -1;
+    public Vector2 WorkTarget => Item is Item.Log or Item.Ore
+        ? At + new Vector2(Inward * 38, -9)
+        : At;
+
+    public bool CanGatherAt(Vector2 position)
+    {
+        if (Job != Job.Gather) return false;
+        var nearest = At;
+        if (Item is Item.Log or Item.Ore)
+        {
+            // Extend the original reach across the pile and down to the front prop.
+            var back = At + new Vector2(-Inward * 32, -48);
+            var front = new Vector2(WorkTarget.X, At.Y);
+            nearest = Vector2.Clamp(position, Vector2.Min(back, front), Vector2.Max(back, front));
+        }
+        return Vector2.DistanceSquared(position, nearest) <= Siege.GatherRadius * Siege.GatherRadius;
+    }
+}
 
 public sealed class Worker(Seat seat)
 {
@@ -192,7 +213,7 @@ public sealed partial class Siege
                 continue;
             }
             bool inReach = pad.Job == Job.Gather
-                ? distance <= GatherRadius
+                ? pad.CanGatherAt(w.Position)
                 : distance < (w.Focus == pad ? 45 : 36);
             if (distance < nearest && inReach)
             {
@@ -224,7 +245,7 @@ public sealed partial class Siege
                     Item.Log => Sound.Chop,
                     Item.Ore => Sound.Mine,
                     _ => Sound.Scoop
-                }, focus.At) { OperatorSeat = w.Seat.Number });
+                }, focus.WorkTarget) { OperatorSeat = w.Seat.Number });
             w.Stroke = w.Progress;
         }
         if (w.Progress < .999f) return;

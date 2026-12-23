@@ -49,9 +49,8 @@ internal sealed partial class Picture
         foreach (var fx in world.Events)
         {
             var effect = world.Road == null ? ProjectEffect(fx) : fx;
-            if (fx.Sound is Sound.Chop or Sound.Mine)
-                effect = fx with { Position = fx.Position + WorkTargetOffset(fx.Position.X) * YardScale };
-            else if (fx.OperatorSeat is int seat && world.Crew.Find(w => w.Seat.Number == seat) is Worker worker)
+            if (fx.Sound is not (Sound.Chop or Sound.Mine) && fx.OperatorSeat is int seat &&
+                world.Crew.Find(w => w.Seat.Number == seat) is Worker worker)
             {
                 int x = DisplayX(world, worker);
                 int face = x < fx.Position.X ? 1 : -1;

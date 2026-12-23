@@ -27,24 +27,41 @@ public class ProductionTests
         Wait(ticks);
     }
     [Theory]
-    [InlineData(Item.Log)]
-    [InlineData(Item.Ore)]
-    [InlineData(Item.Tar)]
-    public void GatherStartsAndStopsAtThePaintedEdge(Item item)
+    [InlineData(Item.Log, Keep.Mudwall, 1)]
+    [InlineData(Item.Ore, Keep.Mudwall, -1)]
+    [InlineData(Item.Log, Keep.Frostfang, -1)]
+    [InlineData(Item.Ore, Keep.Frostfang, 1)]
+    [InlineData(Item.Tar, Keep.Mudwall, 1)]
+    public void GatherStartsAndStopsAtThePaintedEdge(Item item, Keep map, int inward)
     {
         var team = new Party();
         team.Join("A");
-        var world = new Siege(team, Mode.Practice, false, 22);
+        var world = new Siege(team, Mode.Practice, false, 22, map);
         var worker = world.Crew[0];
         var pad = world.Pads.Single(p => p.Job == Job.Gather && p.Item == item);
-        worker.Position = pad.At + Vector2.UnitX * Siege.GatherRadius;
+        int edge = item == Item.Tar ? 42 : 80;
+        worker.Position = pad.At + new Vector2(inward * edge, 0);
         world.Tick(_ => default);
         Assert.Same(pad, worker.Focus);
         Assert.True(worker.Progress > 0);
-        worker.Position += Vector2.UnitX;
+        worker.Position += Vector2.UnitX * inward;
         world.Tick(_ => default);
         Assert.Null(worker.Focus);
         Assert.Equal(0, worker.Progress);
+    }
+
+    [Theory]
+    [InlineData(Item.Log, 1)]
+    [InlineData(Item.Ore, -1)]
+    public void GatherAcrossPileAndFarSideOfProp(Item item, int inward)
+    {
+        var pad = yard.Pads.Single(p => p.Job == Job.Gather && p.Item == item);
+        Grunt.Position = pad.At + new Vector2(-13 * inward, -52);
+        Wait(1);
+        Assert.Same(pad, Grunt.Focus);
+        Grunt.Position = pad.At + new Vector2(68 * inward, -9);
+        Wait(37);
+        Assert.Equal(item, Grunt.Cargo);
     }
 
     [Fact]

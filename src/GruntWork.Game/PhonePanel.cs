@@ -48,8 +48,8 @@ internal sealed class PhonePanel : IDisposable
         if (page == Page.Tavern)
         {
             if (!open) return;
-            DrawCode(1080, 298, 306);
-            if (host != null) ink.Label(host.Address.ToUpperInvariant(), 1080, 464, 2, Teal, 310);
+            DrawCode(Picture.TavernPhoneCenter, 259, 250);
+            if (host != null) ink.Label(host.Address.ToUpperInvariant(), Picture.TavernPhoneCenter, 386, 2, Teal, 310);
             return;
         }
         if (!open || page != Page.Check) return;

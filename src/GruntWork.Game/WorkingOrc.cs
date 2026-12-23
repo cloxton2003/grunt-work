@@ -8,15 +8,12 @@ internal sealed partial class Picture
     private static readonly Rectangle WoodAxe = new(137, 841, 201, 401),
         MiningPick = new(460, 842, 330, 400), Paddle = new(960, 832, 163, 412);
 
-    // Face into the yard, including when Frostfang mirrors the resource pads.
-    private static int WorkDirection(float stationX) => stationX < 640 ? 1 : -1;
-
     private void WorkingOrc(Worker worker, int x, int y)
     {
         int size = worker.Character.Talent == Talent.Cute ? 8 : 10;
         int stride = worker.Motion.LengthSquared() > .01f ? Wave(4, 4) : 0;
-        var target = worker.Focus?.At;
-        if (worker.Stroke == 0 || target == null || worker.Stumble > 0)
+        var focus = worker.Focus;
+        if (worker.Stroke == 0 || focus == null || worker.Stumble > 0)
         {
             int arm = worker.Count > 0 ? 7 : 0;
             if (worker.Stumble > 0) { arm = 24; size -= 2; }
@@ -24,9 +21,9 @@ internal sealed partial class Picture
             return;
         }
 
-        Item task = worker.Focus?.Item ?? Item.None;
-        int face = task is Item.Log or Item.Ore ? WorkDirection(target.Value.X) : Math.Sign(target.Value.X - x);
-        if (face == 0) face = -1;
+        Item task = focus.Item;
+        int face = Math.Sign(focus.WorkTarget.X - x);
+        if (face == 0) face = task is Item.Log or Item.Ore ? focus.Inward : -1;
         float scale = size / 10f;
         float t = game.Settings.ReducedMotion ? .5f : worker.Stroke;
         bool stirring = task == Item.Tar;

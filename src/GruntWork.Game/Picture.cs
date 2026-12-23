@@ -10,6 +10,7 @@ internal sealed partial class Picture
     private readonly Ink d;
     private readonly Session game;
     private readonly Texture2D backdrop, terrain, keep, stations, workshop, docks, tools, crew, outfits;
+    private readonly Texture2D tavern, tavernPanels, tankard;
     private int time;
     private int Wave(int amplitude, int duration) => game.Settings.ReducedMotion ? 0 : (int)Math.Round(amplitude * Math.Sin(time / (double)duration));
 
@@ -18,6 +19,9 @@ internal sealed partial class Picture
         d = ink;
         game = session;
         backdrop = d.Load("cover");
+        tavern = d.Load("tavern");
+        tavernPanels = d.LoadSheet("tavern-panels");
+        tankard = d.LoadSheet("tankard");
         keep = d.Load("keep");
         stations = d.LoadSheet("stations");
         terrain = d.Load("courtyard");
@@ -31,10 +35,10 @@ internal sealed partial class Picture
     public void Draw(IReadOnlyList<Reading> readings)
     {
         time++;
-        if (game.Page != Page.Yard) d.Scene(backdrop);
-        if (game.Page is not (Page.Title or Page.Yard))
+        if (game.Page is not (Page.Yard or Page.Tavern)) d.Scene(backdrop);
+        if (game.Page is not (Page.Title or Page.Yard or Page.Tavern))
         {
-            d.Opacity = game.Page is Page.Lobby or Page.Tavern ? .36f : .77f;
+            d.Opacity = game.Page == Page.Lobby ? .36f : .77f;
             d.Box(0, 0, 1280, 720, Black);
             d.Opacity = 1;
         }

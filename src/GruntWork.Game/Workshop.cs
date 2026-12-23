@@ -137,6 +137,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     {
         frames++;
         string name = session.Page.ToString();
+        if (session.Page == Page.Tavern && session.Team.Members.Count > 0) name = "TavernCrew";
         if (session.Page == Page.Yard && session.World is Siege yard)
         {
             if (yard.Campaign)

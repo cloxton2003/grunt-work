@@ -112,7 +112,8 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
             return new(id, id, Vector2.Normalize(toCart));
         }
         if (session.Page == Page.Title) return new(id, id, full && i == 0 && frame == 2 ? Vector2.UnitY : default, i == 0 && frame == 4);
-        if (session.Page == Page.Tavern) return new(id, id, default, frame == 4 || i == 0 && frame == 6);
+        // Leave a draw between joining and advancing, even after a slow screenshot readback.
+        if (session.Page == Page.Tavern) return new(id, id, default, frame == 4 || i == 0 && frame == 14);
         if (session.Page == Page.Lobby)
         {
             bool captain = i == 0;
