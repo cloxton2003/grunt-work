@@ -81,10 +81,10 @@ public class BuildingDefenseTests
         Assert.Equal(Missile.Boulder, shot.Kind);
         var machine = Assert.Single(world.Machines, m => m.Building == shot.Target);
         Assert.True(machine.Recipe.Wave <= world.Wave);
-        var work = world.Pads.Single(p => p.Job == Job.Work && p.Machine == machine);
+        var repairPosition = shot.Target.Position + new System.Numerics.Vector2(0, 60);
         AdvanceTo(world, shot.Launch + shot.Flight - 1);
         var worker = world.Crew.Single();
-        worker.Position = work.At;
+        worker.Position = repairPosition;
         world.Tick(_ => default);
         Assert.True(shot.Target.Disabled);
         Assert.True(worker.Stumble > 0);
@@ -99,7 +99,7 @@ public class BuildingDefenseTests
         Assert.Equal(.5f, machine.Progress);
         Assert.Equal(0, shot.Target.Integrity);
         world.Add(new(1, "B"));
-        foreach (var w in world.Crew) w.Position = work.At;
+        foreach (var w in world.Crew) w.Position = repairPosition;
         AdvanceTo(world, world.Clock + Building.Full / 2 - 1);
         Assert.True(shot.Target.Disabled);
         Assert.Equal(.5f, machine.Progress);
@@ -118,8 +118,18 @@ public class BuildingDefenseTests
         Assert.Equal(0, world.RallyCharge);
         AdvanceTo(world, 50);
         Assert.True(world.BandOccupied);
+        Assert.Same(worker, world.Drummer);
+        int hits = 0;
+        for (int tick = 0; tick < Siege.DrumInterval; tick++)
+        {
+            world.Tick(_ => default);
+            hits += world.Events.Count(cue => cue.Sound == Sound.Drum && cue.Position == world.Band);
+        }
+        Assert.Equal(1, hits);
         worker.Position = new(640, 490);
         world.Tick(_ => default);
+        Assert.Null(world.Drummer);
+        Assert.DoesNotContain(world.Events, cue => cue.Sound == Sound.Drum);
         Assert.False(world.BandOccupied);
         Assert.Equal(0, world.RallyCharge);
         worker.Position = world.Band;

@@ -102,7 +102,7 @@ internal sealed partial class Picture
                 continue;
             }
             if (fx.Sound == Sound.Volley) { x = (int)fx.Target.X; y = (int)fx.Target.Y; }
-            if (fx.Sound is Sound.Horn or Sound.WaveStart || game.Settings.ReducedMotion) continue;
+            if (fx.Sound is Sound.Horn or Sound.WaveStart or Sound.Drum || game.Settings.ReducedMotion) continue;
             if (fx.Sound is Sound.Splash or Sound.Quench)
             {
                 WaterSplash(fx, age);

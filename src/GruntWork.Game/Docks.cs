@@ -25,7 +25,7 @@ internal sealed partial class Picture
             bool close = pad.Job == Job.Gather ? distance <= Siege.GatherRadius * Siege.GatherRadius : distance < 105 * 105;
             bool accepts = world.Accepts(pad, worker.Cargo);
             bool useful = worker.Cargo == Item.None ? Suggested(world, worker) == pad : accepts;
-            near |= close && (accepts || take && stocked || pad.Job == Job.Work);
+            near |= close && (accepts || take && stocked);
             if (close && !accepts && !take && worker.Cargo != Item.None &&
                 (worker.Cargo == pad.Item || pad.Job == Job.Input && worker.Cargo == pad.Machine?.Recipe.Second))
                 blocked = true;
@@ -41,11 +41,6 @@ internal sealed partial class Picture
         if (pad.Job == Job.Caravan)
         {
             CaravanDock(world, x, y, markers > 0);
-            return;
-        }
-        if (pad.Job == Job.Work)
-        {
-            Workbench(pad.Machine!, x, y, near);
             return;
         }
 
@@ -181,21 +176,6 @@ internal sealed partial class Picture
                 Goods(item, x, y - 16, 14);
                 break;
         }
-    }
-
-    private void Workbench(Machine machine, int x, int y, bool near)
-    {
-        if (machine.Building.Damaged)
-        {
-            FireMarker(machine.Building, x, y - 8);
-            return;
-        }
-        Shadow(x, y, 27, 8);
-        d.Sprite(docks, machine.Recipe.Product == Item.Iron ? Anvil : Stump, x, y - 11, 49, 36);
-        if (machine.Recipe.Product == Item.Oil)
-            d.Sprite(docks, Paddle, x, y - 23, 13, 44, angle: .81f);
-        else d.Sprite(workshop, Hammer, x, y - 22, 32, 33);
-        if (near || machine.Jammed > 0) d.Label("WORK", x, y - 5, 2, Gold);
     }
 
     private void Glint(int x, int y)

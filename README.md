@@ -78,14 +78,14 @@ Follow the green pennants for gathering, purple for processing and blue for craf
 
 **Stop beside a burning building to throw water automatically.** Enemy arrows start a fire that slows a tower’s ordinary shots; a second hit before the fire is out shuts it down. From wave two, catapults can set a workshop ablaze and knock it offline. Dodge the red circle, then return to the bucket marker. One worker puts out a full blaze in two seconds. Teammates speed this up. You can keep carrying goods, leave and return without losing progress, and never need to refill a bucket. Disabled buildings restart when the fire is out. Stored goods and unfinished batches are safe. Fires persist between waves. Gate repairs still require kits.
 
-Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Stand at the tool in front of the station to clear the jam faster. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
+Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Jams clear automatically after two seconds. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
 
 Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain and confirms **Choose Characters** when everyone has joined. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. Leave the last seat and press Back again to return to the title.
 
 ### First shift
 
 1. Stop at the **amber up-arrow** pallet beside the arrow rack. Carry the waiting bundle to the **blue down-arrow** barrel under either tower. The four pips bank a burst until enemies arrive. The number shows ordinary shots.
-2. Bring logs from the chopping block to the rack. Bring ore from the minecart to the forge, then carry the blue iron bars to the rack. Stand by the tool in front of a machine to work faster. Machines also work on their own.
+2. Bring logs from the chopping block to the rack. Bring ore from the minecart to the forge, then carry the blue iron bars to the rack. Stocked machines run automatically, so you can leave to collect the next load.
 3. Match your color **and shape** to the small hints beside useful docks. Walk past blue down-arrows to deliver. Stop briefly at amber up-arrows to take goods. A full delivery gives you a short sprint. If a destination fills, keep the excess. Settle on another stocked source to return your old stack. Reclaim returned items from their original source.
 4. From wave 2, logs and bars can also become gate repair kits at the right bench. Extra repairs bank up to 60 armor. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
 5. Last until the horn. Bosses have to fall even after the horn. Take a perk between waves and vote on fortress upgrades when offered. Each player picks independently. After 20 seconds the highlighted choices apply. Unassigned players can join during choices and pick missed perks. Combat upgrades reset on replay.

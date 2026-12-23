@@ -113,13 +113,14 @@ public class ProductionTests
         Assert.Equal(0, fletcher.Stock[(int)Item.Arrows]);
     }
     [Fact]
-    public void WorkMatTriplesRate()
+    public void StandingByForgeDoesNotChangeRate()
     {
         forge.Stock[(int)Item.Ore] = 1;
         Wait(10);
         float passive = forge.Progress;
-        Visit(Job.Work, Item.None, 10);
-        Assert.Equal(passive * 4, forge.Progress, 4);
+        Grunt.Position = forge.Building.Position + new Vector2(0, 60);
+        Wait(10);
+        Assert.Equal(passive * 2, forge.Progress, 4);
     }
     [Fact]
     public void IdleLoses()

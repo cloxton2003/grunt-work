@@ -23,8 +23,7 @@ internal sealed partial class Picture
             Perk.Thorns => Item.Kit,
             Perk.Luck => Item.Log,
             Perk.Patch => Item.Kit,
-            Perk.Heads or Perk.Stitch => Item.Arrows,
-            Perk.Bellows => Item.Iron,
+            Perk.Heads => Item.Arrows,
             _ => Item.None
         };
         if (item != Item.None) Goods(item, x, y, 19);
@@ -60,7 +59,7 @@ internal sealed partial class Picture
         }
         if (next.Boss is Foe boss) d.Text("! " + boss, 755, 101, 3, Red);
         d.Text($"{(game.ChoiceTicks + 59) / 60} SEC", 1124, 101, 3, Gold);
-        string advice = next.Pack.Contains('D') ? "WORK TO UNJAM" : next.Pack.Contains('S') ? "BANK OIL" : next.Pack.Contains('H') ? "LOAD BOTH TOWERS" : "STOCK ARROWS";
+        string advice = next.Pack.Contains('D') ? "EXPECT JAMS" : next.Pack.Contains('S') ? "BANK OIL" : next.Pack.Contains('H') ? "LOAD BOTH TOWERS" : "STOCK ARROWS";
         d.Text(advice, 931, 102, 2, Teal, max: 165);
         int count = world.Crew.Count;
         int cols = Math.Min(3, count);

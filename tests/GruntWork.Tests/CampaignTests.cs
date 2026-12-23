@@ -37,7 +37,10 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
             }
             var delta = target - worker.Position;
             if (delta.Length() > 11) return new(idle.Id, idle.Name, Vector2.Normalize(delta));
-            if (worker.Repairing == null && (take < 0 || (take == 0 ? worker.Count == 0 : worker.Count >= take) || ++wait > 115))
+            // A full stack left over from the last stop may need a cargo swap.
+            bool collected = take > 0 && worker.Count >= take &&
+                yard.Pads.Any(p => p.At == target && p.Item == worker.Cargo);
+            if (worker.Repairing == null && (take < 0 || take == 0 && worker.Count == 0 || collected || ++wait > 115))
             {
                 stop = (stop + 1) % route.Length;
                 wait = 0;

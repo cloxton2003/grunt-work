@@ -1,6 +1,6 @@
 namespace GruntWork.Core;
 
-public enum Perk { Back, Boots, Lumber, Vein, Bellows, Hands, Reach, Stitch, Sprint, Patch, Fire, Heads, Toss, Smelt, Luck, Rally, Thorns }
+public enum Perk { Back, Boots, Lumber, Vein, Reach, Sprint, Patch, Fire, Heads, Toss, Smelt, Luck, Thorns }
 public enum Fortress { Gate, Magazine, Gears, Chute }
 public enum Foe { Knight, Hound, Shield, Ogre, Sapper, Ram, Troll, Captain, King }
 public record Upgrade(string Name, int Cap, string Benefit, int Step, int Wave = 1, string Detail = "");
@@ -11,12 +11,11 @@ public static class Catalog
     [
         new("STRONG BACK",3,"CARRY",1, Detail: "1 MORE ITEM"), new("QUICK BOOTS",3,"RUN",13, Detail: "13% FASTER"),
         new("LUMBERJACK",2,"CHOP",1, Detail: "1 MORE LOG"), new("DEEP VEIN",2,"MINE",1, Detail: "1 MORE ORE"),
-        new("BELLOWS",3,"MAKE IRON",200, Detail: "FASTER"), new("BUSY HANDS",3,"WORK FASTER",85, Detail: "AT BENCHES"),
-        new("LONG REACH",2,"DROP FROM",15, Detail: "FARTHER AWAY"), new("DOUBLE STITCH",3,"HELP MAKE",1, Detail: "MORE ARROWS"),
+        new("LONG REACH",2,"DROP FROM",15, Detail: "FARTHER AWAY"),
         new("HOT FEET",3,"RUN FASTER",75, Detail: "AFTER DROPS"), new("PATCH EXPERT",3,"FIX 15 MORE",15,2, Detail: "PER KIT"),
         new("FIRESTARTER",3,"OIL REACHES",12,3, Detail: "FARTHER"), new("BROADHEADS",3,"EXTRA SHOT",1, Detail: "PER BUNDLE"),
         new("LONG TOSS",1,"THROW TWICE",2, Detail: "AS FAR"), new("HOT POCKET",1,"CARRY ORE",1, Detail: "5S FOR IRON"),
-        new("LUCKY FIND",1,"1 IN 3 HAULS",1, Detail: "DOUBLED"), new("TEAM SPIRIT",1,"NEARBY PALS",1, Detail: "WORK FASTER"),
+        new("LUCKY FIND",1,"1 IN 3 HAULS",1, Detail: "DOUBLED"),
         new("SPIKED KIT",1,"KITS SPIKE",1,2, Detail: "3 ATTACKERS")
     ];
     public static readonly Upgrade[] Forts =

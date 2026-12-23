@@ -283,7 +283,7 @@ internal sealed partial class Picture
                 d.Oval(x + age / 4, y - 61 - age, 6 + age / 4, 6 + age / 4, Black);
             }
             d.Opacity = 1;
-            d.Label("JAM / WORK!", x, y - 102, 2, Red);
+            d.Label("JAMMED", x, y - 102, 2, Red);
         }
         if (m.Progress > 0 || !m.Fits(world.Capacity))
             Meter(x, y + 9, 68, m.Progress, m.Fits(world.Capacity) ? Teal : Red, 5);
@@ -297,8 +297,7 @@ internal sealed partial class Picture
             fletcher.Stock[(int)Item.Log] == 0 ? Item.Log :
             world.Machines[0].Stock[(int)Item.Iron] + world.Reserve[(int)Item.Iron] > 0 ? Item.Iron :
             world.Machines[0].Stock[(int)Item.Ore] == 0 ? Item.Ore : Item.None;
-        return world.Pads.Find(p => p.Item == want && (p.Job is Job.Gather or Job.Output ||
-            p.Job == Job.Work && p.Machine == (fletcher.Ready ? fletcher : world.Machines[0])));
+        return world.Pads.Find(p => p.Item == want && p.Job is Job.Gather or Job.Output);
     }
 
     private static int DisplayX(Siege world, Worker worker)
@@ -311,7 +310,9 @@ internal sealed partial class Picture
 
     private void Grunt(Siege world, Worker worker)
     {
-        int x = (int)worker.Position.X, y = (int)worker.Position.Y;
+        bool drumming = world.Road == null && world.Drummer == worker;
+        var position = drumming ? world.Band : worker.Position;
+        int x = (int)position.X, y = (int)position.Y;
         d.YardAnchor(x, y);
         int n = worker.Seat.Number;
         if (!game.Settings.ReducedMotion && worker.Motion.LengthSquared() > .1f)
@@ -326,8 +327,19 @@ internal sealed partial class Picture
             d.Opacity = 1;
         }
         d.Oval(x, y, 38, 14, Black); d.Oval(x, y, 35, 12, Seats[n]); d.Oval(x, y, 29, 8, Black);
-        x = DisplayX(world, worker);
-        WorkingOrc(worker, x, y);
+        if (drumming)
+        {
+            int beat = game.Settings.ReducedMotion ? 0
+                : (int)Math.Round(10 * Math.Cos(Math.PI * world.DrumPhase / Siege.DrumInterval));
+            Orc(worker.Seat.Look, x, y, worker.Character.Talent == Talent.Cute ? 8 : 10, arm: beat);
+            WarDrum(x, y + 20, beat);
+            x += 40;
+        }
+        else
+        {
+            x = DisplayX(world, worker);
+            WorkingOrc(worker, x, y);
+        }
         if (worker.Count > 0)
         {
             for (int i = 0; i < worker.Count; i++) Goods(worker.Cargo, x + (2 * i - worker.Count + 1) * 8, y - 11, 18);
@@ -340,10 +352,12 @@ internal sealed partial class Picture
     // Draw all markers after the crew so another worker's cargo cannot cover one.
     private void PlayerMarker(Siege world, Worker worker)
     {
-        int x = (int)worker.Position.X, y = (int)worker.Position.Y;
+        bool drumming = world.Road == null && world.Drummer == worker;
+        var position = drumming ? world.Band : worker.Position;
+        int x = (int)position.X, y = (int)position.Y;
         d.YardAnchor(x, y);
         int n = worker.Seat.Number;
-        int markerX = DisplayX(world, worker);
+        int markerX = drumming ? x : DisplayX(world, worker);
         if (world.Crew.Any(w => w != worker && Math.Abs(w.Position.X - x) < 45 && Math.Abs(w.Position.Y - y + 54) < 40))
             markerX = Math.Clamp(markerX + 45, 30, 1240);
         d.Mark(n, markerX, y - 100);

@@ -24,14 +24,8 @@ internal sealed partial class Picture
         int face = x < target.Value.X ? 1 : -1;
         float scale = size / 10f;
         float t = game.Settings.ReducedMotion ? .5f : worker.Stroke;
-        Item task = worker.Focus switch
-        {
-            null => Item.None,
-            { Machine: null } pad => pad.Item,
-            { Machine.Jammed: > 0 } => Item.None,
-            var pad => pad.Machine.Recipe.Product
-        };
-        bool stirring = task is Item.Tar or Item.Oil;
+        Item task = worker.Focus?.Item ?? Item.None;
+        bool stirring = task == Item.Tar;
         // A slow lift, committed downswing and short rebound. The simulation emits
         // the impact and sound on the same contact frame, even during a cargo swap.
         float windup = Smooth(t / .53f);
@@ -40,15 +34,6 @@ internal sealed partial class Picture
         float cycle = MathF.Tau * t;
         float lift = stirring ? 12 + 7 * MathF.Cos(cycle) : 7 + 21 * windup - 28 * hit + 7 * recoil;
         int crouch = stirring ? 0 : (int)(4 * (hit - recoil));
-        if (task == Item.Arrows)
-        {
-            // Draw the bundle across the lap and pull the binding tight.
-            int pull = (int)(16 * (hit - recoil));
-            Orc(worker.Seat.Look, x, y + crouch, size, stride, 8 + pull, face);
-            Goods(Item.Arrows, x + 18 * face, y - 23 + crouch, 18);
-            d.Rod(x + face * 17, y - 22, x + face * (27 + pull), y - 24 - pull, 2, Ink.Brass);
-            return;
-        }
         Orc(worker.Seat.Look, x, y + crouch, size, stride, (int)lift, face);
 
         // Rotate about the fist, not the centre of the tool sprite.
@@ -93,11 +78,6 @@ internal sealed partial class Picture
                 d.Sprite(docks, WoodAxe, u, v, 30 * scale, 59 * scale, face < 0, angle * face);
             }
             else d.Sprite(docks, MiningPick, u, v, 48 * scale, 58 * scale, face < 0, angle * face);
-        }
-        else
-        {
-            Goods(task, x + face * (int)(49 * scale), y - 8, 12);
-            d.Sprite(workshop, Hammer, u, v, 41 * scale, 45 * scale, face < 0, (angle - .61f) * face);
         }
     }
 

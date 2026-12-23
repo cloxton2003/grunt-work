@@ -14,10 +14,15 @@ public sealed partial class Siege
     public const int RallyCost = 2 * TickRate;
     public int RallyCharge { get; private set; }
     public int RallyTicks { get; private set; }
-    public bool BandOccupied => Crew.Any(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48);
+    public const int DrumInterval = TickRate / 4;
+    public int DrumPhase { get; private set; }
+    public bool BandOccupied => Drummer != null;
+    public Worker? Drummer => Crew.FirstOrDefault(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48);
 
     private void RallyBand()
     {
+        DrumPhase = BandOccupied ? (DrumPhase + 1) % (2 * DrumInterval) : 0;
+        if (BandOccupied && DrumPhase % DrumInterval == 0) Events.Add(new(Sound.Drum, Band));
         if (RallyTicks > 0) RallyTicks--;
         if (Clock < 0 || RallyCharge == RallyCost) return;
         if (!BandOccupied)

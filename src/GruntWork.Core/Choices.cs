@@ -23,11 +23,11 @@ public sealed partial class Session
     private Hand Personal(Worker worker, int nextWave)
     {
         var eligible = Enumerable.Range(0, Catalog.Perks.Length)
-            .Where(i => Catalog.Perks[i].Wave <= nextWave && worker.Level((Perk)i) < Catalog.Perks[i].Cap && (i != (int)Perk.Rally || Team.Members.Count > 1)
+            .Where(i => Catalog.Perks[i].Wave <= nextWave && worker.Level((Perk)i) < Catalog.Perks[i].Cap
                 && (i != (int)Perk.Lumber && i != (int)Perk.Vein || worker.Level((Perk)i) + 1 < worker.Capacity))
             .ToArray();
         seeds.Shuffle(eligible);
-        int general = Array.FindIndex(eligible, i => (Perk)i is Perk.Back or Perk.Boots or Perk.Reach or Perk.Hands or Perk.Sprint or Perk.Heads);
+        int general = Array.FindIndex(eligible, i => (Perk)i is Perk.Back or Perk.Boots or Perk.Reach or Perk.Sprint or Perk.Heads);
         if (general > 0) (eligible[0], eligible[general]) = (eligible[general], eligible[0]);
         return new(eligible[..3]);
     }

@@ -129,7 +129,7 @@ public class RecruitTests
     }
 
     [Fact]
-    public void SapperDisruptsForgeAndStaffingClearsItFaster()
+    public void SapperJamCountsDownRegardlessOfWorkerPosition()
     {
         var world = Assert.IsType<Siege>(Lobby(0).World);
         while (world.Clock < 0) world.Tick(_ => default);
@@ -137,9 +137,9 @@ public class RecruitTests
         world.Tick(_ => default);
         var forge = world.Machines[0];
         Assert.Equal(2 * Siege.TickRate, forge.Jammed);
-        world.Crew[0].Position = world.Pads.Single(p => p.Job == Job.Work && p.Machine == forge).At;
+        world.Crew[0].Position = forge.Building.Position + new System.Numerics.Vector2(0, 60);
         world.Tick(_ => default);
-        Assert.Equal(2 * Siege.TickRate - 5, forge.Jammed);
+        Assert.Equal(2 * Siege.TickRate - 1, forge.Jammed);
     }
 
     [Fact]

@@ -53,24 +53,25 @@ public class StationFeedbackTests
     }
 
     [Theory]
-    [InlineData(Item.Iron, Sound.Anvil)]
+    [InlineData(Item.Iron, Sound.Forge)]
     [InlineData(Item.Arrows, Sound.Bind)]
     [InlineData(Item.Kit, Sound.Hammer)]
     [InlineData(Item.Oil, Sound.Stir)]
-    public void StationStrikesOnlyWhileWorking(Item product, Sound sound)
+    public void AutomaticBatchSoundsAtCompletionWithoutWorkerStrike(Item product, Sound sound)
     {
         var yard = Yard();
         var worker = yard.Crew.Single();
         var machine = yard.Machines.Single(m => m.Recipe.Product == product);
-        worker.Position = yard.Pads.Single(p => p.Job == Job.Work && p.Machine == machine).At;
+        worker.Position = machine.Building.Position + new System.Numerics.Vector2(0, 60);
         Array.Clear(machine.Stock);
         yard.Tick(_ => default);
         Assert.Equal(0, worker.Stroke);
         machine.Stock[(int)machine.Recipe.First] = 1;
         if (machine.Recipe.Second != Item.None) machine.Stock[(int)machine.Recipe.Second] = 1;
-        for (int i = 0; i < 25; i++) yard.Tick(_ => default);
-        Assert.Contains(yard.Events, e => e.Sound == sound && e.OperatorSeat == worker.Seat.Number);
-        worker.Position = new(640, 495);
+        machine.Progress = .999f;
+        yard.Tick(_ => default);
+        Assert.Contains(yard.Events, e => e.Sound == sound && e.OperatorSeat == null);
+        Assert.Equal(machine.Recipe.Yield, machine.Stock[(int)product]);
         yard.Tick(_ => default);
         Assert.Equal(0, worker.Stroke);
     }

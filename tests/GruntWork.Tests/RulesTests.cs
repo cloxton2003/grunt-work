@@ -200,23 +200,17 @@ public class RulesTests
         Assert.True(siege.Cleared);
     }
     [Fact]
-    public void UpgradeStacksRequireContributions()
+    public void GatheringUpgradesStackWithinCapacity()
     {
         var siege = Solo();
         var w = siege.Crew[0];
         w.Skills[(int)Perk.Back] = 3;
         w.Skills[(int)Perk.Lumber] = 2;
-        w.Skills[(int)Perk.Stitch] = 2;
         w.Position = siege.Pads.First(p => p.Item == Item.Log).At;
         Wait(siege, 38);
         Assert.Equal(3, w.Count);
         Wait(siege, 38);
         Assert.Equal(5, w.Count);
-        var bench = siege.Machines[1];
-        w.Position = siege.Pads.First(p => p.Machine == bench && p.Job == Job.Work).At;
-        Wait(siege, 40);
-        Assert.Equal(4, bench.Stock[(int)Item.Arrows]);
-        Assert.Equal(1, w.Worked);
     }
     [Fact]
     public void TowerLimitsAndSurplus()

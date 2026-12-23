@@ -11,23 +11,21 @@ internal sealed partial class Picture
         int beat = Wave(7, world.RallyTicks > 0 ? 3 : 5);
         Platform(x, floor - 17, 102, 0xbc346b);
         Shadow(x, floor, 78, 5);
-        Orc(new Outfit(2, 1, 5, 0), x - 52, floor, 6, arm: beat);
-        Orc(new Outfit(4, 0, 1, 2), x, floor, 6, arm: -beat);
-        Orc(new Outfit(1, 2, 3, 0), x + 52, floor, 6, arm: Wave(4, 10), face: -1);
-        WarDrum(x - 52, floor, beat);
-        d.Sprite(docks, Anvil, x, floor - 9, 35, 22);
-        d.Sprite(workshop, Hammer, x + 10, floor - 32 + beat, 18, 19, angle: -.5f + beat * .07f);
-        HurdyGurdy(x + 52, floor - 12);
+        Orc(new Outfit(4, 0, 1, 2), x - 62, floor, 6, arm: -beat);
+        Orc(new Outfit(1, 2, 3, 0), x + 62, floor, 6, arm: Wave(4, 10), face: -1);
+        d.Sprite(docks, Anvil, x - 62, floor - 9, 35, 22);
+        d.Sprite(workshop, Hammer, x - 52, floor - 32 + beat, 18, 19, angle: -.5f + beat * .07f);
+        HurdyGurdy(x + 62, floor - 12);
+        if (!world.BandOccupied) WarDrum(x, floor - 19, null);
 
         string status = world.RallyTicks > 0 ? $"RALLY! {(world.RallyTicks + Siege.TickRate - 1) / Siege.TickRate}s"
-            : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "STAND TO RALLY";
-        d.Panel(x - 72, floor - 93, 144, 34, 0xf58bb7);
-        d.Text(status, x, floor - 83, 2, Cream, max: 127);
+            : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "RALLY DRUM";
+        YardSign(x - 83, floor - 41, status, 0xbc346b);
         if (world.RallyCharge is > 0 and < Siege.RallyCost)
-            Meter(x, floor - 55, 114, (float)world.RallyCharge / Siege.RallyCost, Gold, 7);
+            Meter(x, floor + 12, 114, (float)world.RallyCharge / Siege.RallyCost, Gold, 7);
     }
 
-    private void WarDrum(int x, int y, int beat)
+    private void WarDrum(int x, int y, int? beat)
     {
         d.Box(x - 17, y - 16, 34, 17, Black);
         d.Box(x - 15, y - 16, 30, 15, Rust);
@@ -38,10 +36,11 @@ internal sealed partial class Picture
         }
         d.Oval(x, y - 16, 18, 6, Black);
         d.Oval(x, y - 16, 16, 4, 0xe6bb82);
+        if (beat == null) return;
         for (int side = -1; side <= 1; side += 2)
         {
-            int tip = y - 26 + side * beat;
-            d.Rod(x + side * 17, y - 13, x + side * 7, tip, 2, Brass);
+            int tip = y - 26 + side * beat.Value;
+            d.Rod(x + side * 23, y - 34, x + side * 7, tip, 2, Brass);
             d.Oval(x + side * 7, tip, 4, 4, Cream);
         }
     }

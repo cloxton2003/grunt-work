@@ -21,27 +21,46 @@ internal sealed partial class Picture
             Pennant(r.X - 144 * r.Side, r.Y - 16, trim, r.Product);
             // Each workshop stages its own finished supplies, without a warehouse round trip.
             d.Box(r.X + 79 * r.Side - 39, r.Y + 28, 78, 6, Gold);
-            if (world.Clock < 0 && !machine.Building.Damaged)
+            string name = r.Product switch
             {
-                string name = r.Product switch
-                {
-                    Item.Iron => "FORGE", Item.Arrows => "ARROW RACK",
-                    Item.Kit => "REPAIR BENCH", _ => "OIL KETTLE"
-                };
-                d.Panel(r.X - 66, r.Y - 99, 132, 29, trim);
-                d.Text(name, r.X, r.Y - 91, 2, Cream, max: 114);
-            }
+                Item.Iron => "FORGE", Item.Arrows => "ARROW RACK",
+                Item.Kit => "REPAIR BENCH", _ => "OIL KETTLE"
+            };
+            YardSign(r.X + 80 * r.Side, r.Y - 30, name, trim);
         }
         foreach (var pad in world.Pads)
         {
             if (pad.Job != Job.Gather || !world.Active(pad)) continue;
             int x = (int)pad.At.X, y = (int)pad.At.Y;
             const int radius = Siege.GatherRadius;
-            d.Oval(x, y, radius, radius, Black);
-            d.Oval(x, y, radius - 2, radius - 2, Gold);
-            d.Oval(x, y, radius - 5, radius - 5, 0x51602b);
+            d.Opacity = .44f;
+            d.Oval(x, y, radius, 19, 0x50331f);
+            d.Oval(x, y, radius - 2, 17, 0xd1aa6a);
+            d.Oval(x, y, radius - 5, 15, 0x76512d);
+            d.Opacity = 1;
+            string name = pad.Item switch { Item.Log => "WOOD", Item.Ore => "ORE", _ => "TAR" };
+            YardSign(x, y - 25, name, 0x52772c);
             Pennant(x + (x < 640 ? -53 : 53), y - 4, 0x52772c, pad.Item);
         }
+    }
+
+    private void YardSign(int x, int baseY, string name, uint trim)
+    {
+        int half = Math.Clamp(name.Length * 6 + 12, 34, 68);
+        int top = baseY - 75;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            int post = x + side * (half - 10);
+            d.Rod(post, top - 3, post, baseY, 8, 0x422716);
+            d.Line(post - 1, top, post - 1, baseY, 2, 0xa96c39);
+        }
+        d.Box(x - half, top, half * 2, 29, 0x321d13);
+        d.Box(x - half + 2, top + 2, half * 2 - 4, 23, 0x794222);
+        d.Box(x - half + 2, top + 2, half * 2 - 4, 2, 0xd79b56);
+        d.Box(x - half + 3, top + 23, half * 2 - 6, 3, trim);
+        d.Oval(x - half + 6, top + 13, 2, 2, Brass);
+        d.Oval(x + half - 6, top + 13, 2, 2, Brass);
+        d.Text(name, x, top + 6, 2, Cream, max: half * 2 - 20);
     }
 
     private void Crossing(int x)
