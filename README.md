@@ -8,6 +8,8 @@ Grunt Work is a cooperative siege game for one to six local players. You keep th
 
 ## Play on Windows x64
 
+**Quick Steam Link testing:** With the .NET 10 SDK installed, double-click [publish.cmd](publish.cmd) or run `./publish.cmd` from Git Bash. In Steam, choose **Games → Add a Non-Steam Game to My Library → Browse** and select `artifacts/win-x64/GruntWork.exe`. For each update, close the game, rerun the script and launch the same shortcut. This builds locally; it doesn't upload to Steamworks.
+
 Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, or run this from the repository root in Git Bash.
 
 ```bash
@@ -115,7 +117,7 @@ dotnet build -c Release
 dotnet test -c Release
 dotnet run --project src/GruntWork.Game -- --input-test
 dotnet run --project src/GruntWork.Game
-dotnet publish src/GruntWork.Game -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o artifacts/win-x64
+./publish.cmd
 ```
 
 For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
