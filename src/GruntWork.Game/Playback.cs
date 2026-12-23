@@ -28,6 +28,18 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
         ];
     }
 
+    // Detour from the supply route using ordinary movement and stop-to-use inputs.
+    internal static Vector2? FightFire(Siege yard, Worker worker)
+    {
+        var fire = yard.Towers.FirstOrDefault(t => t.Building.Damaged)?.Building
+            ?? yard.Machines.FirstOrDefault(m => m.Building.Damaged)?.Building;
+        if (fire == null) return null;
+
+        var delta = (worker.HasWater ? fire.Position : yard.Well) - worker.Position;
+        float reach = worker.HasWater ? 55 : Siege.WellRadius + 12;
+        return delta.Length() <= reach ? Vector2.Zero : Vector2.Normalize(delta);
+    }
+
     private static Reading CampaignInput(Siege site, string id, int seat)
     {
         var worker = site.Crew[seat];
@@ -143,14 +155,14 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
             Array.Clear(routes);
             routesBySeat = Stops(session.World);
         }
+        if (i == 0 && !session.World.Packing && FightFire(session.World, worker) is Vector2 rescue)
+            return new(id, id, rescue);
         int role = session.World.Packing && i == 4 ? 0 : i;
         var stops = routesBySeat[role];
         int index = routes[i] % stops.Length;
         var delta = stops[index] - worker.Position;
         if (delta.Length() < 9)
         {
-            if (worker.Repairing != null || session.World.Towers.Any(t => t.Building.Damaged &&
-                t.Building.Position == stops[index])) return new(id, id, default);
             Item cargo = role switch { 0 => Item.Log, 1 => Item.Ore, 2 => Item.Iron, _ => Item.Arrows };
             bool loaded = worker.Cargo == cargo && (worker.Count >= 2 || role >= 3);
             if (index == 0 ? loaded : worker.Count == 0 || stops[index].Y == 510 || stops[index].Y == 308)

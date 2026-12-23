@@ -100,7 +100,7 @@ public sealed partial class Siege
 
     public void Add(Seat seat)
     {
-        int[] starts = [634, 352, 738, 464, 976, 1074];
+        int[] starts = [634, 352, 738, 534, 976, 1074];
         seat.Position = new(starts[seat.Number], seat.Number % 2 == 0 ? 494 : 519);
         Crew.Add(new(seat));
         PeakCrew = Math.Max(PeakCrew, Crew.Count);
@@ -148,12 +148,17 @@ public sealed partial class Siege
         foreach (var machine in Machines)
         {
             var center = new Vector2(machine.Recipe.X, machine.Recipe.Y - 12);
-            var delta = position - center;
             if (!HasCaravan && machine.Recipe.Wave > Wave) continue;
-            if (delta.LengthSquared() < 33 * 33)
-                position = center + (delta == Vector2.Zero ? Vector2.UnitY : Vector2.Normalize(delta)) * 33;
+            position = Outside(position, center, 33);
         }
-        w.Position = position;
+        w.Position = Outside(position, Well, WellRadius);
+    }
+
+    private static Vector2 Outside(Vector2 position, Vector2 center, int radius)
+    {
+        var delta = position - center;
+        if (delta.LengthSquared() >= radius * radius) return position;
+        return center + (delta == Vector2.Zero ? Vector2.UnitY : Vector2.Normalize(delta)) * radius;
     }
 
     public const int DropRadius = 54;
@@ -161,13 +166,14 @@ public sealed partial class Siege
 
     private void Transfer(Worker w)
     {
-        if (!w.HasWater && w.Stopped && Vector2.DistanceSquared(w.Position, Well) <= GatherRadius * GatherRadius)
+        if (!w.HasWater && w.Stopped && Vector2.DistanceSquared(w.Position, Well) <= WaterReach * WaterReach)
         {
             w.HasWater = true;
             w.Say("WATER READY");
             Events.Add(new(Sound.Scoop, Well));
         }
-        if (w.Repairing == null) w.Stroke = 0;
+        w.Repairing = null;
+        w.Stroke = 0;
         Pad? focus = null;
         float nearest = float.MaxValue;
         foreach (var pad in Pads)
@@ -179,7 +185,6 @@ public sealed partial class Siege
                 if (distance <= DropRadius + 15 * w.Level(Perk.Reach) && Accepts(pad, w.Cargo))
                 {
                     Deposit(w, pad);
-                    w.Repairing = null;
                     w.Focus = null;
                     w.Progress = w.Stroke = 0;
                     return;
@@ -348,12 +353,5 @@ public sealed partial class Siege
             if (Machines[0].Stock[(int)Item.Ore] < Capacity) Machines[0].Stock[(int)Item.Ore]++;
         }
         foreach (var machine in Machines) Process(machine);
-    }
-
-    private static bool Swing(Worker worker)
-    {
-        float previous = worker.Stroke;
-        worker.Stroke = previous >= 1 ? 1f / 32 : previous + 1f / 32;
-        return previous < Worker.Contact && worker.Stroke >= Worker.Contact;
     }
 }

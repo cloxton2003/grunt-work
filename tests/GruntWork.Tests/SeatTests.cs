@@ -157,15 +157,17 @@ public class SeatTests
     {
         Seats(5);
         var world = Assert.IsType<Siege>(game.World);
-        // Keep a repairer at each staged tower while testing the menus.
-        for (int i = 0; i < world.Towers.Length; i++)
-            world.Crew[i].Position = world.Towers[i].Building.Position;
         for (int wave = 1; wave <= 2; wave++)
         {
             // Isolate menu transitions from combat. The separate playthrough never stages ammo.
             while (game.Page == Page.Yard)
             {
-                foreach (var tower in world.Towers) if (tower.Ammo == 0) tower.Load(24, 0);
+                foreach (var tower in world.Towers)
+                {
+                    if (tower.Ammo == 0) tower.Load(24, 0);
+                    var runner = world.Crew[tower.Side < 0 ? 0 : 1];
+                    runner.Position = runner.HasWater ? tower.Building.Position : world.Well;
+                }
                 game.Tick(devices);
             }
             Assert.Equal(Page.Cards, game.Page);

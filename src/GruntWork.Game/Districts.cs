@@ -8,8 +8,8 @@ internal sealed partial class Picture
     private void DrawWell(Siege world)
     {
         int x = (int)world.Well.X, y = (int)world.Well.Y;
-        d.Sprite(stations, Well, x, y - 51, 160, 125);
-        Nameplate(x, y + 7, 105, "WATER");
+        d.Sprite(stations, Well, x, y - 32, 160, 125);
+        Nameplate(x, y + 26, 141, "WELL");
     }
 
     private void StationSign(Machine machine)

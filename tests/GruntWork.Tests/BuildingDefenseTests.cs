@@ -23,6 +23,29 @@ public class BuildingDefenseTests
         }
     }
 
+    [Theory]
+    [InlineData(Keep.Mudwall)]
+    [InlineData(Keep.Frostfang)]
+    [InlineData(Keep.Bogkeep)]
+    public void WellBlocksMovementButSuppliesWaterAtTheRim(Keep map)
+    {
+        var world = Yard(map);
+        var worker = world.Crew.Single();
+        var forge = world.Machines.Single(m => m.Recipe.Product == Item.Iron);
+        Assert.True(Vector2.Distance(world.Well, forge.Building.Position) > 300);
+        worker.Position = world.Well + new Vector2(0, 100);
+        for (int i = 0; i < 40; i++)
+            world.Tick(_ => new(-Vector2.UnitY, 0, 0, false, false, false));
+
+        Assert.Equal(world.Well.Y + Siege.WellRadius, worker.Position.Y);
+        Assert.False(worker.HasWater);
+        world.Tick(_ => default);
+        Assert.True(worker.HasWater);
+        Assert.Single(world.Events, e => e.Sound == Sound.Scoop);
+        world.Tick(_ => default);
+        Assert.DoesNotContain(world.Events, e => e.Sound == Sound.Scoop);
+    }
+
     [Fact]
     public void WellSuppliesOneInstantQuenchWithoutReplacingCargo()
     {
@@ -70,16 +93,18 @@ public class BuildingDefenseTests
         worker.Position = tower.Building.Position;
         worker.Cargo = Item.Ore;
         worker.Count = 2;
-        for (int i = 0; i < 25; i++) world.Tick(_ => default);
-        Assert.Contains(world.Events, fx => fx.Sound == Sound.Splash && fx.OperatorSeat == 0);
-        world.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
-        Assert.Equal(25, tower.Building.Integrity);
+        for (int i = 0; i < Building.Full + 1; i++) world.Tick(_ => default);
+        Assert.Equal(0, tower.Building.Integrity);
+        Assert.True(tower.Building.Disabled);
         Assert.Null(worker.Repairing);
-        worker.Position = world.Band;
-        for (int i = 0; i < 30; i++) world.Tick(_ => default);
-        Assert.Equal(25, tower.Building.Integrity);
+        Assert.DoesNotContain(world.Events, fx => fx.Sound == Sound.Splash);
+
+        worker.Position = world.Well + new Vector2(0, Siege.WellRadius);
+        world.Tick(_ => default);
         worker.Position = tower.Building.Position;
-        for (int i = 25; i < Building.Full; i++) world.Tick(_ => default);
+        world.Tick(_ => default);
+        Assert.False(worker.HasWater);
+        Assert.Contains(world.Events, fx => fx.Sound == Sound.Splash && fx.OperatorSeat == 0);
         Assert.Contains(world.Events, fx => fx.Sound == Sound.Quench);
         Assert.False(tower.Building.Damaged);
         Assert.False(tower.Building.Disabled);
@@ -92,7 +117,7 @@ public class BuildingDefenseTests
     [InlineData(Keep.Mudwall)]
     [InlineData(Keep.Frostfang)]
     [InlineData(Keep.Bogkeep)]
-    public void BoulderStopsUnlockedWorkshopAndTwoWorkersRestoreIt(Keep map)
+    public void BoulderStopsWorkshopUntilAWorkerBringsWater(Keep map)
     {
         var world = Yard(map);
         world.Next();
@@ -120,10 +145,14 @@ public class BuildingDefenseTests
         Assert.Equal(0, shot.Target.Integrity);
         world.Add(new(1, "B"));
         foreach (var w in world.Crew) w.Position = repairPosition;
-        AdvanceTo(world, world.Clock + Building.Full / 2 - 1);
+        AdvanceTo(world, world.Clock + Building.Full);
         Assert.True(shot.Target.Disabled);
         Assert.Equal(.5f, machine.Progress);
+        worker.Position = world.Well;
         world.Tick(_ => default);
+        worker.Position = repairPosition;
+        world.Tick(_ => default);
+        Assert.False(worker.HasWater);
         Assert.False(shot.Target.Damaged);
         Assert.True(machine.Progress > .5f);
     }

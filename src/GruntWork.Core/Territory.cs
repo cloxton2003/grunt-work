@@ -56,7 +56,8 @@ public sealed partial class Siege
         destination.Crew.Clear();
         foreach (var worker in Crew)
         {
-            worker.Position = new(365 + worker.Seat.Number * 105, 495);
+            var arrival = new System.Numerics.Vector2(365 + worker.Seat.Number * 105, 495);
+            worker.Position = Outside(arrival, destination.Well, WaterReach + 1);
             worker.Motion = default;
             worker.Focus = null;
             worker.Repairing = null;

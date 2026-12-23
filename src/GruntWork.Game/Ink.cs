@@ -6,6 +6,7 @@ namespace GruntWork.Game;
 internal sealed class Ink : IDisposable
 {
     public const int Resolution = 2;
+    public const float YardScale = .9f;
     public const uint Black = 0x211f1b, Cream = 0xfff4d9, Gold = 0xffc45c, Red = 0xff7250,
         Teal = 0x68e6ba, Muted = 0xc1beb0, Slate = 0x303b39, Brass = 0xb09462, Rust = 0x993a23;
     public static readonly uint[] Seats = [0xffda42, 0x55dfff, 0xff6b93, 0x91fb60, 0xcd9cff, 0xff9350];
@@ -43,9 +44,8 @@ internal sealed class Ink : IDisposable
     public void YardAnchor(int x, int y)
     {
         batch.End();
-        const float scale = .9f;
-        var transform = Matrix.CreateScale(scale, scale, 1)
-            * Matrix.CreateTranslation(x * (1 - scale), y * (1 - scale), 0)
+        var transform = Matrix.CreateScale(YardScale, YardScale, 1)
+            * Matrix.CreateTranslation(x * (1 - YardScale), y * (1 - YardScale), 0)
             * Matrix.CreateScale(Resolution, Resolution, 1);
         batch.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
     }

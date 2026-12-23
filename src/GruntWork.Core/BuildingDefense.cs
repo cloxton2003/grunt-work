@@ -16,11 +16,6 @@ public sealed class Building(Vector2 position)
         if (Integrity == 0) Disabled = true;
     }
 
-    internal void Repair()
-    {
-        if (++Integrity == Full) Disabled = false;
-    }
-
     internal void Extinguish()
     {
         Integrity = Full;
@@ -38,8 +33,10 @@ public sealed record IncomingShot(Missile Kind, Building Target, int Launch)
 public sealed partial class Siege
 {
     public const int BlastRadius = 86;
-    // Leave the central loading dock clear on caravan runs.
-    public Vector2 Well => HasCaravan ? new(Map == Keep.Frostfang ? 825 : 455, 505) : new(640, 548);
+    // Mirror the well with the forge, leaving the central loading dock clear.
+    public Vector2 Well => new(Map == Keep.Frostfang ? 835 : 445, 485);
+    public const int WellRadius = 56;
+    private const int WaterReach = WellRadius + 20;
     public IncomingShot? Incoming { get; private set; }
 
     private void Bombardment()
@@ -95,31 +92,21 @@ public sealed partial class Siege
         bool Nearby(Building building, int radius) => building.Damaged &&
             Vector2.DistanceSquared(worker.Position, building.Position) <= radius * radius;
 
-        if (worker.Repairing != target)
-        {
-            worker.Repairing = target;
-            worker.Stroke = 0;
-        }
         if (target == null) return false;
+        if (!worker.HasWater)
+        {
+            if (worker.NoticeTicks == 0) worker.Say("FETCH WATER!");
+            return false;
+        }
+
+        worker.Repairing = target;
         worker.Focus = null;
         worker.Progress = 0;
-        if (worker.HasWater)
-        {
-            worker.HasWater = false;
-            Events.Add(new(Sound.Splash, target.Position) { OperatorSeat = worker.Seat.Number });
-            target.Extinguish();
-        }
-        else
-        {
-            if (Swing(worker))
-                Events.Add(new(Sound.Splash, target.Position) { OperatorSeat = worker.Seat.Number });
-            target.Repair();
-        }
-        if (!target.Damaged)
-        {
-            worker.Say("FIRE OUT!");
-            Events.Add(new(Sound.Quench, target.Position));
-        }
+        worker.HasWater = false;
+        target.Extinguish();
+        worker.Say("FIRE OUT!");
+        Events.Add(new(Sound.Splash, target.Position) { OperatorSeat = worker.Seat.Number });
+        Events.Add(new(Sound.Quench, target.Position));
         return true;
     }
 }

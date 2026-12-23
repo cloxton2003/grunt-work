@@ -70,7 +70,7 @@ internal sealed partial class Picture
                 d.Label(amount.ToString(), x, y - 1, 2, amount > 0 ? Cream : Muted);
                 break;
             case Job.Gather:
-                Source(world, pad, x, y);
+                Source(pad.Item, x, y);
                 if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
                 return;
             case Job.Tower:
@@ -158,9 +158,11 @@ internal sealed partial class Picture
         Goods(item, x + (amount >= 2 ? size / 3 : 0), y, size);
     }
 
-    private void Source(Siege world, Pad pad, int x, int y)
+    private static System.Numerics.Vector2 WorkTargetOffset(float stationX) =>
+        new(WorkDirection(stationX) * Siege.GatherRadius, -10);
+
+    private void Source(Item item, int x, int y)
     {
-        var item = pad.Item;
         var (art, name) = item switch
         {
             Item.Log => (Logs, "WOOD"),
@@ -174,8 +176,11 @@ internal sealed partial class Picture
             d.Rod(center + side * 49, y - 126, center + side * 49, y - 58, 8, 0x64361c);
         d.Sprite(stations, art, center, y - 58, 170, item == Item.Log ? 87 : 110);
         Nameplate(center, y - 130, 149, name, item);
-        if (item != Item.Tar && !world.Crew.Any(w => w.Focus == pad && w.Stroke > 0))
-            WorkTarget(item, x + direction * Siege.GatherRadius, y, 1);
+        if (item is Item.Log or Item.Ore)
+        {
+            var offset = WorkTargetOffset(x);
+            d.Sprite(stations, item == Item.Log ? Stump : Boulder, x + offset.X, y + offset.Y, 67, 46);
+        }
     }
 
     private void Glint(int x, int y)

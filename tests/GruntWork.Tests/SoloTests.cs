@@ -1,4 +1,5 @@
 using GruntWork.Core;
+using GruntWork.Game;
 using System.Numerics;
 using Xunit.Abstractions;
 
@@ -43,6 +44,11 @@ public class SoloTests(ITestOutputHelper output)
         for (int frame = 0; frame < 24000 && game.Page != Page.Results; frame++)
         {
             if (game.Page is Page.Vote or Page.Cards) { Send(); Tap(); continue; }
+            if (Playback.FightFire(siege, player) is Vector2 rescue)
+            {
+                Send(rescue);
+                continue;
+            }
             var stop = stops[current];
             var move = stop.At - player.Position;
             if (move.Length() > 10) Send(Vector2.Normalize(move));

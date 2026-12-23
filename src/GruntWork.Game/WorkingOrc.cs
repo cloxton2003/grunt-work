@@ -11,17 +11,11 @@ internal sealed partial class Picture
     // Face into the yard, including when Frostfang mirrors the resource pads.
     private static int WorkDirection(float stationX) => stationX < 640 ? 1 : -1;
 
-    private void WorkTarget(Item item, int x, int y, float scale)
-    {
-        var art = item == Item.Log ? Stump : Boulder;
-        d.Sprite(stations, art, x, y - 10 * scale, 67 * scale, 46 * scale);
-    }
-
     private void WorkingOrc(Worker worker, int x, int y)
     {
         int size = worker.Character.Talent == Talent.Cute ? 8 : 10;
         int stride = worker.Motion.LengthSquared() > .01f ? Wave(4, 4) : 0;
-        var target = worker.Repairing?.Position ?? worker.Focus?.At;
+        var target = worker.Focus?.At;
         if (worker.Stroke == 0 || target == null || worker.Stumble > 0)
         {
             int arm = worker.Count > 0 ? 7 : 0;
@@ -49,11 +43,6 @@ internal sealed partial class Picture
         // Rotate about the fist, not the centre of the tool sprite.
         float wristX = x + face * scale * (22 + lift * .24f + 10 * MathF.Sin(lift * .061f));
         float wristY = y + crouch + scale * (-25 - lift * .48f + 10 * MathF.Cos(lift * .061f));
-        if (worker.Repairing != null)
-        {
-            WaterPail((int)wristX + face * 9, (int)wristY - 8);
-            return;
-        }
         float angle = .77f - .84f * windup + 1.15f * hit - .31f * recoil;
         if (stirring) angle = 2.23f + .38f * MathF.Sin(cycle);
         float reach = scale * 18;
@@ -66,8 +55,6 @@ internal sealed partial class Picture
         }
         else if (task is Item.Log or Item.Ore)
         {
-            int goodsX = x + face * (int)(54 * scale);
-            WorkTarget(task, goodsX, y, scale);
             if (t > .61f && t < Worker.Contact)
             {
                 // Short arc following the blade through the fast part of the swing.

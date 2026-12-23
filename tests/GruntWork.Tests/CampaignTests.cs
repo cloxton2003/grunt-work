@@ -29,6 +29,8 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
                 packing = yard.Packing;
                 return new(idle.Id, idle.Name, default);
             }
+            if (!packing && Playback.FightFire(yard, worker) is Vector2 rescue)
+                return new(idle.Id, idle.Name, rescue);
             var (target, take) = route[stop];
             if (packing && yard.CaravanStock(Item.Arrows) >= 3 && yard.CaravanStock(Item.Log) >= 4 && worker.Count == 0)
             {

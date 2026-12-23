@@ -49,12 +49,12 @@ internal sealed partial class Picture
         foreach (var fx in world.Events)
         {
             var effect = world.Road == null ? ProjectEffect(fx) : fx;
-            if (fx.OperatorSeat is int seat && world.Crew.Find(w => w.Seat.Number == seat) is Worker worker)
+            if (fx.Sound is Sound.Chop or Sound.Mine)
+                effect = fx with { Position = fx.Position + WorkTargetOffset(fx.Position.X) * YardScale };
+            else if (fx.OperatorSeat is int seat && world.Crew.Find(w => w.Seat.Number == seat) is Worker worker)
             {
                 int x = DisplayX(world, worker);
-                int face = fx.Sound is Sound.Chop or Sound.Mine
-                    ? WorkDirection(fx.Position.X)
-                    : x < fx.Position.X ? 1 : -1;
+                int face = x < fx.Position.X ? 1 : -1;
                 float reach = fx.Sound == Sound.Bind ? 21 : 46;
                 if (worker.Character.Talent == Talent.Cute) reach *= .8f;
                 effect = fx with { Position = new(x + face * reach, worker.Position.Y - 15) };

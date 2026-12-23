@@ -116,7 +116,7 @@ internal sealed partial class Picture
         }
         d.Panel(926, 188, 309, 380);
         ConfirmPrompt("THROW", 1080, 225);
-        string[] lines = ["STOP TO TAKE", "WALK TO DROP", "AUTO CRAFT", "STOP TO SWAP", "STOP BY FIRE"];
+        string[] lines = ["STOP TO TAKE", "WALK TO DROP", "AUTO CRAFT", "STOP TO SWAP", "WELL > FIRE"];
         for (int i = 0; i < lines.Length; i++)
         {
             int y = 283 + i * 59;
