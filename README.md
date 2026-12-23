@@ -76,7 +76,7 @@ While carrying goods, tap confirm to throw to a nearby teammate with space for t
 
 Follow the green pennants for gathering, purple for processing and blue for crafting. Gold strips mark finished goods. The upper road connects both towers and the gate. During a wave, stop at the pink bandstand for two seconds to rally everyone: ten seconds of faster movement and production, once per wave.
 
-**Stop beside a burning building to throw water automatically.** Enemy arrows start a fire that slows a tower’s ordinary shots; a second hit before the fire is out shuts it down. From wave two, catapults can set a workshop ablaze and knock it offline. Dodge the red circle, then return to the bucket marker. One worker puts out a full blaze in two seconds. Teammates speed this up. You can keep carrying goods, leave and return without losing progress, and never need to refill a bucket. Disabled buildings restart when the fire is out. Stored goods and unfinished batches are safe. Fires persist between waves. Gate repairs still require kits.
+**Stop beside a burning building to throw water automatically.** Enemy arrows start a fire that slows a tower’s ordinary shots; a second hit before the fire is out shuts it down. From wave two, catapults can set a workshop ablaze and knock it offline. Dodge the red circle, then return to the bucket marker. One worker puts out a full blaze in two seconds. Teammates speed this up. You can keep carrying goods, leave and return without losing progress, and fight fires without a bucket. For an instant rescue, stop at the well to collect one bucket alongside your cargo, then stop beside a burning building. Disabled buildings restart when the fire is out. Stored goods and unfinished batches are safe. Fires persist between waves. Gate repairs still require kits.
 
 Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Jams clear automatically after two seconds. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
 
@@ -109,7 +109,7 @@ From the repository root in Windows PowerShell:
 
 Rebuild the game after replacing clips. For your own recordings, replace the matching files in [Calls](src/GruntWork.Game/Calls) directly (mono 16-bit PCM WAV, 22050 Hz). Regenerating those calls overwrites custom recordings.
 
-Look for smoke and a small fire on a damaged tower. Multiple flames mark a disabled tower or workshop. The hammer and small bar at its base show where to stand and how much integrity has been restored.
+Look for smoke and a small fire on a damaged tower. Multiple flames mark a disabled tower or workshop. The bucket and small bar at its base show where to stand and how much integrity has been restored.
 
 Any player can pause. The captain navigates shared decisions. When a controller drops out, select a reserved orc with an unassigned device and confirm, or have a remaining player press Start to continue with fewer. Abandoned cargo goes to the reserve.
 

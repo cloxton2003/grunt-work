@@ -6,20 +6,18 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
-    private void DrawTerrain()
-    {
-        // Give the attackers room above the arch. The lower paving stays registered
-        // to the original pad coordinates, independent of the height of the wall.
-        const int road = 88, foot = 338;
-        d.Sprite(terrain, new(0, 0, terrain.Width, road), 640, 58, 1280, 116);
-        d.Sprite(terrain, new(0, road, terrain.Width, foot - road), 640, 187, 1280, 142);
-        d.Sprite(terrain, new(0, foot, terrain.Width, terrain.Height - foot), 640, 489, 1280, 462);
-    }
+    private void DrawTerrain() =>
+        d.Sprite(keep, keep.Bounds, 640, 360, 1280, 720);
 
-    // The drawing's irregular gutters are kept out of the sampled rectangles.
-    private static readonly Rectangle Forge = new(0, 6, 325, 321), Rack = new(328, 31, 290, 291),
-        Bench = new(628, 53, 316, 267), Kettle = new(947, 0, 306, 332),
-        Hammer = new(966, 636, 269, 293), Knight = new(16, 931, 279, 321),
+    // Exclude the irregular gutters between painted props.
+    private static readonly Rectangle Kettle = new(25, 0, 450, 249), Rack = new(492, 24, 450, 225),
+        Bench = new(954, 18, 470, 232), TarVat = new(55, 281, 377, 248),
+        Well = new(524, 253, 369, 292), Mine = new(961, 265, 448, 266),
+        Logs = new(30, 587, 414, 207), Stage = new(446, 557, 510, 245),
+        Forge = new(967, 534, 445, 270), Stump = new(53, 808, 370, 255),
+        Boulder = new(493, 810, 380, 256), Sign = new(927, 865, 500, 150);
+
+    private static readonly Rectangle Hammer = new(966, 636, 269, 293), Knight = new(16, 931, 279, 321),
         Guard = new(342, 935, 251, 316), Wolf = new(629, 964, 276, 285), Ram = new(909, 942, 345, 307);
     private static Rectangle Icon(Item item) => item switch
     {

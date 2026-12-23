@@ -5,14 +5,6 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
-    private void WaterBarrel(int x, int y)
-    {
-        d.Sprite(docks, Barrel, x, y - 13, 31, 35);
-        d.Oval(x, y - 25, 11, 5, Black);
-        d.Oval(x, y - 25, 10, 4, 0x34bfff);
-        d.Oval(x - 2, y - 26, 5, 1, Cream);
-    }
-
     private void GateSplinters(Siege world)
     {
         int missing = world.MaxHealth - world.Health;
@@ -46,7 +38,6 @@ internal sealed partial class Picture
             return;
         }
         DrawTerrain();
-        Districts(world);
         YardBand(world);
         if (world.Map != Keep.Mudwall)
         {
@@ -81,6 +72,7 @@ internal sealed partial class Picture
             d.Oval(591, y, 3, 3, Gold);
             d.Oval(689, y, 3, 3, Gold);
         }
+        DrawWell(world);
         GateSplinters(world);
         foreach (var tower in world.Towers) Tower(world, tower);
         d.YardAnchor(640, 135);
@@ -213,7 +205,6 @@ internal sealed partial class Picture
         d.Sprite(crew, new(1003, 930, 242, 324), bow, 127, 42, 56, tower.Side < 0, -tower.Side * .58f);
         d.Line(bow, 97, bow + tower.Side * recoil, 127, 1, Cream);
         d.Line(bow + tower.Side * recoil, 127, bow, 157, 1, Cream);
-        WaterBarrel(x - tower.Side * 64, 159);
         FireDamage(tower.Building, x, 148);
         d.Panel(x - 51, 166, 102, 60);
         Goods(Item.Arrows, x - 20, 185, 13);
@@ -226,23 +217,14 @@ internal sealed partial class Picture
         var r = m.Recipe;
         int x = r.X, y = r.Y;
         d.YardAnchor(x, y);
-        Shadow(x, y, 107, 19);
-        d.Sprite(docks, Pallet, x, y + 11, 108, 49);
-        for (int i = 0; i < world.Fort(Fortress.Gears); i++)
-            d.Oval(x - 24 + i * 12, y + 12, 4, 4, Gold);
+
         bool running = !m.Building.Disabled && m.Jammed == 0 && m.Ready && m.Fits(world.Capacity);
         int beat = running ? Wave(7, 6) : 0;
         switch (r.Product)
         {
             case Item.Iron:
-                d.Sprite(workshop, Forge, x, y - 37, 110, 94);
-                if (!running)
-                {
-                    d.Opacity = .62f;
-                    d.Oval(x, y - 20, 23, 15, Black);
-                    d.Opacity = 1;
-                    break;
-                }
+                d.Sprite(stations, Forge, x, y - 30, 243, 111);
+                if (!running) break;
                 d.Opacity = .18f + Wave(8, 5) * .01f;
                 d.Oval(x, y - 20, 24, 16, Gold);
                 for (int i = 0; i < 3; i++)
@@ -254,21 +236,23 @@ internal sealed partial class Picture
                 d.Opacity = 1;
                 break;
             case Item.Arrows:
-                d.Sprite(workshop, Rack, x, y - 33, 107, 89);
+                d.Sprite(stations, Rack, x, y - 30, 243, 111);
                 if (running) Goods(Item.Arrows, x + 9, y - 37 + beat, 14);
                 break;
             case Item.Kit:
-                d.Sprite(workshop, Bench, x, y - 32, 112, 82);
+                d.Sprite(stations, Bench, x, y - 30, 243, 111);
                 if (running) d.Sprite(workshop, Hammer, x - 12, y - 53 + beat, 37, 39, angle: beat * .09f);
                 break;
             case Item.Oil:
-                d.Sprite(workshop, Kettle, x, y - 34, 98, 90);
+                d.Sprite(stations, Kettle, x, y - 30, 243, 111);
                 if (!running) break;
                 for (int i = -1; i <= 1; i++)
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
                 break;
         }
-        WaterBarrel(x - r.Side * 62, y - 48);
+        for (int i = 0; i < world.Fort(Fortress.Gears); i++)
+            d.Oval(x - 24 + i * 12, y + 12, 4, 4, Gold);
+        StationSign(m);
         if (m.Building.Disabled)
         {
             FireDamage(m.Building, x, y - 18);
@@ -283,7 +267,7 @@ internal sealed partial class Picture
                 d.Oval(x + age / 4, y - 61 - age, 6 + age / 4, 6 + age / 4, Black);
             }
             d.Opacity = 1;
-            d.Label("JAMMED", x, y - 102, 2, Red);
+            d.Label("JAMMED", x, y - 56, 2, Red);
         }
         if (m.Progress > 0 || !m.Fits(world.Capacity))
             Meter(x, y + 9, 68, m.Progress, m.Fits(world.Capacity) ? Teal : Red, 5);
@@ -361,6 +345,7 @@ internal sealed partial class Picture
         if (world.Crew.Any(w => w != worker && Math.Abs(w.Position.X - x) < 45 && Math.Abs(w.Position.Y - y + 54) < 40))
             markerX = Math.Clamp(markerX + 45, 30, 1240);
         d.Mark(n, markerX, y - 100);
+        if (worker.HasWater) WaterPail(markerX + 29, y - 99);
         if (worker.NoticeTicks > 0)
             d.Label(worker.Notice, Math.Clamp(markerX, 85, 1195), y - 139, 2, Gold, 164);
         if (worker.Sprint > 0)

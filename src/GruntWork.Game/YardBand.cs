@@ -9,8 +9,10 @@ internal sealed partial class Picture
     {
         int x = (int)world.Band.X, floor = (int)world.Band.Y + 37;
         int beat = Wave(7, world.RallyTicks > 0 ? 3 : 5);
-        Platform(x, floor - 17, 102, 0xbc346b);
-        Shadow(x, floor, 78, 5);
+        d.Sprite(stations, Stage, x, floor - 35, 252, 113);
+        string status = world.RallyTicks > 0 ? $"RALLY! {(world.RallyTicks + Siege.TickRate - 1) / Siege.TickRate}s"
+            : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "RALLY DRUM";
+        Nameplate(x, floor - 85, 177, status);
         Orc(new Outfit(4, 0, 1, 2), x - 62, floor, 6, arm: -beat);
         Orc(new Outfit(1, 2, 3, 0), x + 62, floor, 6, arm: Wave(4, 10), face: -1);
         d.Sprite(docks, Anvil, x - 62, floor - 9, 35, 22);
@@ -18,9 +20,6 @@ internal sealed partial class Picture
         HurdyGurdy(x + 62, floor - 12);
         if (!world.BandOccupied) WarDrum(x, floor - 19, null);
 
-        string status = world.RallyTicks > 0 ? $"RALLY! {(world.RallyTicks + Siege.TickRate - 1) / Siege.TickRate}s"
-            : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "RALLY DRUM";
-        YardSign(x - 83, floor - 41, status, 0xbc346b);
         if (world.RallyCharge is > 0 and < Siege.RallyCost)
             Meter(x, floor + 12, 114, (float)world.RallyCharge / Siege.RallyCost, Gold, 7);
     }

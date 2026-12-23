@@ -8,7 +8,7 @@ internal sealed partial class Picture
 {
     private static readonly Rectangle Pallet = new(17, 81, 387, 268),
         Bin = new(437, 88, 385, 272), Barrel = new(895, 43, 305, 345),
-        Cart = new(10, 469, 391, 303), Stump = new(432, 479, 386, 286),
+        Cart = new(10, 469, 391, 303),
         Anvil = new(873, 453, 370, 345);
 
     private void Dock(Siege world, Pad pad)
@@ -45,11 +45,11 @@ internal sealed partial class Picture
         }
 
         int post = pad.Machine == null ? -1 : Math.Sign(x - pad.Machine.Recipe.X);
-        if (pad.Job == Job.Gather) post = x > 640 ? -1 : 1;
+
         int signX = x + 26 * post;
         int signY = y - (pad.Job is Job.Tower or Job.Gate or Job.Trap ? 32 : 48);
-        d.Rod(signX, signY, signX, y, 6, 0x784223);
-        Shadow(x, pad.Job == Job.Gather ? y - 10 : y + 9, 40, 10);
+        if (pad.Job != Job.Gather)
+            d.Rod(signX, signY, signX, y, 6, 0x784223);
         switch (pad.Job)
         {
             case Job.Input:
@@ -70,9 +70,9 @@ internal sealed partial class Picture
                 d.Label(amount.ToString(), x, y - 1, 2, amount > 0 ? Cream : Muted);
                 break;
             case Job.Gather:
-                Source(pad.Item, x, y - 19);
+                Source(world, pad, x, y);
                 if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
-                break;
+                return;
             case Job.Tower:
                 d.Sprite(docks, Barrel, x, y - 5, 44, 48);
                 var tower = world.Tower(pad.Side);
@@ -158,24 +158,24 @@ internal sealed partial class Picture
         Goods(item, x + (amount >= 2 ? size / 3 : 0), y, size);
     }
 
-    private void Source(Item item, int x, int y)
+    private void Source(Siege world, Pad pad, int x, int y)
     {
-        switch (item)
+        var item = pad.Item;
+        var (art, name) = item switch
         {
-            case Item.Log:
-                d.Sprite(docks, Stump, x, y - 4, 69, 48);
-                Goods(item, x, y - 23, 18);
-                break;
-            case Item.Ore:
-                d.Sprite(docks, Cart, x, y - 8, 76, 56);
-                Stack(item, 4, x, y - 30, 16);
-                break;
-            case Item.Tar:
-                d.Sprite(docks, Barrel, x, y - 9, 49, 57);
-                d.Oval(x, y - 28, 14, 6, 0x4a1753);
-                Goods(item, x, y - 16, 14);
-                break;
-        }
+            Item.Log => (Logs, "WOOD"),
+            Item.Ore => (Mine, "ORE"),
+            Item.Tar => (TarVat, "TAR"),
+            _ => throw new ArgumentOutOfRangeException(nameof(item))
+        };
+        int direction = WorkDirection(x);
+        int center = item == Item.Tar ? x : x - direction * 14;
+        for (int side = -1; side <= 1; side += 2)
+            d.Rod(center + side * 49, y - 126, center + side * 49, y - 58, 8, 0x64361c);
+        d.Sprite(stations, art, center, y - 58, 170, item == Item.Log ? 87 : 110);
+        Nameplate(center, y - 130, 149, name, item);
+        if (item != Item.Tar && !world.Crew.Any(w => w.Focus == pad && w.Stroke > 0))
+            WorkTarget(item, x + direction * Siege.GatherRadius, y, 1);
     }
 
     private void Glint(int x, int y)

@@ -24,6 +24,26 @@ public class BuildingDefenseTests
     }
 
     [Fact]
+    public void WellSuppliesOneInstantQuenchWithoutReplacingCargo()
+    {
+        var world = Yard();
+        var worker = world.Crew.Single();
+        worker.Position = world.Well;
+        worker.Cargo = Item.Log;
+        worker.Count = 2;
+        AdvanceTo(world, 10 * Siege.TickRate);
+        Assert.True(worker.HasWater);
+        var tower = Assert.Single(world.Towers, t => t.Building.Damaged);
+        worker.Position = tower.Building.Position;
+        world.Tick(_ => default);
+        Assert.False(worker.HasWater);
+        Assert.False(tower.Building.Damaged);
+        Assert.Equal(Item.Log, worker.Cargo);
+        Assert.Equal(2, worker.Count);
+        Assert.Contains(world.Events, fx => fx.Sound == Sound.Quench);
+    }
+
+    [Fact]
     public void ArrowsLandAfterWarningAndDamagePersistsUntilRepaired()
     {
         var world = Yard();

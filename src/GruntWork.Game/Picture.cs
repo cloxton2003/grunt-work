@@ -9,7 +9,7 @@ internal sealed partial class Picture
 {
     private readonly Ink d;
     private readonly Session game;
-    private readonly Texture2D backdrop, terrain, workshop, docks, tools, crew, outfits;
+    private readonly Texture2D backdrop, terrain, keep, stations, workshop, docks, tools, crew, outfits;
     private int time;
     private int Wave(int amplitude, int duration) => game.Settings.ReducedMotion ? 0 : (int)Math.Round(amplitude * Math.Sin(time / (double)duration));
 
@@ -18,6 +18,8 @@ internal sealed partial class Picture
         d = ink;
         game = session;
         backdrop = d.Load("cover");
+        keep = d.Load("keep");
+        stations = d.LoadSheet("stations");
         terrain = d.Load("courtyard");
         workshop = d.LoadSheet("workshop");
         docks = d.LoadSheet("docks");

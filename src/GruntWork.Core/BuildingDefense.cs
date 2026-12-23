@@ -20,6 +20,12 @@ public sealed class Building(Vector2 position)
     {
         if (++Integrity == Full) Disabled = false;
     }
+
+    internal void Extinguish()
+    {
+        Integrity = Full;
+        Disabled = false;
+    }
 }
 
 public enum Missile { Arrow, Boulder }
@@ -32,6 +38,8 @@ public sealed record IncomingShot(Missile Kind, Building Target, int Launch)
 public sealed partial class Siege
 {
     public const int BlastRadius = 86;
+    // Leave the central loading dock clear on caravan runs.
+    public Vector2 Well => HasCaravan ? new(Map == Keep.Frostfang ? 825 : 455, 505) : new(640, 548);
     public IncomingShot? Incoming { get; private set; }
 
     private void Bombardment()
@@ -95,9 +103,18 @@ public sealed partial class Siege
         if (target == null) return false;
         worker.Focus = null;
         worker.Progress = 0;
-        if (Swing(worker))
+        if (worker.HasWater)
+        {
+            worker.HasWater = false;
             Events.Add(new(Sound.Splash, target.Position) { OperatorSeat = worker.Seat.Number });
-        target.Repair();
+            target.Extinguish();
+        }
+        else
+        {
+            if (Swing(worker))
+                Events.Add(new(Sound.Splash, target.Position) { OperatorSeat = worker.Seat.Number });
+            target.Repair();
+        }
         if (!target.Damaged)
         {
             worker.Say("FIRE OUT!");

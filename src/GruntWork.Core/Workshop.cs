@@ -19,6 +19,7 @@ public sealed class Worker(Seat seat)
     public Vector2 Motion;
     public int Facing = 1;
     public Item Cargo;
+    public bool HasWater { get; internal set; }
     public int Count, Sprint;
     public Pad? Focus;
     public Building? Repairing { get; internal set; }
@@ -160,6 +161,12 @@ public sealed partial class Siege
 
     private void Transfer(Worker w)
     {
+        if (!w.HasWater && w.Stopped && Vector2.DistanceSquared(w.Position, Well) <= GatherRadius * GatherRadius)
+        {
+            w.HasWater = true;
+            w.Say("WATER READY");
+            Events.Add(new(Sound.Scoop, Well));
+        }
         if (w.Repairing == null) w.Stroke = 0;
         Pad? focus = null;
         float nearest = float.MaxValue;

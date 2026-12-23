@@ -1,10 +1,14 @@
 # Grunt Work illustration sources
 
-These six original illustrations were generated with the built-in image generation tool using the supplied style references. Files live in `src/GruntWork.Game/Art`. The published game loads the local PNGs offline. The two scenes are opaque, and the four sprite sheets have transparent backgrounds.
+These original illustrations were generated with the built-in image generation tool using the supplied style references. Files live in `src/GruntWork.Game/Art`. The published game loads the local PNGs offline. Scenes are opaque and sprite sheets have transparent backgrounds.
 
 If replacing a drawing, check the source rectangles in Courtyard.cs, Orcs.cs, Costumes.cs and Yard.cs against the new gutters. Run the published game with `--capture` and inspect the same frames at TV sizes. Lettering is generated separately with Lettering.ps1.
 
 ## Generation prompts
+
+### keep.png and stations.png
+
+Based on the supplied courtyard concept. The keep is the empty 16:9 courtyard with bastions at 27% and 73% and the wall foot one third down. The older courtyard remains the road texture. The transparent three-column sheet contains kettle, arrow rack, bench; tar vat, well, mine; logs, rally stage, forge; chopping stump, ore boulder, blank nameplate. Each building includes its own stone footing and grass. Keep lettering and recipe indicators separate from the artwork.
 
 ### docks.png
 

@@ -8,6 +8,15 @@ internal sealed partial class Picture
     private static readonly Rectangle WoodAxe = new(137, 841, 201, 401),
         MiningPick = new(460, 842, 330, 400), Paddle = new(960, 832, 163, 412);
 
+    // Face into the yard, including when Frostfang mirrors the resource pads.
+    private static int WorkDirection(float stationX) => stationX < 640 ? 1 : -1;
+
+    private void WorkTarget(Item item, int x, int y, float scale)
+    {
+        var art = item == Item.Log ? Stump : Boulder;
+        d.Sprite(stations, art, x, y - 10 * scale, 67 * scale, 46 * scale);
+    }
+
     private void WorkingOrc(Worker worker, int x, int y)
     {
         int size = worker.Character.Talent == Talent.Cute ? 8 : 10;
@@ -21,10 +30,11 @@ internal sealed partial class Picture
             return;
         }
 
-        int face = x < target.Value.X ? 1 : -1;
+        Item task = worker.Focus?.Item ?? Item.None;
+        int face = task is Item.Log or Item.Ore ? WorkDirection(target.Value.X) : Math.Sign(target.Value.X - x);
+        if (face == 0) face = -1;
         float scale = size / 10f;
         float t = game.Settings.ReducedMotion ? .5f : worker.Stroke;
-        Item task = worker.Focus?.Item ?? Item.None;
         bool stirring = task == Item.Tar;
         // A slow lift, committed downswing and short rebound. The simulation emits
         // the impact and sound on the same contact frame, even during a cargo swap.
@@ -57,7 +67,7 @@ internal sealed partial class Picture
         else if (task is Item.Log or Item.Ore)
         {
             int goodsX = x + face * (int)(54 * scale);
-            Goods(task, goodsX, y - 6 + (int)(3 * (hit - recoil)), 15);
+            WorkTarget(task, goodsX, y, scale);
             if (t > .61f && t < Worker.Contact)
             {
                 // Short arc following the blade through the fast part of the swing.
