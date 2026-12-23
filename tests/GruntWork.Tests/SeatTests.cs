@@ -14,6 +14,7 @@ public class SeatTests
         Press(0);
         game.Tick(devices.Select(d => d with { A = true }).ToArray());
         game.Tick(devices);
+        Press(0);
         for (int i = 0; i < count; i++) Press(i, true);
         Assert.True(game.AllReady);
         Assert.Equal(Page.Lobby, game.Page);
@@ -28,6 +29,28 @@ public class SeatTests
         game.Tick(keys);
         game.Tick(devices);
     }
+    [Fact]
+    public void PhoneCaptainCanAssembleAndReturnWithoutLosingSeats()
+    {
+        devices = [new("Phone 1", "Phone 1", default), new("WASD", "WASD", default)];
+        Press(1);
+        Assert.Equal(Page.Tavern, game.Page);
+        Assert.Empty(game.Team.Members);
+        Press(0);
+        Press(1);
+        Press(1);
+        Assert.Equal(Page.Tavern, game.Page);
+        Assert.Equal("Phone 1", game.Team.Captain?.Device);
+        Press(0);
+        Assert.Equal(Page.Lobby, game.Page);
+        Press(1);
+        Assert.True(game.Team.Members[1].Ready);
+        Press(0, back: true);
+        Assert.Equal(Page.Tavern, game.Page);
+        Assert.Equal(2, game.Team.Members.Count);
+        Assert.All(game.Team.Members, seat => Assert.False(seat.Ready));
+    }
+
     [Fact]
     public void ReadySeatsCanReopenAndOnlyCaptainCanBegin()
     {

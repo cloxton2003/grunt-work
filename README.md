@@ -16,6 +16,8 @@ Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, o
 ./artifacts/win-x64/GruntWork.exe
 ```
 
+**Non-Steam library artwork:** Steam doesn't automatically import custom artwork from a local build. Right-click the portrait tile in your library and choose **Manage → Set custom artwork** with [cover.png](Steam/cover.png). After launching, repeat on the wide Recent Games tile with [wide.png](Steam/wide.png). Right-click the game details banner to set the [custom background](Steam/hero.png) and [custom logo](Steam/logo.png) separately. The Windows executable embeds the [icon](Steam/GruntWork.ico); if an existing shortcut still shows a blank icon, click its icon in **Properties → Shortcut** and select that file.
+
 The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Quick Siege** for five waves, **Full Siege** for twenty, or **Practice** for repeating, loss-free drills with all stations available.
 
 **Campaign and Practice expeditions:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles, four logs for the ram and some repair kits. Campaign gives you unlimited packing time after waves 5 and 10. Practice allows departure immediately. Stand at the cart empty-handed and press confirm to take everyone north.
@@ -33,7 +35,7 @@ For 40 seconds, keep both escort lanes supplied. Pause on a supply icon below th
 | Keyboard 2 | Arrows | Enter | Right Shift | Backspace |
 | Keyboard 3 | IJKL | U | O | P |
 
-Escape pauses or backs out of menus. In the lobby it closes the captain's editor or edits a ready captain. Otherwise it drops the captain. Multiple keyboard seats share the keyboard's simultaneous key limit.
+Escape pauses or backs out of menus. In the lobby it closes the captain's editor or edits a ready captain. From character browsing it returns the crew to the tavern, where it drops the captain. Multiple keyboard seats share the keyboard's simultaneous key limit.
 
 ### Music
 
@@ -49,13 +51,13 @@ The build copies the music tree. At startup the desktop game scans each folder (
 
 **Tutorial:** Choose Practice + Tutorial for guided, loss-free drills. Prompts follow your crew from loading towers through crafting, gate repairs and oil. You can still explore or leave by cart at any time.
 
-**Join with Phone:** In Controller Check or the Hiring Hall press **RB** or **F2**. Scan the same QR on each phone using the PC's trusted private network (not isolated guest Wi-Fi). Use a regular browser tab and keep it awake. Scanning connects a controller; tap **A · Join** to take a seat. Press RB or F2 again to hide the panel. The code rotates in under two minutes. The local HTTP/WebSocket listener starts only on request and stops on exit. Traffic is not encrypted.
+**Join with Phone:** The QR code appears automatically on **Assemble Your Crew**. In Controller Check, press **RB** or **F2** to toggle it. Scan the same QR on each phone using the PC's trusted private network (not isolated guest Wi-Fi). Use a regular browser tab and keep it awake. Scanning connects a controller; tap **A · Join** to take a seat. The code rotates in under two minutes. The local HTTP/WebSocket listener starts when the QR screen opens and stops on exit. Traffic is not encrypted.
 
 **If scanning times out:** Open the address shown under the QR in the phone browser to check reachability. If the page fails to load, check that both devices share a trusted LAN and allow local network access in the browser. On Windows, set only your trusted home network to Private in Network & Internet settings. In Windows Defender Firewall, allow the exact executable you launch (for Steam, `artifacts/win-x64/GruntWork.exe`) on Private networks. Debug and published builds have separate rules. A matching inbound TCP block overrides an allow rule. Leave public networks blocked. Scan the QR again to pair.
 
 Drag anywhere on the stick pad to steer; tap **A · Throw** with another finger while aiming. Watch the TV for menus. Refresh the same tab to reconnect. After 250 ms without input controls go neutral; after three seconds the game drops the device. In Recovery, select a missing orc and press A to reclaim it. After 30 seconds away you may need a new scan in the hall or check.
 
-Everyone browses the same two-row roster independently. Your player badge follows your selection. Locked portraits show the required wave on your card. Confirm to ready up, or open Customize to change skin and coat colours. Up/down selects a row, left/right changes it. Choose a profile first to save colours, or stay a guest. Confirm saves; Back cancels. Each recruit keeps their signature gear.
+Everyone browses the same three-row roster of 30 orcs independently. Your player badge follows your selection. Locked portraits show the required wave on your card. Confirm to ready up, or open Customize to change skin and coat colours. Up/down selects a row, left/right changes it. Choose a profile first to save colours, or stay a guest. Confirm saves; Back cancels. Each recruit keeps their signature gear.
 
 | Layout | Customize | Captain setup |
 | --- | --- | --- |
@@ -64,7 +66,7 @@ Everyone browses the same two-row roster independently. Your player badge follow
 | Arrows | Delete | End |
 | IJKL | M | N |
 
-Four recruits start unlocked. Pip adds one free item to the supply at its source every 15 seconds. Zip moves 18% faster and has a one-in-three chance of stumbling every six seconds of movement. Brick carries an extra item at a slower pace. Grunt has standard handling. Clearing waves unlocks another 16 recruits through wave 20. Your saved best wave counts automatically. The gold chests show earned rewards without an extra confirmation.
+Four recruits start unlocked. Pip adds one free item to the supply at its source every 15 seconds. Zip moves 18% faster and has a one-in-three chance of stumbling every six seconds of movement. Brick carries an extra item at a slower pace. Grunt has standard handling. Clearing waves unlocks another 26 recruits through wave 20. Your saved best wave counts automatically. The gold chests show earned rewards without an extra confirmation.
 
 ### Courtyards and teamwork
 
@@ -78,7 +80,7 @@ Follow the green pennants for gathering, purple for processing and blue for craf
 
 Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Stand at the tool in front of the station to clear the jam faster. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
 
-Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. Leave the last seat and press Back again to return to the title.
+Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain and confirms **Choose Characters** when everyone has joined. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. Leave the last seat and press Back again to return to the title.
 
 ### First shift
 

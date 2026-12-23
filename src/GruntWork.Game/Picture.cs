@@ -32,7 +32,7 @@ internal sealed partial class Picture
         if (game.Page != Page.Yard) d.Scene(backdrop);
         if (game.Page is not (Page.Title or Page.Yard))
         {
-            d.Opacity = game.Page == Page.Lobby ? .36f : .77f;
+            d.Opacity = game.Page is Page.Lobby or Page.Tavern ? .36f : .77f;
             d.Box(0, 0, 1280, 720, Black);
             d.Opacity = 1;
         }
@@ -47,6 +47,7 @@ internal sealed partial class Picture
                 ConfirmPrompt("SELECT", 565, 662);
                 d.Text("1 - 6 GRUNTS", 789, 654, 2, Gold);
                 break;
+            case Page.Tavern: Tavern(); break;
             case Page.Lobby: Lobby(); break;
             case Page.Check: Check(readings); break;
             case Page.Settings:

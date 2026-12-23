@@ -17,6 +17,7 @@ public class SoloTests(ITestOutputHelper output)
         void Tap(bool start = false) { Send(default, !start, start); Send(); }
         Tap();
         Tap();
+        Tap();
         if (relaxed)
         {
             game.Tick([new("WASD", "WASD", default, Setup: true)]);

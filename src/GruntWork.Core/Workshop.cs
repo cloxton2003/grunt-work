@@ -161,6 +161,7 @@ public sealed partial class Siege
     }
 
     public const int DropRadius = 54;
+    public const int GatherRadius = 42;
 
     private void Transfer(Worker w)
     {
@@ -183,7 +184,10 @@ public sealed partial class Siege
                 }
                 continue;
             }
-            if (distance < nearest && distance < (w.Focus == pad ? 45 : 36))
+            bool inReach = pad.Job == Job.Gather
+                ? distance <= GatherRadius
+                : distance < (w.Focus == pad ? 45 : 36);
+            if (distance < nearest && inReach)
             {
                 nearest = distance;
                 focus = pad;

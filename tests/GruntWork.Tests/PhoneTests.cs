@@ -136,11 +136,13 @@ public class PhoneTests
         }
         await ConfirmAll(first);
         Assert.Equal(5, game.Team.Members.Count);
-        Assert.Equal("Lobby:3", await Send(first));
+        Assert.Equal("Tavern:3", await Send(first));
         using var refreshed = new ClientWebSocket();
         Assert.Equal(token, await Pair(refreshed, token));
         Tick();
         Assert.Equal(5, game.Team.Members.Count);
+        Tick(true);
+        Tick();
         await ConfirmAll(refreshed);
         Assert.True(game.AllReady);
         Tick(true);

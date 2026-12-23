@@ -14,12 +14,13 @@ public sealed partial class Siege
     public const int RallyCost = 2 * TickRate;
     public int RallyCharge { get; private set; }
     public int RallyTicks { get; private set; }
+    public bool BandOccupied => Crew.Any(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48);
 
     private void RallyBand()
     {
         if (RallyTicks > 0) RallyTicks--;
         if (Clock < 0 || RallyCharge == RallyCost) return;
-        if (!Crew.Any(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48))
+        if (!BandOccupied)
         {
             RallyCharge = 0;
             return;

@@ -21,7 +21,8 @@ internal sealed partial class Picture
         int markers = 0;
         foreach (var worker in world.Crew)
         {
-            bool close = System.Numerics.Vector2.DistanceSquared(worker.Position, pad.At) < 105 * 105;
+            float distance = System.Numerics.Vector2.DistanceSquared(worker.Position, pad.At);
+            bool close = pad.Job == Job.Gather ? distance <= Siege.GatherRadius * Siege.GatherRadius : distance < 105 * 105;
             bool accepts = world.Accepts(pad, worker.Cargo);
             bool useful = worker.Cargo == Item.None ? Suggested(world, worker) == pad : accepts;
             near |= close && (accepts || take && stocked || pad.Job == Job.Work);
@@ -29,8 +30,12 @@ internal sealed partial class Picture
                 (worker.Cargo == pad.Item || pad.Job == Job.Input && worker.Cargo == pad.Machine?.Recipe.Second))
                 blocked = true;
             if (!useful) continue;
-            int offset = markers == 0 ? 0 : (markers % 2 == 1 ? -1 : 1) * ((markers + 1) / 2) * 16;
-            d.Mark(worker.Seat.Number, x + offset, y + 26, 7);
+            int slot = pad.Job == Job.Gather ? markers % 3 : markers;
+            int offset = (slot % 2 == 1 ? -1 : 1) * ((slot + 1) / 2) * 16;
+            if (pad.Job == Job.Gather)
+                d.Mark(worker.Seat.Number, x + offset, y + (markers < 3 ? 13 : 30), 7);
+            else
+                d.Mark(worker.Seat.Number, x + offset, y + 26, 7);
             markers++;
         }
         if (pad.Job == Job.Caravan)
@@ -49,7 +54,7 @@ internal sealed partial class Picture
         int signX = x + 26 * post;
         int signY = y - (pad.Job is Job.Tower or Job.Gate or Job.Trap ? 32 : 48);
         d.Rod(signX, signY, signX, y, 6, 0x784223);
-        Shadow(x, y + 9, 40, 10);
+        Shadow(x, pad.Job == Job.Gather ? y - 10 : y + 9, 40, 10);
         switch (pad.Job)
         {
             case Job.Input:
@@ -70,8 +75,8 @@ internal sealed partial class Picture
                 d.Label(amount.ToString(), x, y - 1, 2, amount > 0 ? Cream : Muted);
                 break;
             case Job.Gather:
-                Source(pad.Item, x, y);
-                if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 4, 2);
+                Source(pad.Item, x, y - 19);
+                if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
                 break;
             case Job.Tower:
                 d.Sprite(docks, Barrel, x, y - 5, 44, 48);

@@ -36,9 +36,10 @@ internal sealed partial class Picture
         {
             if (pad.Job != Job.Gather || !world.Active(pad)) continue;
             int x = (int)pad.At.X, y = (int)pad.At.Y;
-            d.Opacity = .48f;
-            d.Oval(x, y, 75, 41, 0x51602b);
-            d.Opacity = 1;
+            const int radius = Siege.GatherRadius;
+            d.Oval(x, y, radius, radius, Black);
+            d.Oval(x, y, radius - 2, radius - 2, Gold);
+            d.Oval(x, y, radius - 5, radius - 5, 0x51602b);
             Pennant(x + (x < 640 ? -53 : 53), y - 4, 0x52772c, pad.Item);
         }
     }

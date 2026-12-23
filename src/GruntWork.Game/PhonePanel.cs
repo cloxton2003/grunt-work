@@ -14,7 +14,8 @@ internal sealed class PhonePanel : IDisposable
     public void Poll(bool pressed, Session game, List<Reading> devices)
     {
         long now = Environment.TickCount64;
-        if (game.Page is not (Page.Check or Page.Lobby)) open = false;
+        if (game.Page == Page.Tavern) open = true;
+        else if (game.Page != Page.Check) open = false;
         else if (pressed && !held) open = !open;
         held = pressed;
         if (open && now >= renew)
@@ -35,6 +36,7 @@ internal sealed class PhonePanel : IDisposable
             {
                 System.Diagnostics.Debug.WriteLine(error);
                 Dispose();
+                renew = now + 5_000;
             }
         }
         if (!open) renew = 0;
@@ -43,29 +45,39 @@ internal sealed class PhonePanel : IDisposable
 
     public void Draw(Ink ink, Page page)
     {
-        if (!open || page is not (Page.Check or Page.Lobby)) return;
+        if (page == Page.Tavern)
+        {
+            if (!open) return;
+            DrawCode(1080, 298, 306);
+            if (host != null) ink.Label(host.Address.ToUpperInvariant(), 1080, 464, 2, Teal, 310);
+            return;
+        }
+        if (!open || page != Page.Check) return;
         ink.Panel(370, 70, 540, 590, Gold, 0x102823);
         ink.Label("JOIN WITH PHONE", 640, 96, 5, Gold);
-        if (code == null)
+        DrawCode(640, 350, 400);
+        ink.Label("SAME WI-FI   /   SCAN THEN TAP JOIN", 640, 565, 3, Cream, 500);
+        if (host != null) ink.Label(host.Address.ToUpperInvariant(), 640, 540, 2, Teal);
+        ink.Label("ALLOW GAME ON PRIVATE NETWORKS IN FIREWALL", 640, 600, 2, Gold, 510);
+        ink.Label("RB OR F2   /   CLOSE", 640, 628, 3, Teal);
+
+        void DrawCode(int center, int middle, int width)
         {
-            ink.Label("COULD NOT START PHONE HOST", 640, 315, 3, Red);
-            ink.Label("CHECK WI-FI THEN REOPEN THIS PANEL", 640, 355, 2);
-        }
-        else
-        {
+            if (code == null)
+            {
+                ink.Label("PHONE HOST UNAVAILABLE", center, middle - 20, 2, Red, width);
+                ink.Label("CHECK WI-FI AND RETRY", center, middle + 12, 2, Cream, width);
+                return;
+            }
             var rows = code.ModuleMatrix;
-            int size = 400 / rows.Count;
+            int size = width / rows.Count;
             int edge = rows.Count * size;
-            int left = 640 - edge / 2, top = 350 - edge / 2;
+            int left = center - edge / 2, top = middle - edge / 2;
             ink.Box(left, top, edge, edge, 0xffffff);
             for (int y = 0; y < rows.Count; y++)
                 for (int x = 0; x < rows.Count; x++)
                     if (rows[y][x]) ink.Box(left + x * size, top + y * size, size, size, 0);
         }
-        ink.Label("SAME WI-FI   /   SCAN THEN TAP JOIN", 640, 565, 3, Cream, 500);
-        if (host != null) ink.Label(host.Address.ToUpperInvariant(), 640, 540, 2, Teal);
-        ink.Label("ALLOW GAME ON PRIVATE NETWORKS IN FIREWALL", 640, 600, 2, Gold, 510);
-        ink.Label("RB OR F2   /   CLOSE", 640, 628, 3, Teal);
     }
 
     public void Dispose()

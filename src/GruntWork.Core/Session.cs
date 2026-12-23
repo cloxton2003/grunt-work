@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace GruntWork.Core;
 
-public enum Page { Title, Lobby, Check, Yard, Settings, Pause, Recovery, Results, Cards, Vote }
+public enum Page { Title, Lobby, Check, Yard, Settings, Pause, Recovery, Results, Cards, Vote, Tavern }
 public enum Mode { Quick, Full, Practice, Campaign }
 
 public sealed partial class Session(Preferences preferences, bool diagnostic = false, int seed = 37)
@@ -26,8 +26,14 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private static int Wrap(int value, int count) => (value + count) % count;
     private void Go(Page page)
     {
-        if (page == Page.Lobby)
-            foreach (var seat in Team.Members) seat.Ready = false;
+        if (page == Page.Tavern)
+        {
+            foreach (var seat in Team.Members)
+            {
+                seat.Ready = false;
+                seat.Panel = LobbyPanel.Browse;
+            }
+        }
         Page = page;
         Cursor = 0;
         Input.Guard();
@@ -48,9 +54,10 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         Input.Sample(devices, Settings.DeadZone / 100f);
         if (Team.Disconnect(Input))
         {
-            if (Page is Page.Check or Page.Lobby or Page.Title)
+            if (Page is Page.Check or Page.Lobby or Page.Tavern or Page.Title)
             {
                 foreach (var lost in Missing) Team.Drop(lost);
+                if (Page == Page.Lobby && Team.Captain == null) Go(Page.Tavern);
             }
             else
             {
@@ -69,12 +76,13 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 if (Cursor <= (int)Mode.Campaign)
                 {
                     Mode = (Mode)Cursor;
-                    Go(Page.Lobby);
+                    Go(Page.Tavern);
                 }
                 else if (Cursor == 4) Go(Page.Check);
                 else if (Cursor == 5) OptionsFrom(Page);
                 else Exit = true;
                 break;
+            case Page.Tavern:
             case Page.Lobby:
             case Page.Check:
                 Lobby(lead);
@@ -91,7 +99,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                         case 1: Begin(); break;
                         case 2: Team.Pass(); Input.Guard(); break;
                         case 3: OptionsFrom(Page); break;
-                        case 4: Go(Page.Lobby); break;
+                        case 4: Go(Page.Tavern); break;
                         case 5: Exit = true; break;
                     }
                 break;
@@ -139,12 +147,22 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             return;
         }
         var captain = Team.Captain;
+        if (Page == Page.Lobby && lead.B && captain is { Ready: false, Panel: LobbyPanel.Browse })
+        {
+            Go(Page.Tavern);
+            return;
+        }
         bool begin = Page == Page.Lobby && AllReady && (lead.A || lead.Start);
         foreach (var (id, cmd) in Input.Frame)
         {
             if (Team.Find(id) is not Seat seat)
             {
-                if (cmd.A) Team.Join(id);
+                if (Page != Page.Lobby && cmd.A) Team.Join(id);
+                continue;
+            }
+            if (Page == Page.Tavern)
+            {
+                if (cmd.B) Team.Drop(seat);
                 continue;
             }
             if (Page == Page.Lobby && seat.Ready)
@@ -165,6 +183,8 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 default: Browse(seat, cmd); break;
             }
         }
+        if (Page == Page.Tavern && captain != null && captain == Team.Captain && (lead.A || lead.Start))
+            Go(Page.Lobby);
         if (begin && captain == Team.Captain && AllReady) Begin();
     }
 
@@ -285,11 +305,11 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         if (Page == Page.Results)
         {
             Cursor = Wrap(Cursor + lead.Direction, Results.Length);
-            if (lead.B) Go(Page.Lobby);
+            if (lead.B) Go(Page.Tavern);
             else if (lead.A || lead.Start)
             {
                 if (Cursor == 0) Begin();
-                else if (Cursor == 1) Go(Page.Lobby);
+                else if (Cursor == 1) Go(Page.Tavern);
                 else
                 {
                     foreach (var s in Team.Members.ToArray()) Team.Drop(s);

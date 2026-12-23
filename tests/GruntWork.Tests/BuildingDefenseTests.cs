@@ -116,12 +116,16 @@ public class BuildingDefenseTests
         AdvanceTo(world, 0);
         Assert.Equal(0, world.RallyCharge);
         AdvanceTo(world, 50);
+        Assert.True(world.BandOccupied);
         worker.Position = new(640, 490);
         world.Tick(_ => default);
+        Assert.False(world.BandOccupied);
         Assert.Equal(0, world.RallyCharge);
         worker.Position = world.Band;
         AdvanceTo(world, world.Clock + Siege.RallyCost);
         Assert.Equal(10 * Siege.TickRate, world.RallyTicks);
+        worker.Position = new(640, 490);
+        Assert.False(world.BandOccupied);
         AdvanceTo(world, world.Clock + 13 * Siege.TickRate);
         Assert.Equal(0, world.RallyTicks);
         world.Next();

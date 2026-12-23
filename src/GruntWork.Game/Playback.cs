@@ -100,6 +100,7 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
             return new(id, id, Vector2.Normalize(toCart));
         }
         if (session.Page == Page.Title) return new(id, id, full && i == 0 && frame == 2 ? Vector2.UnitY : default, i == 0 && frame == 4);
+        if (session.Page == Page.Tavern) return new(id, id, default, frame == 4 || i == 0 && frame == 6);
         if (session.Page == Page.Lobby)
         {
             bool captain = i == 0;
@@ -116,7 +117,7 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
                 if (frame % 2 == 0 && frame >= 6 && frame < 6 + steps * 2) move = Vector2.UnitX;
                 if (frame % 2 == 0 && frame >= 14 && frame < 14 + steps * 2) move = -Vector2.UnitX;
             }
-            return new(id, id, move, frame == 4 || captain && frame is 12 or 23,
+            return new(id, id, move, captain && frame is 12 or 23,
                 Start: frame == 21, Customize: captain && !relaxed && frame == 10,
                 Setup: captain && relaxed && frame == 6);
         }

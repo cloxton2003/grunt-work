@@ -10,6 +10,7 @@ public class RecruitTests
         var game = new Session(new() { Best = best });
         Tap(game, confirm: true);
         Tap(game, confirm: true);
+        Tap(game, confirm: true);
         for (int i = 0; i < index; i++) Tap(game, right: true);
         Tap(game, start: true);
         if (game.AllReady) Tap(game, confirm: true);
@@ -27,6 +28,7 @@ public class RecruitTests
     {
         Assert.Equal(Roster.All.Length, Roster.All.DistinctBy(r => (r.Look.Hat, r.Look.Trinket)).Count());
         var game = new Session(new());
+        Tap(game, confirm: true);
         Tap(game, confirm: true);
         Tap(game, confirm: true);
         Tap(game, right: true);
@@ -61,6 +63,7 @@ public class RecruitTests
             game.Tick([first, second]);
         }
         Step(first with { A = true }, second with { A = true });
+        Step(first with { A = true }, second);
         Step(first with { Stick = Vector2.UnitY }, second with { Stick = Vector2.UnitX });
         Step(first with { A = true }, second with { Customize = true });
         var captain = game.Team.Members[0];
@@ -80,6 +83,7 @@ public class RecruitTests
     [Fact]
     public void EveryRecruitUsesExistingBestAndStartsWithNoPaidPicks()
     {
+        Assert.Equal(30, Roster.All.Length);
         Assert.Equal(Roster.All.Length, Roster.All.DistinctBy(r => r.Talent).Count());
         for (int i = 0; i < Roster.All.Length; i++)
         {

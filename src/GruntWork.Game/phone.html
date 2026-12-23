@@ -104,7 +104,7 @@ function connect() {
     confirmButton.disabled = full;
     confirmButton.classList.toggle('yard', page === 'Yard');
     confirmButton.textContent = page === 'Yard' ? 'A · Throw' :
-      number === '0' && ['Lobby','Check','Cards','Vote'].includes(page) ? 'A · Join' : 'A · Confirm';
+      number === '0' && ['Tavern','Check','Cards','Vote'].includes(page) ? 'A · Join' : 'A · Confirm';
   };
   ws.onclose = event => {
     if (socket !== ws) return;

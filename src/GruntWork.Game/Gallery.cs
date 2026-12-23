@@ -13,48 +13,41 @@ internal sealed partial class Picture
         var members = game.Team.Members;
         var captain = game.Team.Captain;
         d.Panel(18, 16, 1244, 58, Gold, Pine);
-        d.Text("CHOOSE YOUR ORC", 46, 29, 4, Gold, false);
-        d.Label("RB / F2   JOIN WITH PHONE", 432, 36, 2, Teal, 212);
+        d.Text("02  CHOOSE YOUR ORC", 46, 29, 4, Gold, false);
         d.Text($"{game.Mode}  /  {game.Map}  /  {(game.Relaxed ? "RELAXED" : "STANDARD")}",
             748, 36, 2, Cream, max: 390);
         CheckMark(1040, 45);
-        d.Text($"{members.Count(s => s.Ready)}/6 READY", 1146, 34, 3);
+        d.Text($"{members.Count(s => s.Ready)}/{members.Count} READY", 1146, 34, 3);
 
-        for (int n = 0; n < 6; n++)
+        int rows = members.Count <= 3 ? 1 : 2;
+        int columns = (members.Count + rows - 1) / rows;
+        for (int i = 0; i < members.Count; i++)
         {
-            int x = 18 + n % 3 * 417, y = 79 + n / 3 * 157;
-            var seat = members.FirstOrDefault(s => s.Number == n);
-            bool editing = seat != null && seat.Panel != LobbyPanel.Browse;
-            d.Panel(x, y, 410, 153, editing ? Seats[n] : Gold, Pine);
-            d.Box(x + 6, y + 9, 7, 135, Seats[n]);
-            if (seat == null)
-            {
-                d.Label("+", x + 205, y + 37, 4, Brass);
-                ConfirmPrompt("JOIN", x + 221, y + 100);
-            }
-            else
-            {
-                var outfit = seat.Panel == LobbyPanel.Colours ? seat.Draft : seat.Look;
-                Orc(outfit, x + 94, y + 199, 23, cropBottom: y + 146);
-                if (editing) Editor(seat, x + 176, y);
-                else Details(seat, x + 176, y);
-            }
-            Badge(n, x + 7, y + 7);
-            if (seat != null && seat == captain) Crown(x + 31, y + 46);
+            var seat = members[i];
+            int row = i / columns;
+            int width = 1251 / Math.Min(columns, members.Count - row * columns);
+            int x = 18 + i % columns * width, y = 79 + row * 155;
+            int height = 310 / rows - 4;
+            int center = x + (width - 7) / 2;
+            bool large = rows == 1;
+            d.Panel(x, y, width - 7, height, Seats[seat.Number], Pine);
+            var outfit = seat.Panel == LobbyPanel.Colours ? seat.Draft : seat.Look;
+            int bottom = y + (large ? 180 : 144);
+            Orc(outfit, center - 116, bottom + (large ? 76 : 58), large ? 28 : 21, cropBottom: bottom);
+            Badge(seat.Number, x + 7, y + 7);
+            if (seat == captain) Crown(x + 59, y + 20);
+            if (seat.Panel != LobbyPanel.Browse) Editor(seat, center - 25, y + (height - 151) / 2);
+            else Details(seat, center, y, large);
         }
 
-        d.Panel(18, 397, 1244, 248, Gold, Pine);
+        d.Panel(18, 390, 1244, 255, Gold, Pine);
         for (int i = 0; i < Roster.All.Length; i++)
-            Portrait(i, 29 + i % Roster.Columns * 122, 407 + i / Roster.Columns * 115);
+            Portrait(i, 29 + i % Roster.Columns * 122, 396 + i / Roster.Columns * 82);
 
         d.Panel(18, 650, 1244, 56, Brass, Pine);
-        var keys = KeysFor(captain?.Device ?? "WASD");
-        if (captain == null)
-        {
-            ConfirmPrompt("JOIN", 560, 677);
-            Prompt(Glyph.Esc, "TITLE", 760, 677);
-        }
-        else if (game.AllReady)
+        if (captain == null) return;
+        var keys = KeysFor(captain.Device);
+        if (game.AllReady)
         {
             Prompt(keys.Confirm, $"P{captain.Number + 1} BEGIN", 450, 677);
             Prompt(keys.Back, "EDIT", 730, 677);
@@ -66,22 +59,27 @@ internal sealed partial class Picture
             Prompt(keys.Confirm, "READY", 318, 677);
             Prompt(keys.Customize, "CUSTOMIZE", 503, 677);
             Prompt(keys.Setup, $"P{captain.Number + 1} SETUP", 759, 677);
-            Prompt(keys.Back, "BACK", 1017, 677);
+            Prompt(keys.Back, captain.Ready ? "EDIT" : "TAVERN", 1017, 677);
         }
     }
 
-    private void Details(Seat seat, int x, int y)
+    private void Details(Seat seat, int center, int y, bool large)
     {
         var recruit = seat.Character;
-        d.Text(recruit.Name, x, y + 13, 4, Cream, false, 177);
-        if (seat.Ready) CheckMark(x + 204, y + 29);
-        else if (recruit.Wave <= game.Settings.Best) Icon(KeysFor(seat.Device).Customize, x + 204, y + 29);
-        d.Text(recruit.Talent.ToString(), x, y + 48, 3, Gold, false, 211);
-        d.Text(recruit.Benefit, x, y + 75, 3, Teal, false, 214);
-        d.Text(recruit.Quirk, x, y + 102, 2, Cream, false, 214);
         bool locked = recruit.Wave > game.Settings.Best;
-        d.Text(locked ? $"BEAT WAVE {recruit.Wave}" : Description(recruit.Talent),
-            x, y + 123, 2, locked ? Gold : Cream, false, 216);
+        bool drawback = recruit.Pace < 1 || recruit.Talent == Talent.Speedy;
+        int x = center + 79;
+        d.Label(seat.Ready ? "READY" : "CHOOSING", x, y + 12, 2, seat.Ready ? Lime : Cream);
+        d.Label(recruit.Name, x, y + (large ? 50 : 34), large ? 5 : 3, Cream, 210);
+        d.Label(recruit.Talent.ToString(), x, y + (large ? 101 : 61), 3, Gold, 210);
+        if (large) d.Box(center - 182, y + 182, 364, 3, Brass);
+        int axis = large ? center : x;
+        int width = large ? 365 : 216;
+        d.Label(recruit.Benefit, axis, y + (large ? 194 : 85), large ? 4 : 2, Lime, width);
+        d.Label((drawback ? "- " : "") + recruit.Quirk, axis, y + (large ? 235 : 106),
+            large ? 3 : 2, drawback ? Red : Cream, width);
+        d.Label(locked ? $"BEAT WAVE {recruit.Wave}" : Description(recruit.Talent),
+            large ? center : x, y + (large ? 271 : 126), 2, locked ? Gold : Teal, width);
     }
 
     private void Editor(Seat seat, int x, int y)
@@ -115,22 +113,22 @@ internal sealed partial class Picture
         var first = game.Team.Members.FirstOrDefault(s => s.RecruitIndex == index);
         bool locked = recruit.Wave > game.Settings.Best;
         uint rim = first == null ? Brass : Seats[first.Number];
-        d.Panel(x, y, 119, 112, rim, first == null ? Pine : 0x38493b);
+        d.Panel(x, y, 119, 79, rim, first == null ? Pine : 0x38493b);
         if (locked) d.Opacity = .38f;
-        Orc(recruit.Look, x + 59, y + 151, 17, cropBottom: y + 105);
+        Orc(recruit.Look, x + 59, y + 108, 12, cropBottom: y + 73);
         d.Opacity = 1;
         if (locked)
         {
-            d.Oval(x + 96, y + 83, 8, 9, Gold);
-            d.Oval(x + 96, y + 83, 5, 6, Pine);
-            d.Box(x + 86, y + 83, 20, 15, Gold);
-            d.Box(x + 94, y + 87, 4, 7, Black);
+            d.Oval(x + 96, y + 54, 8, 9, Gold);
+            d.Oval(x + 96, y + 54, 5, 6, Pine);
+            d.Box(x + 86, y + 54, 20, 15, Gold);
+            d.Box(x + 94, y + 58, 4, 7, Black);
         }
         int slot = 0;
         foreach (var seat in game.Team.Members)
         {
             if (seat.RecruitIndex != index) continue;
-            Badge(seat.Number, x + 6 + slot % 3 * 36, y + 6 + slot / 3 * 77);
+            Badge(seat.Number, x + 6 + slot % 3 * 36, y + 6 + slot / 3 * 44);
             slot++;
         }
     }
@@ -159,22 +157,22 @@ internal sealed partial class Picture
         Talent.Steady => "GOOD AT ANY JOB",
         Talent.Cute => "RANDOM SUPPLIES",
         Talent.Speedy => "FAST ON LONG RUNS",
-        Talent.Hauler => "MAKE FEWER TRIPS",
-        Talent.Smith => "SMELT ORE FASTER",
-        Talent.Medic => "FIX MORE PER KIT",
-        Talent.Scout => "REACH MORE DOCKS",
-        Talent.Logger => "CUT EXTRA TIMBER",
-        Talent.Miner => "MINE EXTRA ORE",
-        Talent.Chef => "BURN MORE FOES",
+        Talent.Hauler or Talent.Courier => "MAKE FEWER TRIPS",
+        Talent.Smith or Talent.Armorer => "SMELT ORE FASTER",
+        Talent.Medic or Talent.Mason => "FIX MORE PER KIT",
+        Talent.Scout or Talent.Ranger => "REACH MORE DOCKS",
+        Talent.Logger or Talent.Woodcutter => "CUT EXTRA TIMBER",
+        Talent.Miner or Talent.Prospector => "MINE EXTRA ORE",
+        Talent.Chef or Talent.Brewer => "BURN MORE FOES",
         Talent.Fletcher => "CRAFT MORE ARROWS",
         Talent.Sprinter => "RUN BACK FASTER",
-        Talent.Sniper => "HIT AN EXTRA FOE",
+        Talent.Sniper or Talent.Archer => "HIT AN EXTRA FOE",
         Talent.Foreman => "CRAFT FASTER",
         Talent.Porter => "THROW TWICE AS FAR",
         Talent.Furnace => "NO FORGE NEEDED",
         Talent.Lucky => "MORE LOGS OR ORE",
-        Talent.Coach => "BOOST TEAMMATES",
-        Talent.Trapper => "ADD GATE SPIKES",
+        Talent.Coach or Talent.Captain => "BOOST TEAMMATES",
+        Talent.Trapper or Talent.Guardian => "ADD GATE SPIKES",
         Talent.Royal => "STOCK THE RESERVE",
         _ => throw new ArgumentOutOfRangeException(nameof(talent))
     };

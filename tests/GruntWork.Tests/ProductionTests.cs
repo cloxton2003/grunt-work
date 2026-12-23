@@ -26,6 +26,27 @@ public class ProductionTests
         Grunt.Position = yard.Pads.First(p => p.Job == job && p.Item == item).At;
         Wait(ticks);
     }
+    [Theory]
+    [InlineData(Item.Log)]
+    [InlineData(Item.Ore)]
+    [InlineData(Item.Tar)]
+    public void GatherStartsAndStopsAtThePaintedEdge(Item item)
+    {
+        var team = new Party();
+        team.Join("A");
+        var world = new Siege(team, Mode.Practice, false, 22);
+        var worker = world.Crew[0];
+        var pad = world.Pads.Single(p => p.Job == Job.Gather && p.Item == item);
+        worker.Position = pad.At + Vector2.UnitX * Siege.GatherRadius;
+        world.Tick(_ => default);
+        Assert.Same(pad, worker.Focus);
+        Assert.True(worker.Progress > 0);
+        worker.Position += Vector2.UnitX;
+        world.Tick(_ => default);
+        Assert.Null(worker.Focus);
+        Assert.Equal(0, worker.Progress);
+    }
+
     [Fact]
     public void MineToOpeningVolley()
     {
