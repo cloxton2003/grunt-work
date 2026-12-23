@@ -5,23 +5,6 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
-    private static int Baseline(bool vote, int i) => vote ? (Fortress)i switch
-    {
-        Fortress.Gate => 160,
-        Fortress.Magazine => 24,
-        Fortress.Gears => 100,
-        _ => 0
-    } : (Perk)i switch
-    {
-        Perk.Back or Perk.Stitch => 2,
-        Perk.Boots => 100,
-        Perk.Vein or Perk.Lumber => 1,
-        Perk.Reach => 46,
-        Perk.Hands or Perk.Bellows => 300,
-        Perk.Patch => 30,
-        Perk.Fire => 36,
-        _ => 0
-    };
     private void Badge(bool vote, int index, int x, int y)
     {
         d.Oval(x, y, 30, 30, Black);
@@ -101,8 +84,6 @@ internal sealed partial class Picture
             {
                 int i = hand.Options[j], u = x + 9 + cw * j + cw / 2;
                 var upgrade = vote ? Catalog.Forts[i] : Catalog.Perks[i];
-                int level = vote ? world.Improvements[i] : w.Level((Perk)i);
-                int before = Baseline(vote, i) + level * upgrade.Step;
                 bool active = hand.Cursor == j;
                 d.Panel(u - cw / 2, y + 43, cw - 2, 173, active ? Cream : Slate, active ? color : 0x404b47);
                 Badge(vote, i, u, y + 82);
@@ -110,12 +91,7 @@ internal sealed partial class Picture
                 var words = upgrade.Name.Split(' ');
                 for (int k = 0; k < words.Length; k++) d.Text(words[k], u, y + 117 + 17 * k, 2, ink, true, cw - 23);
                 d.Text(upgrade.Benefit, u, y + 158, 2, ink, true, cw - 23);
-                string detail = !vote ? (Perk)i switch
-                {
-                    Perk.Toss => "DOUBLE", Perk.Smelt => "5 SEC", Perk.Luck => "1 IN 3",
-                    Perk.Rally => "+50%", Perk.Thorns => "3 HITS", _ => ""
-                } : "";
-                d.Text(detail.Length > 0 ? detail : $"{before}>{before + upgrade.Step}", u, y + 181, 3, active ? Black : Gold, true, cw - 23);
+                d.Text(upgrade.Detail, u, y + 181, 2, active ? Black : Gold, true, cw - 23);
                 if (vote && active) d.Mark(n, u + 32, y + 66, 10);
             }
         }
@@ -141,17 +117,10 @@ internal sealed partial class Picture
             d.Panel(x - 92, 160, 184, 226, Seats[w.Seat.Number]);
             d.Mark(w.Seat.Number, x, 186);
             Orc(w.Seat.Look, x, 298 + (win ? Wave(7, 6 + i) : 0), 10, 0, win ? 26 : 0);
-            (string name, int amount)[] highlights = [("REPAIRED",w.Restored),("GATHERED",w.Gathered),
-                ("DELIVERED",w.Delivered),("BUNDLES",w.Volleys),("BATCHES",w.Worked),("OIL",w.Oil)];
-            var best = highlights.MaxBy(s => s.amount);
-            string award = w.Passes >= 3 ? "TEAM PLAYER" : best.name switch
-            {
-                "REPAIRED" => "WALL DOCTOR", "GATHERED" => "HOARDER", "DELIVERED" => "EMPLOYEE OF THE MONTH",
-                "BATCHES" => "SHOP BOSS", "OIL" => "FRY COOK", _ => "ON BREAK"
-            };
-            d.Label(best.amount == 0 && w.Passes == 0 ? "ON BREAK" : award, x, 207, 2, Gold, 164);
-            d.Text(best.amount == 0 ? "ON DUTY" : best.name, x, 317, 3, Cream, true, 164);
-            d.Text(best.amount == 0 ? "GRUNT" : best.amount.ToString(), x, 349, 3, Gold);
+            var award = CrewAward.For(w);
+            d.Label(award.Title, x, 207, 2, Gold, 164);
+            d.Text(award.Stat, x, 317, 3, Cream, true, 164);
+            d.Text(award.Amount.ToString(), x, 349, 3, Gold);
         }
         Menu(Session.Results, 410);
         if (win) Payday(636, 60);

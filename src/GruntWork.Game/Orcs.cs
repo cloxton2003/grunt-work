@@ -15,6 +15,9 @@ internal sealed partial class Picture
     private void Orc(Outfit look, int x, int y, int size, int stride = 0, int arm = 0, int face = 1, int? cropBottom = null)
     {
         float scale = size / 10f;
+        // Keep the feet anchored and scale the whole outfit, including portrait crops.
+        float breadth = look.Trinket switch { 1 => 1.27f, 2 => .88f, 3 => 1.12f, _ => 1 };
+        scale *= look.Trinket switch { 1 => .92f, 2 => 1.07f, 3 => .86f, _ => 1 };
         float bob = Math.Abs(stride) * .6f;
         void Part(Rectangle source, float dx, float dy, float width, float height,
             bool mirror = false, float angle = 0, bool dyed = false)
@@ -31,8 +34,8 @@ internal sealed partial class Picture
                     height = visible;
                 }
             }
-            d.Sprite(dyed ? outfits : crew, source, x + dx * scale * face, y + dy * scale,
-                width * scale, height * scale, mirror != (face < 0), angle * face);
+            d.Sprite(dyed ? outfits : crew, source, x + dx * scale * breadth * face, y + dy * scale,
+                width * scale * breadth, height * scale, mirror != (face < 0), angle * face);
         }
 
         for (int side = -1; side <= 1; side += 2)

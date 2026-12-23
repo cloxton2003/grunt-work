@@ -9,8 +9,8 @@ internal static class Costumes
 {
     private const int Width = 896, Height = 360;
     private static readonly Color[] Skin = [
-        new(178, 189, 73), new(82, 180, 148), new(121, 164, 207),
-        new(214, 143, 77), new(192, 134, 185), new(195, 196, 124)
+        new(178, 189, 73), new(38, 205, 159), new(81, 152, 241),
+        new(242, 111, 47), new(204, 88, 209), new(248, 208, 91)
     ];
     private static readonly Color[] Coat = [
         new(198, 62, 40), new(53, 123, 170), new(139, 77, 153),

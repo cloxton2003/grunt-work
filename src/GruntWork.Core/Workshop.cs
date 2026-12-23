@@ -160,6 +160,8 @@ public sealed partial class Siege
         w.Position = position;
     }
 
+    public const int DropRadius = 54;
+
     private void Transfer(Worker w)
     {
         if (w.Focus?.Job != Job.Work && w.Repairing == null) w.Stroke = 0;
@@ -171,7 +173,7 @@ public sealed partial class Siege
             float distance = Vector2.Distance(w.Position, pad.At);
             if (pad.Job is Job.Input or Job.Tower or Job.Gate or Job.Trap or Job.Caravan)
             {
-                if (distance <= 46 + 15 * w.Level(Perk.Reach) && Accepts(pad, w.Cargo))
+                if (distance <= DropRadius + 15 * w.Level(Perk.Reach) && Accepts(pad, w.Cargo))
                 {
                     Deposit(w, pad);
                     w.Repairing = null;
@@ -239,7 +241,7 @@ public sealed partial class Siege
         if (!harvest) Events.Add(new(Sound.Pickup, w.Position));
     }
 
-    private void Deposit(Worker w, Pad pad)
+    private void Deposit(Worker w, Pad pad, bool thrown = false)
     {
         int amount = 0;
         while (amount < w.Count && Accepts(pad, w.Cargo))
@@ -269,6 +271,19 @@ public sealed partial class Siege
             }
             amount++;
         }
+        if (Practice && pad.Job == Job.Input)
+        {
+            if (w.Cargo == Item.Ore) suppliedForge = true;
+            if (pad.Machine?.Recipe.Product == Item.Arrows)
+            {
+                if (w.Cargo == Item.Iron) suppliedIron = true;
+                if (w.Cargo == Item.Log) suppliedLogs = true;
+            }
+        }
+        int flights = thrown ? 1 : amount;
+        for (int i = 0; i < flights; i++)
+            Throws.Add((w.Position, pad.At, w.Cargo, -4 * i));
+
         bool fullStack = amount == w.Capacity;
         w.Count -= amount;
         if (w.Count == 0)

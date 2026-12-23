@@ -27,7 +27,7 @@ internal sealed partial class Picture
         Item.Ore => new(331, 352, 276, 262),
         Item.Iron => new(634, 368, 302, 238),
         Item.Arrows => new(945, 345, 309, 278),
-        Item.Kit => new(16, 646, 286, 275),
+        Item.Kit => Hammer,
         Item.Tar => new(381, 648, 172, 277),
         Item.Oil => new(640, 630, 274, 299),
         _ => throw new ArgumentOutOfRangeException(nameof(item))
@@ -53,6 +53,8 @@ internal sealed partial class Picture
     private void Goods(Item item, int x, int y, int size = 16)
     {
         if (item == Item.None) return;
+        if (item == Item.Kit)
+            d.Sprite(workshop, Icon(Item.Log), x - size * .24f, y + size * .25f, size * 2.2f, size * 1.8f);
         var source = Icon(item);
         float ratio = size * 2.6f / Math.Max(source.Width, source.Height);
         d.Sprite(workshop, source, x, y, source.Width * ratio, source.Height * ratio);

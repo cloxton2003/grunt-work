@@ -47,7 +47,11 @@ The build copies the music tree. At startup the desktop game scans each folder (
 
 ### Hiring Hall
 
+**Tutorial:** Choose Practice + Tutorial for guided, loss-free drills. Prompts follow your crew from loading towers through crafting, gate repairs and oil. You can still explore or leave by cart at any time.
+
 **Join with Phone:** In Controller Check or the Hiring Hall press **RB** or **F2**. Scan the same QR on each phone using the PC's trusted private network (not isolated guest Wi-Fi). Use a regular browser tab and keep it awake. Scanning connects a controller; tap **A · Join** to take a seat. Press RB or F2 again to hide the panel. The code rotates in under two minutes. The local HTTP/WebSocket listener starts only on request and stops on exit. Traffic is not encrypted.
+
+**If scanning times out:** Open the address shown under the QR in the phone browser to check reachability. If the page fails to load, check that both devices share a trusted LAN and allow local network access in the browser. On Windows, set only your trusted home network to Private in Network & Internet settings. In Windows Defender Firewall, allow the exact executable you launch (for Steam, `artifacts/win-x64/GruntWork.exe`) on Private networks. Debug and published builds have separate rules. A matching inbound TCP block overrides an allow rule. Leave public networks blocked. Scan the QR again to pair.
 
 Drag anywhere on the stick pad to steer; tap **A · Throw** with another finger while aiming. Watch the TV for menus. Refresh the same tab to reconnect. After 250 ms without input controls go neutral; after three seconds the game drops the device. In Recovery, select a missing orc and press A to reclaim it. After 30 seconds away you may need a new scan in the hall or check.
 

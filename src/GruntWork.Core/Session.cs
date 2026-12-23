@@ -18,7 +18,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     public bool Exit, Dirty;
     private Page previous, interrupted, settingsParent;
     private readonly Random seeds = new(seed);
-    public static readonly string[] Title = ["QUICK SIEGE", "FULL SIEGE", "PRACTICE", "CAMPAIGN", "CONTROLLER CHECK", "SETTINGS", "QUIT"];
+    public static readonly string[] Title = ["QUICK SIEGE", "FULL SIEGE", "PRACTICE + TUTORIAL", "CAMPAIGN", "CONTROLLER CHECK", "SETTINGS", "QUIT"];
     public static readonly string[] Pause = ["RESUME", "RESTART", "PASS CROWN", "SETTINGS", "LOBBY", "QUIT"];
     public static readonly string[] Options = ["SFX VOLUME", "MUSIC VOLUME", "MUTE", "REDUCED MOTION", "SHAKE", "DEAD ZONE", "WINDOWED", "DONE"];
     public static readonly string[] Results = ["PLAY AGAIN", "LOBBY", "TITLE"];
@@ -181,7 +181,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         {
             seat.RecruitIndex = Wrap(seat.RecruitIndex + cmd.X + cmd.Y * Roster.Columns, Roster.All.Length);
             seat.Profile = -1;
-            seat.Look = seat.Character.Look;
+            seat.Look = seat.BaseLook;
         }
         if (seat.Character.Wave > Settings.Best) return;
         if (cmd.Customize)
@@ -223,7 +223,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 while (next >= 0 && Team.Members.Any(other => other != seat &&
                     (other.Profile == next || other.Panel == LobbyPanel.Colours && other.DraftProfile == next)));
                 seat.DraftProfile = next;
-                var colours = next < 0 ? seat.Character.Look : Settings.Profiles[next];
+                var colours = next < 0 ? seat.BaseLook : Settings.Profiles[next];
                 seat.Draft = look with { Skin = colours.Skin, Coat = colours.Coat };
                 break;
         }

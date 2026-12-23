@@ -17,7 +17,8 @@ internal sealed class PhoneHost : IAsyncDisposable
 
     public static IPAddress LanAddress()
     {
-        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces()
+            .OrderByDescending(a => a.NetworkInterfaceType == NetworkInterfaceType.Wireless80211))
         {
             if (adapter.OperationalStatus != OperationalStatus.Up ||
                 adapter.NetworkInterfaceType is not (NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211)) continue;

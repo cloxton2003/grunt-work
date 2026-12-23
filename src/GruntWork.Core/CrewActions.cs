@@ -77,7 +77,6 @@ public sealed partial class Siege
             && (w.Count == 0 || w.Cargo == sender.Cargo) && InReach(w.Position))
             .MinBy(w => Vector2.DistanceSquared(sender.Position, w.Position));
         Item cargo = sender.Cargo;
-        Vector2 end;
         if (receiver != null)
         {
             int amount = Math.Min(sender.Count, receiver.Capacity - receiver.Count);
@@ -91,7 +90,8 @@ public sealed partial class Siege
             }
             sender.Passes++;
             receiver.Say("GOT IT!");
-            end = receiver.Position;
+            var end = receiver.Position;
+            Throws.Add((sender.Position, end, cargo, 0));
             Events.Add(new(Sound.Pickup, end));
         }
         else
@@ -99,10 +99,8 @@ public sealed partial class Siege
             var pad = Pads.Where(p => Accepts(p, cargo) && InReach(p.At))
                 .MinBy(p => Vector2.DistanceSquared(sender.Position, p.At));
             if (pad == null) { sender.Say("TOO FAR!"); return; }
-            Deposit(sender, pad);
-            end = pad.At;
+            Deposit(sender, pad, thrown: true);
         }
-        Throws.Add((sender.Position, end, cargo, 0));
         sender.Say("CATCH!");
     }
 

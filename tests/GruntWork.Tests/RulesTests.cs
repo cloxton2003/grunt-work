@@ -15,6 +15,51 @@ public class RulesTests
     {
         for (int i = 0; i < frames; i++) siege.Tick(_ => default);
     }
+    [Fact]
+    public void StartingOutfitsDistinguishSeatsWithoutChangingTalents()
+    {
+        var team = new Party();
+        for (int i = 0; i < 6; i++) team.Join($"pad{i}");
+        Assert.Equal(6, team.Members.DistinctBy(seat => seat.Look).Count());
+        Assert.All(team.Members, seat => Assert.Equal(Talent.Steady, seat.Character.Talent));
+    }
+
+    [Fact]
+    public void WalkInDeliveryStreamsOnlyAcceptedItemsAndAdvancesPractice()
+    {
+        var yard = Solo();
+        var worker = yard.Crew[0];
+        var tower = yard.Pads.First(p => p.Job == Job.Tower);
+        worker.Position = tower.At + new Vector2(0, 55);
+        worker.Cargo = Item.Arrows;
+        worker.Count = 2;
+        Wait(yard, 1);
+        Assert.Empty(yard.Throws);
+        Assert.Contains("TOWER", yard.TutorialHint);
+        worker.Position = tower.At + new Vector2(0, 52);
+        Wait(yard, 1);
+        Assert.Equal(2, worker.Volleys);
+        Assert.Equal(2, yard.Throws.Count);
+        Assert.True(yard.Throws[0].Age > yard.Throws[1].Age);
+        Assert.Contains("MINE", yard.TutorialHint);
+        Wait(yard, 21);
+        Assert.Empty(yard.Throws);
+        Assert.Null(Solo(Mode.Quick).TutorialHint);
+    }
+
+    [Fact]
+    public void AwardsCompareJobsAndReportTheWinningStat()
+    {
+        var worker = Solo().Crew[0];
+        Assert.Equal("ON BREAK", CrewAward.For(worker).Title);
+        worker.Restored = 30;
+        worker.Volleys = 4;
+        worker.Delivered = 5;
+        Assert.Equal(new CrewAward("QUIVER KING", "BUNDLES", 4), CrewAward.For(worker));
+        worker.Passes = 6;
+        Assert.Equal(new CrewAward("TEAM PLAYER", "PASSES", 6), CrewAward.For(worker));
+    }
+
     [Theory]
     [InlineData(Item.Arrows)]
     [InlineData(Item.Log)]

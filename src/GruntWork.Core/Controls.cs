@@ -66,7 +66,7 @@ public sealed class Seat(int number, string device)
     public int Number { get; } = number;
     public string? Device { get; internal set; } = device;
     public int Profile = -1;
-    public Outfit Look = Roster.All[0].Look;
+    public Outfit Look = Outfit.Default(number);
     public bool Ready { get; internal set; }
     public LobbyPanel Panel { get; internal set; }
     public int Row { get; internal set; }
@@ -74,6 +74,7 @@ public sealed class Seat(int number, string device)
     public int DraftProfile { get; internal set; }
     public int RecruitIndex { get; internal set; }
     public Recruit Character => Roster.All[RecruitIndex];
+    public Outfit BaseLook => RecruitIndex == 0 ? Outfit.Default(Number) : Character.Look;
     public Vector2 Position = new(390 + number * 100, 500);
 }
 

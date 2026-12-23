@@ -95,9 +95,13 @@ internal sealed partial class Picture
         DrawCall();
         foreach (var flight in world.Throws)
         {
-            float t = game.Settings.ReducedMotion ? 1 : flight.Age / 16f;
-            var at = System.Numerics.Vector2.Lerp(flight.From, flight.To, t);
-            Goods(flight.Item, (int)at.X, (int)(at.Y - 30 - 260 * t * (1 - t)), 19);
+            if (flight.Age < 0) continue;
+            float t = game.Settings.ReducedMotion ? 1 : flight.Age / 15f;
+            float glide = t * t * (3 - 2 * t);
+            var at = System.Numerics.Vector2.Lerp(flight.From, flight.To, glide);
+            float lift = Math.Min(65, 24 + System.Numerics.Vector2.Distance(flight.From, flight.To) * .16f);
+            float height = 48 * (1 - t) + 10 + lift * 4 * t * (1 - t);
+            Goods(flight.Item, (int)at.X, (int)(at.Y - height), (int)(20 - 9 * t * t));
         }
         if (world.IncidentTicks > 0)
         {
@@ -119,6 +123,11 @@ internal sealed partial class Picture
         {
             d.Panel(415, 96, 450, 50);
             d.Text("STOCK CART / RETURN EMPTY-HANDED", 640, 112, 3, Gold, max: 424);
+        }
+        else if (world.Practice && world.TutorialHint is string hint)
+        {
+            d.Panel(305, 24, 670, 46);
+            d.Text(hint, 640, 39, 2, Gold, max: 646);
         }
         else if (world.Clock < 0) ConfirmPrompt("THROW", 1120, 115);
     }
