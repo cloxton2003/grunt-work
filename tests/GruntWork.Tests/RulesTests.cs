@@ -143,6 +143,7 @@ public class RulesTests
         Wait(siege, 1);
         Assert.Equal(220, siege.Health);
         Assert.Equal(85, w.Restored);
+        Assert.Single(siege.Events, fx => fx.Sound == Sound.GatePatch);
         Assert.Equal(0, w.Count);
         w.Cargo = Item.Kit;
         w.Count = 1;

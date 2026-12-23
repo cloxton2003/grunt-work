@@ -81,7 +81,7 @@ internal sealed partial class Picture
             case Job.Tower:
                 d.Sprite(docks, Barrel, x, y - 5, 44, 48);
                 var tower = world.Tower(pad.Side);
-                if (tower.Building.Damaged) RepairMarker(tower.Building, x + 43 * tower.Side, y);
+                if (tower.Building.Damaged) FireMarker(tower.Building, x + 43 * tower.Side, y);
                 int ammo = tower.Ammo;
                 if (ammo == 0) Stamp(Item.Arrows, x, y - 6);
                 else Stack(Item.Arrows, 1 + ammo / 8, x, y - 28, 13);
@@ -187,7 +187,7 @@ internal sealed partial class Picture
     {
         if (machine.Building.Damaged)
         {
-            RepairMarker(machine.Building, x, y - 8);
+            FireMarker(machine.Building, x, y - 8);
             return;
         }
         Shadow(x, y, 27, 8);

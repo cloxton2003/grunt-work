@@ -51,7 +51,7 @@ public class BuildingDefenseTests
         worker.Cargo = Item.Ore;
         worker.Count = 2;
         for (int i = 0; i < 25; i++) world.Tick(_ => default);
-        Assert.Contains(world.Events, fx => fx.Sound == Sound.Hammer && fx.OperatorSeat == 0);
+        Assert.Contains(world.Events, fx => fx.Sound == Sound.Splash && fx.OperatorSeat == 0);
         world.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
         Assert.Equal(25, tower.Building.Integrity);
         Assert.Null(worker.Repairing);
@@ -60,6 +60,7 @@ public class BuildingDefenseTests
         Assert.Equal(25, tower.Building.Integrity);
         worker.Position = tower.Building.Position;
         for (int i = 25; i < Building.Full; i++) world.Tick(_ => default);
+        Assert.Contains(world.Events, fx => fx.Sound == Sound.Quench);
         Assert.False(tower.Building.Damaged);
         Assert.False(tower.Building.Disabled);
         Assert.Equal(0, tower.Charge);

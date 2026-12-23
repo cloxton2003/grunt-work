@@ -58,8 +58,8 @@ internal sealed partial class Picture
         if (!building.Damaged) return;
         int clock = game.Settings.ReducedMotion ? 0 : time;
         float severity = 1 - (float)building.Integrity / Building.Full;
-        int size = 8 + (int)(severity * 12);
-        int count = building.Disabled ? 3 : 1;
+        int size = 4 + (int)(severity * 16);
+        int count = (int)Math.Ceiling(severity * 3);
         for (int i = 0; i < count; i++)
         {
             int u = x + (i == 0 ? 32 : i == 1 ? -30 : 2);
@@ -91,11 +91,52 @@ internal sealed partial class Picture
         }
     }
 
-    private void RepairMarker(Building building, int x, int y)
+    private void WaterPail(int x, int y)
+    {
+        d.Oval(x, y - 3, 9, 10, Black);
+        d.Oval(x, y - 3, 7, 8, Brass);
+        d.Box(x - 10, y - 5, 20, 15, Black);
+        d.Box(x - 8, y - 4, 16, 12, 0x975126);
+        d.Box(x - 8, y + 4, 16, 2, Brass);
+        d.Oval(x, y - 5, 11, 5, Cream);
+        d.Oval(x, y - 5, 10, 4, 0x37caff);
+        d.Oval(x - 3, y - 6, 4, 1, Cream);
+    }
+
+    private void WaterSplash(Effect fx, int age)
+    {
+        const int flight = 8;
+        if (fx.Sound == Sound.Splash)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                float t = (age - i) / (float)flight;
+                if (t < 0 || t > 1) continue;
+                var p = Vector2.Lerp(fx.Position, fx.Target, t);
+                p.Y -= 138 * t * (1 - t);
+                d.Oval((int)p.X, (int)p.Y, 8 - i, 6 - i, 0x34bfff);
+                d.Oval((int)p.X, (int)p.Y - 2, 3, 2, Cream);
+            }
+            age -= flight;
+            if (age < 0) return;
+        }
+        int x = (int)fx.Target.X, y = (int)fx.Target.Y;
+        d.Opacity = Math.Max(0, 1 - age / 21f);
+        for (int i = -3; i <= 3; i++)
+        {
+            int rise = age * (5 - Math.Abs(i)) - age * age / 5;
+            d.Oval(x + i * age, y - rise, 4, 5, i % 2 == 0 ? 0x61daffu : Cream);
+            if (i % 2 == 0)
+                d.Oval(x + i * 9 + age / 2, y - age * 2 + i * 4, 6 + age / 2, 6 + age / 2, 0xdaf5fa);
+        }
+        d.Opacity = 1;
+    }
+
+    private void FireMarker(Building building, int x, int y)
     {
         d.Oval(x, y, 16, 16, Black);
         d.Oval(x, y, 14, 14, building.Disabled ? Rust : Slate);
-        d.Sprite(workshop, Hammer, x, y, 23, 24);
+        WaterPail(x, y);
         Meter(x, y + 16, 46, (float)building.Integrity / Building.Full, Teal, 4);
     }
 }

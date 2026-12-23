@@ -54,6 +54,11 @@ internal sealed partial class Picture
         // Rotate about the fist, not the centre of the tool sprite.
         float wristX = x + face * scale * (22 + lift * .24f + 10 * MathF.Sin(lift * .061f));
         float wristY = y + crouch + scale * (-25 - lift * .48f + 10 * MathF.Cos(lift * .061f));
+        if (worker.Repairing != null)
+        {
+            WaterPail((int)wristX + face * 9, (int)wristY - 8);
+            return;
+        }
         float angle = .77f - .84f * windup + 1.15f * hit - .31f * recoil;
         if (stirring) angle = 2.23f + .38f * MathF.Sin(cycle);
         float reach = scale * 18;

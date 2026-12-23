@@ -57,6 +57,14 @@ internal sealed partial class Picture
                 if (worker.Character.Talent == Talent.Cute) reach *= .8f;
                 effect = fx with { Position = new(x + face * reach, worker.Position.Y - 15) };
             }
+            if (fx.Sound is Sound.Splash or Sound.Quench)
+            {
+                // Tower interactions happen at ground level, but the fire is upstairs.
+                var tower = world.Towers.FirstOrDefault(t => t.Building.Position == fx.Position);
+                Vector2 fire = tower == null ? fx.Position + new Vector2(32, -28)
+                    : new(640 + tower.Side * 290 + 32, 138);
+                effect = effect with { Position = effect.Position - new Vector2(0, 20), Target = fire };
+            }
             effects.Add((effect, 0, cosmetic.Next(100)));
             if (fx.Sound is Sound.Hit or Sound.Impact || fx.Target.X == 1) Shake = 6;
         }
@@ -95,6 +103,16 @@ internal sealed partial class Picture
             }
             if (fx.Sound == Sound.Volley) { x = (int)fx.Target.X; y = (int)fx.Target.Y; }
             if (fx.Sound is Sound.Horn or Sound.WaveStart || game.Settings.ReducedMotion) continue;
+            if (fx.Sound is Sound.Splash or Sound.Quench)
+            {
+                WaterSplash(fx, age);
+                continue;
+            }
+            if (fx.Sound == Sound.GatePatch)
+            {
+                GatePlank(age);
+                continue;
+            }
             for (int i = 0; i < (boss ? 22 : 6); i++)
             {
                 int u = x + (int)(Math.Sin(i * 5 + v) * age * (boss ? 3 : 1.2f));

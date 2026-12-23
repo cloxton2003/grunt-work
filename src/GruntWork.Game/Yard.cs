@@ -5,6 +5,39 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
+    private void WaterBarrel(int x, int y)
+    {
+        d.Sprite(docks, Barrel, x, y - 13, 31, 35);
+        d.Oval(x, y - 25, 11, 5, Black);
+        d.Oval(x, y - 25, 10, 4, 0x34bfff);
+        d.Oval(x - 2, y - 26, 5, 1, Cream);
+    }
+
+    private void GateSplinters(Siege world)
+    {
+        int missing = world.MaxHealth - world.Health;
+        for (int i = 0; i < 3 && missing * 3 > i * world.MaxHealth; i++)
+        {
+            int x = 614 + i * 26, y = 195 + i % 2 * 13;
+            d.Rod(x, y - 23, x - 7, y, 4, 0x421e0e);
+            d.Rod(x - 7, y, x + 6, y - 5, 4, 0x421e0e);
+            d.Rod(x + 6, y - 5, x, y + 19, 4, 0x421e0e);
+            d.Line(x - 10, y, x - 16, y - 14, 3, 0xffc271);
+            d.Line(x + 9, y - 5, x + 16, y + 6, 3, Brass);
+        }
+    }
+
+    private void GatePlank(int age)
+    {
+        int y = 201 + Math.Max(0, 5 - age) * 10;
+        d.Rod(590, y + 7, 690, y - 7, 17, 0xb66931);
+        d.Line(590, y + 1, 690, y - 13, 3, 0xffcb78);
+        for (int side = -1; side <= 1; side += 2)
+            d.Oval(640 + side * 39, y - side * 5, 4, 4, Slate);
+        float lift = Math.Abs(MathF.Sin(age * MathF.PI / 9));
+        d.Sprite(workshop, Hammer, 689, y - 10 - lift * 23, 44, 48, angle: lift - .7f);
+    }
+
     private void Yard(Siege world)
     {
         if (world.Road is { } road)
@@ -48,6 +81,7 @@ internal sealed partial class Picture
             d.Oval(591, y, 3, 3, Gold);
             d.Oval(689, y, 3, 3, Gold);
         }
+        GateSplinters(world);
         foreach (var tower in world.Towers) Tower(world, tower);
         d.YardAnchor(640, 135);
         if (world.Traps.Count > 0 || world.FireTicks > 0)
@@ -179,6 +213,7 @@ internal sealed partial class Picture
         d.Sprite(crew, new(1003, 930, 242, 324), bow, 127, 42, 56, tower.Side < 0, -tower.Side * .58f);
         d.Line(bow, 97, bow + tower.Side * recoil, 127, 1, Cream);
         d.Line(bow + tower.Side * recoil, 127, bow, 157, 1, Cream);
+        WaterBarrel(x - tower.Side * 64, 159);
         FireDamage(tower.Building, x, 148);
         d.Panel(x - 51, 166, 102, 60);
         Goods(Item.Arrows, x - 20, 185, 13);
@@ -233,6 +268,7 @@ internal sealed partial class Picture
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
                 break;
         }
+        WaterBarrel(x - r.Side * 62, y - 48);
         if (m.Building.Disabled)
         {
             FireDamage(m.Building, x, y - 18);

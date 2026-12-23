@@ -96,12 +96,12 @@ public sealed partial class Siege
         worker.Focus = null;
         worker.Progress = 0;
         if (Swing(worker))
-            Events.Add(new(Sound.Hammer, target.Position) { OperatorSeat = worker.Seat.Number });
+            Events.Add(new(Sound.Splash, target.Position) { OperatorSeat = worker.Seat.Number });
         target.Repair();
         if (!target.Damaged)
         {
-            worker.Say("FIXED!");
-            Events.Add(new(Sound.Craft, target.Position));
+            worker.Say("FIRE OUT!");
+            Events.Add(new(Sound.Quench, target.Position));
         }
         return true;
     }

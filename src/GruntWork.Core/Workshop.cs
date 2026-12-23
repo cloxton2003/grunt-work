@@ -4,7 +4,7 @@ namespace GruntWork.Core;
 
 public enum Item { None, Log, Ore, Iron, Arrows, Kit, Tar, Oil }
 public enum Job { Gather, Input, Output, Work, Tower, Gate, Trap, Caravan }
-public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil, Impact, WaveStart }
+public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Anvil, Impact, WaveStart, Splash, Quench, GatePatch }
 public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default)
 {
     public int? OperatorSeat { get; init; }
@@ -297,7 +297,7 @@ public sealed partial class Siege
         }
         w.Delivered += amount;
         w.Sprint = (fullStack ? 18 : 0) + 75 * w.Level(Perk.Sprint);
-        Events.Add(new(Sound.Unload, pad.At));
+        Events.Add(new(pad.Job == Job.Gate ? Sound.GatePatch : Sound.Unload, pad.At));
     }
 
     private void Process(Machine m)

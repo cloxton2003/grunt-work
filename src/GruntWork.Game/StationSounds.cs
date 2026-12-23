@@ -45,11 +45,19 @@ internal static class StationSounds
                 Ring(.02, 223, .04, .46, 80);
                 Ring(.07, 473, .035, .24, 120);
                 break;
+            case Sound.Splash:
+            case Sound.Quench:
+                Burst(0, .14, .95, .22, .02);
+                for (int i = 0; i < 9; i++)
+                    Ring(.012 * i, random.Next(310, 850), .023, .28, 430);
+                Burst(.04, cue == Sound.Quench ? .65 : .25, .58, .94, .06);
+                break;
+            case Sound.GatePatch:
             case Sound.Unload:
             case Sound.Hammer:
                 for (int i = 0; i < 2; i++)
                 {
-                    double at = i * (cue == Sound.Hammer ? .155 : .073);
+                    double at = i * (cue == Sound.Unload ? .073 : .155);
                     Ring(at, 122 + i * 32, .064, .65, -50);
                     Ring(at, 391 + i * 56, .023, .36);
                     Burst(at, .07, .93, .65);
