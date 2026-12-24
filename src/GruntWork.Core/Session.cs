@@ -18,7 +18,18 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     public bool Exit, Dirty;
     private Page previous, interrupted, settingsParent;
     private readonly Random seeds = new(seed);
-    public static readonly string[] Title = ["QUICK SIEGE", "FULL SIEGE", "PRACTICE + TUTORIAL", "CAMPAIGN", "CONTROLLER CHECK", "SETTINGS", "QUIT"];
+    private static readonly (string Label, string Description)[] TitleEntries =
+    [
+        ("QUICK SIEGE", "DEFEND ONE FORTRESS FOR 5 WAVES. STOP THE RAM!"),
+        ("FULL SIEGE", "HOLD ONE FORTRESS FOR 20 WAVES AND DEFEAT THE KING."),
+        ("PRACTICE + TUTORIAL", "LEARN EACH STATION WITH GUIDED DRILLS. YOU CAN'T LOSE."),
+        ("CAMPAIGN", "FIGHT THROUGH 20 WAVES AND ESCORT YOUR CART BETWEEN 3 FORTRESSES."),
+        ("CONTROLLER CHECK", "TEST BUTTONS AND MOVEMENT ON KEYBOARDS, GAMEPADS AND PHONES."),
+        ("SETTINGS", "ADJUST SOUND, MOTION, STICK DEAD ZONE AND DISPLAY."),
+        ("QUIT", "EXIT TO DESKTOP.")
+    ];
+    public static readonly string[] Title = TitleEntries.Select(entry => entry.Label).ToArray();
+    public string TitleDescription => TitleEntries[Cursor].Description;
     public static readonly string[] Pause = ["RESUME", "RESTART", "PASS CROWN", "SETTINGS", "LOBBY", "QUIT"];
     public static readonly string[] Options = ["SFX VOLUME", "MUSIC VOLUME", "MUTE", "REDUCED MOTION", "SHAKE", "DEAD ZONE", "WINDOWED", "DONE"];
     public static readonly string[] Results = ["PLAY AGAIN", "LOBBY", "TITLE"];

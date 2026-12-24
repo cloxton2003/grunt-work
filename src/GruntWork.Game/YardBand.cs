@@ -12,7 +12,7 @@ internal sealed partial class Picture
         d.Sprite(stations, Stage, x, floor - 35, 252, 113);
         string status = world.RallyTicks > 0 ? $"RALLY! {(world.RallyTicks + Siege.TickRate - 1) / Siege.TickRate}s"
             : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "RALLY DRUM";
-        Nameplate(x, floor - 85, 177, status);
+        Nameplate(x, floor - 85, status);
         Orc(new Outfit(4, 0, 1, 2), x - 62, floor, 6, arm: -beat);
         Orc(new Outfit(1, 2, 3, 0), x + 62, floor, 6, arm: Wave(4, 10), face: -1);
         d.Sprite(docks, Anvil, x - 62, floor - 9, 35, 22);

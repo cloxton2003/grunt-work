@@ -9,7 +9,7 @@ internal sealed partial class Picture
     {
         int x = (int)world.Well.X, y = (int)world.Well.Y;
         d.Sprite(stations, Well, x, y - 32, 160, 125);
-        Nameplate(x, y + 26, 141, "WELL");
+        Nameplate(x, y + 26, "WELL");
     }
 
     private void StationSign(Machine machine)
@@ -24,10 +24,9 @@ internal sealed partial class Picture
             _ => throw new ArgumentOutOfRangeException(nameof(machine))
         };
         int x = recipe.X, y = recipe.Y - 93;
-        int inputs = x - recipe.Side * 80;
-        d.Sprite(stations, Sign, x, y, 267, 48);
-        d.Text(name, x + recipe.Side * 42, y - 9, 2, Cream, max: 153);
         bool pair = recipe.Second != Item.None;
+        int ingredientWidth = pair ? 74 : 32;
+        int inputs = Nameplate(x, y, name, ingredientWidth, recipe.Side);
         Ingredient(recipe.First, pair ? inputs - 21 : inputs);
         if (pair)
         {
@@ -43,11 +42,15 @@ internal sealed partial class Picture
         }
     }
 
-    private void Nameplate(int x, int y, int width, string name, Item icon = Item.None)
+    // Return the center of the icon group, on the same side as the receiving bin.
+    private int Nameplate(int x, int y, string name, int iconWidth = 0, int side = 1)
     {
-        d.Sprite(stations, Sign, x, y, width, 43);
-        int inset = icon == Item.None ? 0 : 18;
-        if (icon != Item.None) Goods(icon, x - width / 2 + 29, y, 16);
-        d.Text(name, x + inset, y - 9, 2, Cream, max: width - 28 - inset * 2);
+        const int padding = 16;
+        int gap = iconWidth > 0 ? 10 : 0;
+        int textWidth = d.TextWidth(name, 2);
+        int width = textWidth + iconWidth + gap + 2 * padding;
+        d.Sprite(stations, Sign, x, y, width, iconWidth > 0 ? 48 : 43);
+        d.Text(name, x + side * (iconWidth + gap) / 2, y - 9, 2, Cream);
+        return x - side * (textWidth + gap) / 2;
     }
 }

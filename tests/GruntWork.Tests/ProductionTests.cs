@@ -32,6 +32,7 @@ public class ProductionTests
     [InlineData(Item.Log, Keep.Frostfang, -1)]
     [InlineData(Item.Ore, Keep.Frostfang, 1)]
     [InlineData(Item.Tar, Keep.Mudwall, 1)]
+    [InlineData(Item.Tar, Keep.Frostfang, -1)]
     public void GatherStartsAndStopsAtThePaintedEdge(Item item, Keep map, int inward)
     {
         var team = new Party();
@@ -39,7 +40,7 @@ public class ProductionTests
         var world = new Siege(team, Mode.Practice, false, 22, map);
         var worker = world.Crew[0];
         var pad = world.Pads.Single(p => p.Job == Job.Gather && p.Item == item);
-        int edge = item == Item.Tar ? 42 : 80;
+        int edge = item == Item.Tar ? 74 : 80;
         worker.Position = pad.At + new Vector2(inward * edge, 0);
         world.Tick(_ => default);
         Assert.Same(pad, worker.Focus);
@@ -48,6 +49,27 @@ public class ProductionTests
         world.Tick(_ => default);
         Assert.Null(worker.Focus);
         Assert.Equal(0, worker.Progress);
+    }
+
+    [Theory]
+    [InlineData(Keep.Mudwall)]
+    [InlineData(Keep.Frostfang)]
+    [InlineData(Keep.Bogkeep)]
+    public void TarGatheringCoversTheVatButStopsBehindIt(Keep map)
+    {
+        var team = new Party();
+        team.Join("A");
+        var world = new Siege(team, Mode.Practice, false, 22, map);
+        var worker = world.Crew.Single();
+        var vat = world.Pads.Single(p => p.Job == Job.Gather && p.Item == Item.Tar);
+        Assert.False(vat.CanGatherAt(vat.At + new Vector2(0, -103)));
+        Assert.True(vat.CanGatherAt(vat.At + new Vector2(0, -102)));
+        worker.Position = vat.At + new Vector2(-65, -55);
+        world.Tick(_ => default);
+        Assert.Same(vat, worker.Focus);
+        worker.Position = vat.At + new Vector2(65, -55);
+        for (int i = 1; i < 38; i++) world.Tick(_ => default);
+        Assert.Equal(Item.Tar, worker.Cargo);
     }
 
     [Theory]

@@ -50,10 +50,11 @@ internal sealed partial class Picture
                 d.Text("GRUNT WORK", 640, 68, 11, 0xd3aa78, max: 670);
                 d.Text("GRUNT WORK", 640, 64, 11, Black, max: 670);
                 d.Text("KEEP THE WALL  /  FEED THE TOWERS", 640, 168, 3, Rust, max: 540);
-                Menu(Session.Title, 209);
-                d.Panel(349, 635, 582, 54);
-                ConfirmPrompt("SELECT", 565, 662);
-                d.Text("1 - 6 GRUNTS", 789, 654, 2, Gold);
+                Menu(Session.Title, 203);
+                d.Panel(227, 621, 826, 83);
+                d.Text(game.TitleDescription, 640, 635, 2, Cream, max: 782);
+                ConfirmPrompt("SELECT", 565, 677);
+                d.Text("1 - 6 GRUNTS", 789, 669, 2, Gold);
                 break;
             case Page.Tavern: Tavern(); break;
             case Page.Lobby: Lobby(); break;

@@ -24,12 +24,21 @@ internal sealed class Lettering
         return upper is >= ' ' and <= '_' ? upper - ' ' : '?' - ' ';
     }
 
+    private float Advance(char c) => c == ' ' ? 32 : metrics.Advances[Index(c)] + 2;
+
+    private float Width(string value)
+    {
+        float width = 0;
+        foreach (char c in value) width += Advance(c);
+        return width;
+    }
+
+    public int Measure(string value, int height) => (int)Math.Ceiling(Width(value) * height / metrics.Height);
+
     public void Draw(SpriteBatch batch, string value, float x, float y, int height, Color color, bool center, int max)
     {
         if (value.Length == 0) return;
-        float Advance(char c) => c == ' ' ? 32 : metrics.Advances[Index(c)] + 2;
-        float width = 0;
-        foreach (char c in value) width += Advance(c);
+        float width = Width(value);
         float scale = height / metrics.Height;
         float horizontal = Math.Min(scale, max / width);
         if (center) x -= width * horizontal / 2;

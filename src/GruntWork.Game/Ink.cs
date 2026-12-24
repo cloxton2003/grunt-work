@@ -135,10 +135,12 @@ internal sealed class Ink : IDisposable
             Oval(x + ((i & 1) == 0 ? 6 : w - 6), y + (i < 2 ? 6 : h - 6), 2, 2, rim);
     }
 
+    private Lettering Font(int scale) => scale >= 4 ? display : caption;
+    public int TextWidth(string value, int scale) => Font(scale).Measure(value, 7 * scale);
+
     public void Text(string value, int x, int y, int scale = 3, uint color = Cream, bool center = true, int max = 1250)
     {
-        var font = scale >= 4 ? display : caption;
-        font.Draw(batch, value, x, y, 7 * scale, Tint(color), center, max);
+        Font(scale).Draw(batch, value, x, y, 7 * scale, Tint(color), center, max);
     }
     public void Label(string text, int x, int y, int size = 3, uint color = Cream, int max = 1250)
     {

@@ -171,9 +171,10 @@ internal sealed partial class Picture
         };
         int center = item == Item.Tar ? x : x - pad.Inward * 14;
         for (int side = -1; side <= 1; side += 2)
-            d.Rod(center + side * 49, y - 126, center + side * 49, y - 58, 8, 0x64361c);
+            d.Rod(center + side * 35, y - 126, center + side * 35, y - 58, 8, 0x64361c);
         d.Sprite(stations, art, center, y - 58, 170, item == Item.Log ? 87 : 110);
-        Nameplate(center, y - 130, 149, name, item);
+        int iconX = Nameplate(center, y - 130, name, 32);
+        Goods(item, iconX, y - 130, 16);
         if (item is Item.Log or Item.Ore)
         {
             var offset = (pad.WorkTarget - pad.At) / YardScale;

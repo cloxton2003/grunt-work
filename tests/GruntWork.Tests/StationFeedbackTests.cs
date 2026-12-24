@@ -13,6 +13,24 @@ public class StationFeedbackTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StationUnloadsOncePerStackAtTheReceivingBin(bool thrown)
+    {
+        var yard = Yard();
+        var worker = yard.Crew.Single();
+        var bin = yard.Pads.Single(p => p.Job == Job.Input && p.Item == Item.Ore);
+        worker.Position = bin.At + new System.Numerics.Vector2(thrown ? 120 : 0, 0);
+        worker.Cargo = Item.Ore;
+        worker.Count = 2;
+        yard.Tick(_ => new Command(default, 0, 0, thrown, false, false));
+        Assert.Equal(2, worker.Delivered);
+        Assert.Equal(bin.At, Assert.Single(yard.Events, e => e.Sound == Sound.Unload).Position);
+        yard.Tick(_ => default);
+        Assert.DoesNotContain(yard.Events, e => e.Sound == Sound.Unload);
+    }
+
+    [Theory]
     [InlineData(Item.Log, Sound.Chop)]
     [InlineData(Item.Ore, Sound.Mine)]
     [InlineData(Item.Tar, Sound.Scoop)]

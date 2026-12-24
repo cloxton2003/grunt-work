@@ -29,6 +29,13 @@ public record Pad(Job Job, Vector2 At, Item Item = Item.None, Machine? Machine =
             var front = new Vector2(WorkTarget.X, At.Y);
             nearest = Vector2.Clamp(position, Vector2.Min(back, front), Vector2.Max(back, front));
         }
+        else if (Item == Item.Tar)
+        {
+            // Inset the vat's sides slightly to leave a gap beside the wood stump.
+            const int halfWidth = 74 - Siege.GatherRadius;
+            const int height = 102 - Siege.GatherRadius;
+            nearest = Vector2.Clamp(position, At + new Vector2(-halfWidth, -height), At + new Vector2(halfWidth, 0));
+        }
         return Vector2.DistanceSquared(position, nearest) <= Siege.GatherRadius * Siege.GatherRadius;
     }
 }
