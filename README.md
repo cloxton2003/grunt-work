@@ -47,6 +47,14 @@ Drop tracks directly into any of these folders under `src/GruntWork.Game/Music/`
 
 The build copies the music tree. At startup the desktop game scans each folder (not subfolders) for MP3, OGG Vorbis and WAV, ignoring extension case. Use mono or stereo at 44.1 or 48 kHz, preferably 16-bit PCM for WAV. MP3 and Vorbis stream; WAV loads into memory. No tracks or manifest are required. Missing or empty folders are silent; unreadable tracks are skipped. Each folder shuffles without replacement and tracks crossfade for up to 1.5 seconds. Settings saves SFX and music levels independently; Mute silences both. Phones only send input and never request browser audio playback.
 
+### Local audio manager (Windows development only)
+
+Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition generated sounds, rewards and voice calls and replace individual cues with WAV files. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel, so you can listen to all three together. **Reset to game** restores the selected scene or cue and its level.
+
+**Launch test game** runs the local mix with separate game saves. Relaunch after edits. Ambience plays alongside music and follows the game's music volume. The manager stores file paths and levels in `%LOCALAPPDATA%\GruntWork\AudioManager\mix.json`; keep experimental files outside the game's content folders. Removing a track never deletes its file.
+
+Normal game launches and [publish.cmd](publish.cmd) ignore the mix. The [manager project](tools/AudioManager/AudioManager.csproj) is non-publishable and compiles its own copy of the game host with the audition hooks. The game does not reference the manager. Use the music folders above only for tracks you intend to ship.
+
 ### Hiring Hall
 
 **Tutorial:** Choose Practice + Tutorial for guided, loss-free drills. Prompts follow your crew from loading towers through crafting, gate repairs and oil. You can still explore or leave by cart at any time.

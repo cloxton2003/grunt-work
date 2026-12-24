@@ -2,8 +2,9 @@ using GruntWork.Core;
 
 namespace GruntWork.Game;
 
-internal sealed class MusicPlayer : IDisposable
+internal sealed partial class MusicPlayer : IDisposable
 {
+    partial void AdjustVolume(MusicScene scene, ref float volume);
     private const float FadeSeconds = 1.5f;
     private readonly Dictionary<MusicScene, MusicLibrary> libraries = Enum.GetValues<MusicScene>()
         .ToDictionary(scene => scene, scene => new MusicLibrary(
@@ -23,6 +24,7 @@ internal sealed class MusicPlayer : IDisposable
             && (yard.RallyTicks > 0 || yard.BandOccupied);
         bandMix = Math.Clamp(bandMix + (boosted ? seconds : -seconds) * 2, 0, 1);
         float volume = session.Settings.Quiet ? 0 : session.Settings.MusicVolume / 10f * (.9f + .1f * bandMix);
+        AdjustVolume(next, ref volume);
         if (callSeconds > 0)
         {
             callSeconds = Math.Max(0, callSeconds - seconds);

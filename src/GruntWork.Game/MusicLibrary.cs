@@ -4,7 +4,7 @@ namespace GruntWork.Game;
 
 internal enum MusicScene { Menu, Gameplay, Victory, Defeat }
 
-internal sealed class MusicLibrary
+internal sealed partial class MusicLibrary
 {
     private readonly List<string> tracks;
     private int remaining;
@@ -22,14 +22,16 @@ internal sealed class MusicLibrary
     {
         try
         {
-            tracks = Directory.GetFiles(directory).Where(path =>
-                Path.GetExtension(path).ToLowerInvariant() is ".mp3" or ".ogg" or ".wav").ToList();
+            tracks = Discover(directory);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             tracks = [];
         }
     }
+
+    internal static List<string> Discover(string directory) => Directory.GetFiles(directory)
+        .Where(path => Path.GetExtension(path).ToLowerInvariant() is ".mp3" or ".ogg" or ".wav").ToList();
 
     public string? Next()
     {

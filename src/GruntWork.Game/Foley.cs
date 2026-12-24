@@ -3,8 +3,9 @@ using Microsoft.Xna.Framework.Audio;
 
 namespace GruntWork.Game;
 
-internal sealed class Foley : IDisposable
+internal sealed partial class Foley : IDisposable
 {
+    partial void AdjustGain(SoundEffect effect, ref float gain);
     private readonly Dictionary<Sound, SoundEffect> sounds = [];
     private readonly Dictionary<Item, SoundEffect> calls = [];
     private readonly int[] delay = new int[Enum.GetValues<Sound>().Length];
@@ -54,6 +55,8 @@ internal sealed class Foley : IDisposable
 
     private bool PlayEffect(SoundEffect effect, Preferences settings, float pitch, float pan, float gain = .065f)
     {
+        AdjustGain(effect, ref gain);
+        if (gain == 0) return false;
         try { return effect.Play(settings.Volume * gain, pitch, pan); }
         catch (InstancePlayLimitException) { return false; }
         catch (Exception e) when (e is NoAudioHardwareException or InvalidOperationException)

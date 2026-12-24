@@ -4,12 +4,16 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace GruntWork.Game;
 
-internal sealed class Workshop : Microsoft.Xna.Framework.Game
+internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
 {
+    // Only the local audio manager supplies these hooks; normal builds erase the calls.
+    partial void PrepareAudition(Foley effects, MusicPlayer soundtrack);
+    partial void UpdateAudition(float seconds);
+    partial void EndAudition();
     private readonly GraphicsDeviceManager display;
     internal const int YardTicksPerSecond = Siege.TickRate;
     private readonly Hardware hardware = new();
-    private readonly SaveFile save = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork"));
+    private readonly SaveFile save;
     private readonly Session session;
     private Ink? ink;
     private Picture? picture;
@@ -25,8 +29,9 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     private Foley? audio;
     private readonly SupplyCalls calls = new();
     private MusicPlayer? music;
-    public Workshop(string[] args)
+    public Workshop(string[] args, SaveFile? saveFile = null)
     {
+        save = saveFile ?? new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork"));
         display = new(this) { HardwareModeSwitch = false, SynchronizeWithVerticalRetrace = true };
         capture = args.Contains("--capture");
         demo = new(expedition: args.Contains("--expedition"), campaign: args.Contains("--campaign"));
@@ -55,7 +60,11 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     protected override void LoadContent()
     {
         audio = new();
-        if (!capture) music = new();
+        if (!capture)
+        {
+            music = new();
+            PrepareAudition(audio, music);
+        }
         batch = new(GraphicsDevice);
         ink = new(GraphicsDevice);
         picture = new(ink, session);
@@ -64,6 +73,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
     protected override void Update(GameTime gameTime)
     {
         music?.Update(session, (float)gameTime.ElapsedGameTime.TotalSeconds);
+        UpdateAudition((float)gameTime.ElapsedGameTime.TotalSeconds);
         if (!IsActive && !capture) { ResetElapsedTime(); return; }
         if (hardware.Poll(session, capture) && !capture)
         {
@@ -230,6 +240,7 @@ internal sealed class Workshop : Microsoft.Xna.Framework.Game
 
     protected override void UnloadContent()
     {
+        EndAudition();
         music?.Dispose();
         audio?.Dispose();
         hardware.Phones.Dispose();

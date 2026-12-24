@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+
+  <!-- Reuse the game's packages and content. Compile its internal host here so
+       the partial audition hooks exist only in this executable. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/GruntWork.Game/GruntWork.Game.csproj" />
+    <Compile Include="../../src/GruntWork.Game/*.cs" Exclude="../../src/GruntWork.Game/Program.cs" Link="Game/%(Filename)%(Extension)" />
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.IO" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Net.Http" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+</Project>
