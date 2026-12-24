@@ -59,13 +59,26 @@ internal sealed partial class Picture
                 if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
                 return;
             case Job.Trap:
-                d.Sprite(docks, Pallet, x, y - 1, 72, 40);
-                if (world.Traps.Count > 0) Stack(Item.Oil, world.Traps.Count, x, y - 17, 15);
-                for (int i = 0; i < 3; i++)
-                    d.Oval(x + 13 * (i - 1), y + 6, 5, 4, i < world.Traps.Count ? Red : Black);
+                OilLift(x, y, world.Traps.Count);
+                if (near) Glint(x - 29, y - 24);
                 break;
         }
         if (blocked) d.Label("FULL", x, y - 53, 2, Red);
+    }
+
+    private void OilLift(int x, int y, int stock)
+    {
+        // Anchor the receiving box, not the center of the overhanging crane.
+        Shadow(x, y + 17, 46, 8);
+        d.Sprite(oilLift, oilLift.Bounds, x - 20, y - 94, 164, 236);
+        if (stock > 0) Stack(Item.Oil, stock, x, y - 25, 13);
+        for (int i = 0; i < 3; i++)
+        {
+            int slot = x + 14 * (i - 1);
+            d.Oval(slot, y - 5, 6, 5, Black);
+            if (i < stock) d.Oval(slot, y - 5, 4, 3, Red);
+        }
+        d.SignText("OIL LIFT", x, y + 6, 60);
     }
 
     private void CaravanDock(Siege world, int x, int y, bool lit)
@@ -96,8 +109,14 @@ internal sealed partial class Picture
         void Ingredient(Item item, int u)
         {
             int count = machine.Stock[(int)item];
-            if (count == 0) return;
-            Stack(item, count, u, y - 19, pair ? 12 : 15);
+            int size = pair ? 12 : 15;
+            if (count == 0)
+            {
+                d.Opacity = .55f;
+                Goods(item, u, y - 19, size);
+                d.Opacity = 1;
+            }
+            else Stack(item, count, u, y - 19, size);
             d.Label(count.ToString(), u, y - 3, 2, count == capacity ? Gold : Cream);
         }
     }

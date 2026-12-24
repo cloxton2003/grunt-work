@@ -86,10 +86,11 @@ internal sealed partial class Picture
             if (world.FireTicks > 0)
                 for (int i = -6; i <= 6; i++) Flame(640 + i * 21, 132 + Wave(9, 4 + i * i), 17);
         }
-        foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(enemy);
         foreach (var machine in world.Machines)
             if (world.Wave >= machine.Recipe.Wave || world.HasCaravan) Station(world, machine);
         foreach (var pad in world.Pads) if (world.Active(pad)) Dock(world, pad);
+        // The oil lift reaches over the approach lane; keep attackers and their meters visible.
+        foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(enemy);
         if (world.Fort(Fortress.Chute) > 0)
         {
             var mine = world.Pads.First(p => p.Job == Job.Gather && p.Item == Item.Ore);
