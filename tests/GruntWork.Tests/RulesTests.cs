@@ -40,11 +40,32 @@ public class RulesTests
         Wait(yard, 1);
         Assert.Equal(2, worker.Volleys);
         Assert.Equal(2, yard.Throws.Count);
+        Assert.All(yard.Throws, flight => Assert.Equal(yard.Tower(tower.Side).Bow, flight.To));
         Assert.True(yard.Throws[0].Age > yard.Throws[1].Age);
         Assert.Contains("MINE", yard.TutorialHint);
         Wait(yard, 21);
         Assert.Empty(yard.Throws);
         Assert.Null(Solo(Mode.Quick).TutorialHint);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void AimedThrowUsesTowerBaseForRangeButLandsAtTheArcher(int side)
+    {
+        var yard = Solo();
+        var tower = yard.Tower(side);
+        var worker = yard.Crew[0];
+        worker.Position = Archer.Dock(side) + new Vector2(0, 200);
+        worker.Cargo = Item.Arrows;
+        worker.Count = 1;
+
+        yard.Tick(_ => new(-Vector2.UnitY, 0, 0, true, false, false));
+
+        Assert.Equal(6, tower.Ammo);
+        Assert.True(tower.Bow.Y < Archer.Dock(side).Y);
+        Assert.Equal(tower.Bow, Assert.Single(yard.Throws).To);
+        Assert.Equal(tower.Bow, Assert.Single(yard.Events, e => e.Sound == Sound.Unload).Position);
     }
 
     [Fact]
@@ -131,20 +152,33 @@ public class RulesTests
     }
 
     [Fact]
-    public void RepairAndBankArmor()
+    public void GateUsesOneKitPerStopWithoutAcceptingDepositsOrOverhealing()
     {
         var siege = Solo();
         var w = siege.Crew[0];
-        siege.Health = 135;
+        siege.Health = 95;
         w.Skills[(int)Perk.Patch] = 1;
-        w.Position = siege.Pads.First(p => p.Job == Job.Gate).At;
+        var gate = siege.Pads.Single(p => p.Job == Job.Gate);
+        Assert.False(siege.Accepts(gate, Item.Kit));
+        w.Position = gate.At;
         w.Cargo = Item.Kit;
         w.Count = 2;
+        siege.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
+        Assert.Equal(95, siege.Health);
         Wait(siege, 1);
-        Assert.Equal(220, siege.Health);
-        Assert.Equal(85, w.Restored);
+        Assert.Equal(140, siege.Health);
+        Assert.Equal(45, w.Restored);
         Assert.Single(siege.Events, fx => fx.Sound == Sound.GatePatch);
+        Assert.Empty(siege.Throws);
+        Wait(siege, 60);
+        Assert.Equal(1, w.Count);
+        siege.Tick(_ => new(-Vector2.UnitX, 0, 0, false, false, false));
+        Wait(siege, 1);
+        Assert.Equal(siege.MaxHealth, siege.Health);
+        Assert.Equal(65, w.Restored);
         Assert.Equal(0, w.Count);
+        Assert.Equal(Item.None, w.Cargo);
+        siege.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
         w.Cargo = Item.Kit;
         w.Count = 1;
         Wait(siege, 60);
@@ -282,7 +316,7 @@ public class RulesTests
         // With default perks a pair of ingredients produces two arrow bundles or one kit or oil.
         int Stock()
         {
-            int units = siege.Crew.Sum(w => w.Count * Units(w.Cargo) + w.Volleys + 2 * w.Oil);
+            int units = siege.Crew.Sum(w => w.Count * Units(w.Cargo) + w.Volleys + 2 * (w.Oil + w.KitsUsed));
             foreach (var item in Enum.GetValues<Item>())
                 units += Units(item) * (siege.Reserve[(int)item] + siege.CaravanStock(item)
                     + siege.Machines.Sum(m => m.Stock[(int)item]));

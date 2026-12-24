@@ -15,7 +15,8 @@ internal sealed partial class Picture
         Well = new(524, 253, 369, 292), Mine = new(961, 265, 448, 266),
         Logs = new(30, 587, 414, 207), Stage = new(446, 557, 510, 245),
         Forge = new(967, 534, 445, 270), Stump = new(53, 808, 370, 255),
-        Boulder = new(493, 810, 380, 256), Sign = new(927, 865, 500, 150);
+        Boulder = new(493, 810, 380, 256), Plank = new(989, 898, 373, 83),
+        Post = new(605, 350, 20, 72);
 
     private static readonly Rectangle Hammer = new(966, 636, 269, 293), Knight = new(16, 931, 279, 321),
         Guard = new(342, 935, 251, 316), Wolf = new(629, 964, 276, 285), Ram = new(909, 942, 345, 307);

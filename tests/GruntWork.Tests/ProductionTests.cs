@@ -27,6 +27,23 @@ public class ProductionTests
         Wait(ticks);
     }
     [Theory]
+    [InlineData(Keep.Mudwall)]
+    [InlineData(Keep.Frostfang)]
+    [InlineData(Keep.Bogkeep)]
+    public void LaneBetweenWoodAndTarIsClearOfGathering(Keep map)
+    {
+        var team = new Party();
+        team.Join("A");
+        var world = new Siege(team, Mode.Practice, false, 22, map);
+        var wood = world.Pads.Single(p => p.Job == Job.Gather && p.Item == Item.Log);
+        var tar = world.Pads.Single(p => p.Job == Job.Gather && p.Item == Item.Tar);
+        var worker = world.Crew.Single();
+        worker.Position = (wood.At + tar.At) / 2;
+        world.Tick(_ => default);
+        Assert.Null(worker.Focus);
+    }
+
+    [Theory]
     [InlineData(Item.Log, Keep.Mudwall, 1)]
     [InlineData(Item.Ore, Keep.Mudwall, -1)]
     [InlineData(Item.Log, Keep.Frostfang, -1)]

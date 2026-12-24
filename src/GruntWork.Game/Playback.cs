@@ -31,13 +31,45 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
     // Detour from the supply route using ordinary movement and stop-to-use inputs.
     internal static Vector2? FightFire(Siege yard, Worker worker)
     {
-        var fire = yard.Towers.FirstOrDefault(t => t.Building.Damaged)?.Building
-            ?? yard.Machines.FirstOrDefault(m => m.Building.Damaged)?.Building;
+        var fire = yard.Towers.FirstOrDefault(t => t.Building.Burning)?.Building;
         if (fire == null) return null;
 
         var delta = (worker.HasWater ? fire.Position : yard.Well) - worker.Position;
         float reach = worker.HasWater ? 55 : Siege.WellRadius + 12;
         return delta.Length() <= reach ? Vector2.Zero : Vector2.Normalize(delta);
+    }
+
+    // Let the miner handle repairs so both arrow couriers can keep running.
+    private static Vector2? MakeRepairs(Siege yard, Worker worker)
+    {
+        var target = yard.Machines.FirstOrDefault(m => m.Building.NeedsKit);
+        if (target == null && (!yard.GateNeedsKit || yard.MaxHealth - yard.Health < Siege.GateRepair)) return null;
+        if (worker.Cargo is Item.None or Item.Ore && yard.Machines[0].Stock[(int)Item.Ore] < 2) return null;
+        Vector2 Walk(Vector2 destination, int reach = 18)
+        {
+            var delta = destination - worker.Position;
+            return delta.Length() <= reach ? Vector2.Zero : Vector2.Normalize(delta);
+        }
+
+        if (worker.Cargo == Item.Kit)
+        {
+            if (target != null) return Walk(target.Building.Position, 78);
+            return Walk(yard.Pads.Single(p => p.Job == Job.Gate).At, 43);
+        }
+        var output = yard.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Kit);
+        var bench = yard.Machines.Single(m => m.Recipe.Product == Item.Kit);
+        if (yard.Available(output) > 0 || bench.Ready) return Walk(output.At);
+
+        var ingredient = bench.Stock[(int)Item.Log] == 0 ? Item.Log : Item.Iron;
+        if (worker.Cargo != ingredient)
+        {
+            var source = yard.Pads.Single(p => p.Item == ingredient && p.Job is Job.Gather or Job.Output);
+            return Walk(source.At);
+        }
+        var input = yard.Pads.Single(p => p.Job == Job.Input && p.Machine == bench);
+        // Cross below the other workshops to avoid dropping the ingredients there.
+        if (Math.Abs(worker.Position.X - input.At.X) > 35) return Walk(new(input.At.X, 538));
+        return Walk(input.At);
     }
 
     private static Reading CampaignInput(Siege site, string id, int seat)
@@ -74,6 +106,9 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
             var output = site.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Arrows);
             return Walk(worker.Count > 0 ? cart : output.At);
         }
+        if (worker.Cargo == Item.Log && site.CaravanStock(Item.Log) == Siege.CaravanLimit &&
+            site.Pads.FirstOrDefault(p => p.Job == Job.Input && site.Accepts(p, Item.Log)) is Pad input)
+            return Walk(input.At);
         if (worker.Count > 0) return Walk(cart);
         if (site.CaravanStock(Item.Log) < 4) return Walk(logs);
         if (site.CaravanStock(Item.Arrows) < 3) return Walk(cart);
@@ -158,9 +193,20 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
         }
         if (i == 0 && !session.World.Packing && FightFire(session.World, worker) is Vector2 rescue)
             return new(id, id, rescue);
+        if (i == 1 && !session.World.Packing && MakeRepairs(session.World, worker) is Vector2 repair)
+        {
+            routes[i] = 0;
+            return new(id, id, repair);
+        }
         int role = session.World.Packing && i == 4 ? 0 : i;
         var stops = routesBySeat[role];
         int index = routes[i] % stops.Length;
+        // Gatherers can turn back as soon as the bin accepts their load.
+        if (role is 0 or 1 && index == 1 && worker.Count == 0)
+        {
+            routes[i]++;
+            index = 0;
+        }
         var delta = stops[index] - worker.Position;
         if (delta.Length() < 9)
         {

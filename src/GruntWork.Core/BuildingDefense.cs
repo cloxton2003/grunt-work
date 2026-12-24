@@ -8,18 +8,20 @@ public sealed class Building(Vector2 position)
     public const int Full = 2 * Siege.TickRate;
     public int Integrity { get; private set; } = Full;
     public bool Damaged => Integrity < Full;
-    public bool Disabled { get; private set; }
+    public bool Disabled => Integrity == 0;
+    public bool Burning { get; private set; }
+    public bool NeedsKit => Damaged && !Burning;
 
-    internal void Hit(int damage)
+    internal void Hit(Missile kind)
     {
-        Integrity = Math.Max(0, Integrity - damage);
-        if (Integrity == 0) Disabled = true;
+        Burning = kind == Missile.Arrow;
+        Integrity = Math.Max(0, Integrity - Full / 2);
     }
 
-    internal void Extinguish()
+    internal void Restore()
     {
         Integrity = Full;
-        Disabled = false;
+        Burning = false;
     }
 }
 
@@ -35,7 +37,7 @@ public sealed partial class Siege
     public const int BlastRadius = 86;
     // Mirror the well with the forge, leaving the central loading dock clear.
     public Vector2 Well => new(Map == Keep.Frostfang ? 835 : 445, 485);
-    public const int WellRadius = 56;
+    public const int WellRadius = 45;
     private const int WaterReach = WellRadius + 20;
     public IncomingShot? Incoming { get; private set; }
 
@@ -51,14 +53,15 @@ public sealed partial class Siege
         }
         if (Clock == 24 * TickRate && (Wave >= 2 || Practice))
         {
-            var targets = Machines.Where(m => (Practice || m.Recipe.Wave <= Wave) && !m.Building.Disabled).ToArray();
+            // Keep the forge and repair bench able to make kits even after a hit.
+            var targets = Machines.Where(m => (Practice || m.Recipe.Wave <= Wave) && !m.Building.Damaged).ToArray();
             if (targets.Length > 0) Launch(Missile.Boulder, targets[surprises.Next(targets.Length)].Building);
         }
         if (Incoming is not { } shot || Clock - shot.Launch < shot.Flight) return;
         Incoming = null;
         var site = shot.Target.Position;
         Events.Add(new(Sound.Impact, site));
-        shot.Target.Hit(shot.Kind == Missile.Boulder ? Building.Full : Building.Full / 2);
+        shot.Target.Hit(shot.Kind);
         if (shot.Kind != Missile.Boulder) return;
         Impact = site;
         ImpactTicks = TickRate * 5;
@@ -78,21 +81,52 @@ public sealed partial class Siege
         Events.Add(new(Sound.Boss, target.Position));
     }
 
+    public const int GateRepair = 30;
+    private int GateRepairLimit => Rebuilding ? RebuildTarget : MaxHealth;
+    public bool GateNeedsKit => Active(Gate) && Health < GateRepairLimit;
+    public bool NeedsKit => GateNeedsKit || Machines.Any(m => m.Building.NeedsKit);
+
     private bool RepairNearby(Worker worker)
     {
-        Building? target = null;
-        if (worker.Stopped)
+        if (!worker.Stopped) return false;
+        foreach (var tower in Towers)
         {
-            foreach (var tower in Towers)
-                if (Nearby(tower.Building, 62)) target = tower.Building;
-            foreach (var machine in Machines)
-                if (Nearby(machine.Building, 92)) target = machine.Building;
+            var site = tower.Building;
+            if (site.Burning && Vector2.DistanceSquared(worker.Position, site.Position) <= 62 * 62)
+                return Extinguish(worker, site);
         }
 
-        bool Nearby(Building building, int radius) => building.Damaged &&
-            Vector2.DistanceSquared(worker.Position, building.Position) <= radius * radius;
+        if (worker.UsedKitThisStop) return false;
+        // The gate and middle workshop overlap. Spend just one kit at the closer site.
+        float gateDistance = Vector2.DistanceSquared(worker.Position, Gate.At);
+        bool atGate = GateNeedsKit && gateDistance <= 65 * 65;
+        foreach (var machine in Machines)
+        {
+            var site = machine.Building;
+            if (!site.NeedsKit) continue;
+            float distance = Vector2.DistanceSquared(worker.Position, site.Position);
+            if (distance > 92 * 92 || atGate && gateDistance <= distance) continue;
+            if (!UseKit(worker)) return false;
+            worker.Repairing = site;
+            site.Restore();
+            worker.Say("REPAIRED!");
+            Events.Add(new(Sound.Hammer, site.Position));
+            return true;
+        }
 
-        if (target == null) return false;
+        if (!atGate || !UseKit(worker)) return false;
+        int bonus = Rebuilding ? 0 : 15 * worker.Level(Perk.Patch);
+        int repair = Math.Min(GateRepairLimit - Health, GateRepair + bonus);
+        Health += repair;
+        worker.Restored += repair;
+        if (!Rebuilding && worker.Level(Perk.Thorns) > 0) Spikes = Math.Min(9, Spikes + 3);
+        worker.Say($"+{repair} HP");
+        Events.Add(new(Sound.GatePatch, Gate.At));
+        return true;
+    }
+
+    private bool Extinguish(Worker worker, Building target)
+    {
         if (!worker.HasWater)
         {
             if (worker.NoticeTicks == 0) worker.Say("FETCH WATER!");
@@ -103,10 +137,25 @@ public sealed partial class Siege
         worker.Focus = null;
         worker.Progress = 0;
         worker.HasWater = false;
-        target.Extinguish();
+        target.Restore();
         worker.Say("FIRE OUT!");
         Events.Add(new(Sound.Splash, target.Position) { OperatorSeat = worker.Seat.Number });
         Events.Add(new(Sound.Quench, target.Position));
+        return true;
+    }
+
+    private static bool UseKit(Worker worker)
+    {
+        if (worker.Cargo != Item.Kit || worker.Count == 0)
+        {
+            if (worker.NoticeTicks == 0) worker.Say("FETCH A KIT!");
+            return false;
+        }
+        if (--worker.Count == 0) worker.Cargo = Item.None;
+        worker.KitsUsed++;
+        worker.UsedKitThisStop = true;
+        worker.Focus = null;
+        worker.Progress = 0;
         return true;
     }
 }

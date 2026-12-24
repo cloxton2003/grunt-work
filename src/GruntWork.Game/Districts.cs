@@ -8,49 +8,87 @@ internal sealed partial class Picture
     private void DrawWell(Siege world)
     {
         int x = (int)world.Well.X, y = (int)world.Well.Y;
+        d.YardAnchor(x, y, StationScale);
         d.Sprite(stations, Well, x, y - 32, 160, 125);
-        Nameplate(x, y + 26, "WELL");
+        Nameplate(x, y - 43, "WELL", 60);
     }
 
-    private void StationSign(Machine machine)
+    private void StationSign(Recipe recipe)
     {
-        var recipe = machine.Recipe;
-        string name = recipe.Product switch
+        int x = recipe.X, y = recipe.Y;
+        if (recipe.Product == Item.Iron)
         {
-            Item.Iron => "FORGE",
-            Item.Arrows => "ARROW RACK",
-            Item.Kit => "REPAIR BENCH",
-            Item.Oil => "OIL KETTLE",
-            _ => throw new ArgumentOutOfRangeException(nameof(machine))
+            // Suspend the board over the anvil, clear of the chimney.
+            d.Sprite(stations, Post, x - 78, y - 69, 8, 54);
+            d.Rod(x - 82, y - 94, x - 5, y - 94, 4, 0x925428);
+            for (int i = 0; i < 2; i++)
+            {
+                int hook = x - 64 + i * 46;
+                d.Line(hook, y - 94, hook, y - 80, 3, Black);
+            }
+            Nameplate(x - 41, y - 74, "FORGE", 66);
+            return;
+        }
+
+        var (name, width) = recipe.Product switch
+        {
+            Item.Arrows => ("ARROW RACK", 104),
+            Item.Kit => ("REPAIR BENCH", 118),
+            Item.Oil => ("OIL KETTLE", 96),
+            _ => throw new ArgumentOutOfRangeException(nameof(recipe))
         };
-        int x = recipe.X, y = recipe.Y - 93;
-        bool pair = recipe.Second != Item.None;
-        int ingredientWidth = pair ? 74 : 32;
-        int inputs = Nameplate(x, y, name, ingredientWidth, recipe.Side);
-        Ingredient(recipe.First, pair ? inputs - 21 : inputs);
-        if (pair)
-        {
-            d.Text("+", inputs, y - 9, 2, Gold);
-            Ingredient(recipe.Second, inputs + 21);
-        }
+        StandingSign(x - recipe.Side * (116 + width / 2), y - 13, name, width);
+    }
 
-        void Ingredient(Item item, int center)
+    private void StandingSign(int x, int y, string name, int width)
+    {
+        if (width < 80) SignPost(x);
+        else
         {
-            d.Oval(center, y, 16, 16, machine.Stock[(int)item] > 0 ? Teal : Red);
-            d.Oval(center, y, 14, 14, Black);
-            Goods(item, center, y, 11);
+            SignPost(x - width / 2 + 13);
+            SignPost(x + width / 2 - 13);
+        }
+        Nameplate(x, y, name, width);
+
+        void SignPost(int center)
+        {
+            Shadow(center, y + 30, 10, 3);
+            d.Sprite(stations, Post, center, y + 16, 9, 30);
         }
     }
 
-    // Return the center of the icon group, on the same side as the receiving bin.
-    private int Nameplate(int x, int y, string name, int iconWidth = 0, int side = 1)
+    private void Nameplate(int x, int y, string name, int width)
     {
-        const int padding = 16;
-        int gap = iconWidth > 0 ? 10 : 0;
-        int textWidth = d.TextWidth(name, 2);
-        int width = textWidth + iconWidth + gap + 2 * padding;
-        d.Sprite(stations, Sign, x, y, width, iconWidth > 0 ? 48 : 43);
-        d.Text(name, x + side * (iconWidth + gap) / 2, y - 9, 2, Cream);
-        return x - side * (textWidth + gap) / 2;
+        int left = x - width / 2;
+        d.Box(left + 2, y - 13, width - 4, 28, 0x32190e);
+        d.Box(left, y - 10, width, 22, 0x32190e);
+        d.Box(left + 3, y - 11, width - 6, 23, 0x975025);
+        d.Box(left + 4, y - 11, width - 8, 2, 0xe19a4c);
+        d.Sprite(stations, Plank, x, y + 1, width - 4, 19);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            int nail = x + side * (width / 2 - 6);
+            d.Oval(nail, y, 2, 3, 0x24150c);
+            d.Oval(nail, y - 1, 2, 2, Brass);
+        }
+        d.SignText(name, x, y, width - 20);
+    }
+
+    private void StationMeter(int x, int y, float progress, uint color)
+    {
+        const int width = 88;
+        int left = x - width / 2;
+        Track(width, 6, 0x32190e);
+        Track(width, 5, 0xc19457);
+        Track(width, 4, 0x34281a);
+        Track((int)(width * Math.Clamp(progress, 0, 1)), 3, color);
+
+        void Track(int length, int radius, uint tint)
+        {
+            if (length == 0) return;
+            d.Box(left, y - radius, length, radius * 2, tint);
+            d.Oval(left, y, radius, radius, tint);
+            d.Oval(left + length, y, radius, radius, tint);
+        }
     }
 }

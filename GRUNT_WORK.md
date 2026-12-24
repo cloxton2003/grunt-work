@@ -78,7 +78,7 @@ Ship Quick Siege as a permanent short mode. The entire family should be able to 
 ### Choices under pressure
 
 - Wave 1 teaches the arrows route against human foot soldiers. Introduce simultaneous left and right pressure. Each tower favours its own side but can cover the centre.
-- Wave 2 opens a carpenter's bench. A log and an iron bar produce a repair kit. Deliver kits to repair the gate. At full health, bank a limited amount of visible reinforcement. A stronger archer volley and a last-second repair compete for the same ingredients.
+- Wave 2 opens a repair bench. A log and an iron bar produce a repair kit. Stop with a kit to restore 30 HP to a damaged gate or restore a catapult-damaged workshop to full speed. Water is for fires started by enemy archers. A stronger archer volley and a last-second repair compete for the same ingredients.
 - Wave 3 opens a tar spring and oil kettle. One tar and one log produce a hot oil cauldron. Carry it to the gatehouse. Pour immediately on a crowd or heavy enemy in range. Otherwise arm the trap to fire automatically when a worthwhile group arrives or a lone attacker reaches the gate. Show the danger area, the armed state and the splash. This is the short route for someone who loves big explosions.
 - Wave 4 mixes fast monster packs, human shield bearers resistant to arrows and slow ogres with clearly telegraphed heavy hits. Introduce no absolute immunities or mandatory class. The best job should change as the battle unfolds.
 - Wave 5 brings the Iron Ram, a huge siege machine with an escort and a readable wind-up. Supplies and repairs can turn the fight at the last second. Give it a satisfying break-apart animation.
@@ -106,7 +106,7 @@ Make upgrades stack in ways that change routes. Start with at least twelve worki
 | Long Reach | Extend delivery reach without accidental pickup |
 | Double Stitch | Extra arrow bundles from an attended fletcher |
 | Hot Feet | Gain a short sprint after a delivery |
-| Patch Expert | Each delivered kit restores more health |
+| Patch Expert | Each kit used on a damaged gate restores more health |
 | Firestarter | Wider, longer oil splash |
 | Broadheads | Deliveries add piercing arrows to the next volley |
 | Helping Hand | Boost nearby teammates' work rate |

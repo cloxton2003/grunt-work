@@ -57,6 +57,8 @@ public class BuildingDefenseTests
         AdvanceTo(world, 10 * Siege.TickRate);
         Assert.True(worker.HasWater);
         var tower = Assert.Single(world.Towers, t => t.Building.Damaged);
+        Assert.True(tower.Building.Burning);
+        Assert.False(tower.Building.NeedsKit);
         worker.Position = tower.Building.Position;
         world.Tick(_ => default);
         Assert.False(worker.HasWater);
@@ -91,7 +93,7 @@ public class BuildingDefenseTests
         Assert.Equal(1, tower.Charge);
         var worker = world.Crew.Single();
         worker.Position = tower.Building.Position;
-        worker.Cargo = Item.Ore;
+        worker.Cargo = Item.Kit;
         worker.Count = 2;
         for (int i = 0; i < Building.Full + 1; i++) world.Tick(_ => default);
         Assert.Equal(0, tower.Building.Integrity);
@@ -109,7 +111,7 @@ public class BuildingDefenseTests
         Assert.False(tower.Building.Damaged);
         Assert.False(tower.Building.Disabled);
         Assert.Equal(0, tower.Charge);
-        Assert.Equal(Item.Ore, worker.Cargo);
+        Assert.Equal(Item.Kit, worker.Cargo);
         Assert.Equal(2, worker.Count);
     }
 
@@ -117,7 +119,7 @@ public class BuildingDefenseTests
     [InlineData(Keep.Mudwall)]
     [InlineData(Keep.Frostfang)]
     [InlineData(Keep.Bogkeep)]
-    public void BoulderStopsWorkshopUntilAWorkerBringsWater(Keep map)
+    public void BoulderSlowsWorkshopUntilAWorkerBringsAKit(Keep map)
     {
         var world = Yard(map);
         world.Next();
@@ -131,30 +133,73 @@ public class BuildingDefenseTests
         var worker = world.Crew.Single();
         worker.Position = repairPosition;
         world.Tick(_ => default);
-        Assert.True(shot.Target.Disabled);
+        Assert.False(shot.Target.Burning);
+        Assert.True(shot.Target.NeedsKit);
+        Assert.False(shot.Target.Disabled);
         Assert.True(worker.Stumble > 0);
         Assert.Equal(shot.Target.Position, world.Impact);
         worker.Position = new(60, 290);
+        AdvanceTo(world, world.Clock + 6 * Siege.TickRate);
+        Assert.Equal(0, world.ImpactTicks);
+        Assert.Equal(Building.Full / 2, shot.Target.Integrity);
+        worker.Position = world.Well;
+        world.Tick(_ => default);
         Array.Clear(machine.Stock);
         machine.Stock[(int)machine.Recipe.First] = 1;
         if (machine.Recipe.Second != Item.None) machine.Stock[(int)machine.Recipe.Second] = 1;
-        machine.Progress = .5f;
-        AdvanceTo(world, world.Clock + 6 * Siege.TickRate);
-        Assert.Equal(0, world.ImpactTicks);
-        Assert.Equal(.5f, machine.Progress);
-        Assert.Equal(0, shot.Target.Integrity);
-        world.Add(new(1, "B"));
-        foreach (var w in world.Crew) w.Position = repairPosition;
-        AdvanceTo(world, world.Clock + Building.Full);
-        Assert.True(shot.Target.Disabled);
-        Assert.Equal(.5f, machine.Progress);
-        worker.Position = world.Well;
-        world.Tick(_ => default);
+        machine.Progress = 0;
         worker.Position = repairPosition;
         world.Tick(_ => default);
-        Assert.False(worker.HasWater);
+        float damagedRate = machine.Progress;
+        Assert.True(damagedRate > 0);
+        Assert.True(worker.HasWater);
+        Assert.True(shot.Target.NeedsKit);
+        Assert.DoesNotContain(world.Events, fx => fx.Sound == Sound.Quench);
+
+        worker.Cargo = Item.Kit;
+        worker.Count = 2;
+        world.Tick(_ => default);
+        Assert.True(worker.HasWater);
+        Assert.Equal(1, worker.Count);
+        Assert.Equal(Item.Kit, worker.Cargo);
+        Assert.Same(shot.Target, worker.Repairing);
+        Assert.Contains(world.Events, fx => fx.Sound == Sound.Hammer);
         Assert.False(shot.Target.Damaged);
-        Assert.True(machine.Progress > .5f);
+        Assert.Equal(damagedRate * 3, machine.Progress, 6);
+    }
+
+    [Fact]
+    public void OneStopRepairsOnlyTheCloserSiteWhenGateAndRackOverlap()
+    {
+        var world = Yard();
+        var rack = world.Machines.Single(m => m.Recipe.Product == Item.Arrows).Building;
+        // Each strike picks an undamaged workshop. Leave all four unrepaired.
+        for (int wave = 2; wave <= 5; wave++)
+        {
+            world.Next();
+            AdvanceTo(world, 27 * Siege.TickRate);
+        }
+        Assert.True(rack.NeedsKit);
+        world.Health = 100;
+        var worker = world.Crew.Single();
+        var gate = world.Pads.Single(p => p.Job == Job.Gate);
+        worker.Cargo = Item.Kit;
+        worker.Count = 2;
+        worker.Position = gate.At + new Vector2(120, 0);
+        world.Tick(_ => new(default, 0, 0, true, false, false));
+        Assert.Empty(world.Throws);
+        Assert.Equal(2, worker.Count);
+
+        worker.Position = gate.At + new Vector2(0, 63);
+        AdvanceTo(world, world.Clock + 30);
+        Assert.False(rack.Damaged);
+        Assert.Equal(100, world.Health);
+        Assert.Equal(1, worker.Count);
+
+        world.Tick(_ => new(-Vector2.UnitY, 0, 0, false, false, false));
+        world.Tick(_ => default);
+        Assert.Equal(130, world.Health);
+        Assert.Equal(Item.None, worker.Cargo);
     }
 
     [Fact]

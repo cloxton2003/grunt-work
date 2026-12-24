@@ -6,7 +6,7 @@ namespace GruntWork.Game;
 internal sealed class Ink : IDisposable
 {
     public const int Resolution = 2;
-    public const float YardScale = .9f;
+    public const float YardScale = .9f, StationScale = .75f, CrewScale = .8f;
     public const uint Black = 0x211f1b, Cream = 0xfff4d9, Gold = 0xffc45c, Red = 0xff7250,
         Teal = 0x68e6ba, Muted = 0xc1beb0, Slate = 0x303b39, Brass = 0xb09462, Rust = 0x993a23;
     public static readonly uint[] Seats = [0xffda42, 0x55dfff, 0xff6b93, 0x91fb60, 0xcd9cff, 0xff9350];
@@ -41,13 +41,19 @@ internal sealed class Ink : IDisposable
     public void End() => batch.End();
 
     // Keep each object's board anchor fixed while scaling its art and labels together.
-    public void YardAnchor(int x, int y)
+    public void YardAnchor(int x, int y, float scale = YardScale)
     {
         batch.End();
-        var transform = Matrix.CreateScale(YardScale, YardScale, 1)
-            * Matrix.CreateTranslation(x * (1 - YardScale), y * (1 - YardScale), 0)
+        var transform = Matrix.CreateScale(scale, scale, 1)
+            * Matrix.CreateTranslation(x * (1 - scale), y * (1 - scale), 0)
             * Matrix.CreateScale(Resolution, Resolution, 1);
         batch.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
+    }
+
+    public void SignText(string name, int x, int y, int width)
+    {
+        display.Draw(batch, name, x + 1, y - 5, 12, Tint(0x32170c), true, width);
+        display.Draw(batch, name, x, y - 6, 12, Tint(Cream), true, width);
     }
 
     public Texture2D Load(string name)

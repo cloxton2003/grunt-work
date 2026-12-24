@@ -45,7 +45,7 @@ internal sealed class SupplyCalls
             if (pad.Job != Job.Input || pad.Machine is not Machine machine || machine.Jammed > 0 ||
                 machine.Building.Disabled || !machine.Fits(world.Capacity) || machine.Stock[(int)machine.Recipe.Product] >= 3) continue;
             var recipe = machine.Recipe;
-            if (recipe.Product == Item.Kit && world.Health >= world.MaxHealth) continue;
+            if (recipe.Product == Item.Kit && !world.NeedsKit) continue;
             if (recipe.Product == Item.Oil && world.Traps.Count > 0) continue;
             if (machine.Stock[(int)recipe.First] == 0) yield return (recipe.First, pad);
             if (recipe.Second != Item.None && machine.Stock[(int)recipe.Second] == 0)

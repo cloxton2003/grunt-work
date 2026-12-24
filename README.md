@@ -24,7 +24,7 @@ The published build runs offline. No SDK, editor, Steam account or installed fon
 
 For 40 seconds, keep both escort lanes supplied. Pause on a supply icon below the moving cart to take one bundle. Walk arrows to an archer with two shots or fewer. Bring logs or kits to damaged barricades. Confirm at the cart to stow unwanted cargo. A breach exposes the cart to damage. In Practice the drill ends here.
 
-**Taking a fortress:** Survive the road, then carry logs to the ram and keep the archers firing. Enemy shots hit the cart every five seconds. Once the gate falls, gather logs or make kits in the captured yard and deliver them to the gate. Reach 100 health to secure the base and restore its full defenses. At the final base, leftover cargo goes to the usual pickup stations.
+**Taking a fortress:** Survive the road, then carry logs to the ram and keep the archers firing. Enemy shots hit the cart every five seconds. Once the gate falls, deliver logs or stop at the captured gate with a kit. Reach 100 health to secure the base and restore its full defenses. At the final base, leftover cargo goes to the usual pickup stations.
 
 **Retreat:** Losing the cart returns you to packing. Losing a forward gate sends you back one fortress to defend its last wave again. Your upgrades travel with you; replaying cleared waves doesn't grant extras. Only the starting gate's destruction ends the run in defeat.
 
@@ -82,9 +82,11 @@ The captain can change Mudwall to Frostfang or Bogkeep above the difficulty row.
 
 While carrying goods, tap confirm to throw to a nearby teammate with space for the same cargo. If nobody qualifies, the throw goes to an accepting destination. Hold a direction to limit targets to that direction. Excess stays in your hands. Long Toss doubles throw range.
 
-Follow the green pennants for gathering, purple for processing and blue for crafting. Gold strips mark finished goods. The upper road connects both towers and the gate. During a wave, stop at the pink bandstand for two seconds to rally everyone: ten seconds of faster movement and production, once per wave.
+Wooden signs identify the stations. A green bar below a workshop shows progress on the current batch. The upper road connects both towers and the gate. During a wave, stop at the bandstand for two seconds to rally everyone: ten seconds of faster movement and production, once per wave.
 
-**Stop beside the well to fill a bucket, then stop beside a burning building to put out the fire.** You can carry one bucket alongside your cargo. Each fire uses the whole bucket. Enemy arrows start a fire that slows a tower's ordinary shots; a second hit before the fire is out shuts it down. From wave two, catapults can set a workshop ablaze and knock it offline. Dodge the red circle, then bring water to the bucket marker. Disabled buildings restart when the fire is out. Stored goods and unfinished batches are safe. Fires persist between waves. Gate repairs still require kits.
+**Bucket marker: bring water.** Enemy arrows start a fire that slows a tower's ordinary shots. A second hit shuts it down. Stop beside the well to fill a bucket alongside your cargo, then stop beside the burning tower to put out the fire.
+
+**Hammer marker: bring a repair kit.** From wave two, dodge the catapult's red circle. A hit cracks a workshop and halves production speed without losing stock or progress. Stop beside it with a kit to restore full speed, or stop at a damaged gate to restore 30 HP plus any Patch Expert bonus. Each stop uses one kit. Move and stop again for another patch. You can't throw kits into the gate or bank them as armor. Fires and damage persist between waves.
 
 Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Jams clear automatically after two seconds. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
 
@@ -92,10 +94,10 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 
 ### First shift
 
-1. Stop at the **amber up-arrow** pallet beside the arrow rack. Carry the waiting bundle to the **blue down-arrow** barrel under either tower. The four pips bank a burst until enemies arrive. The number shows ordinary shots.
+1. Stop at the pallet beside the arrow rack. Walk near either tower to toss the bundle up to its archer automatically, or aim and press confirm to throw from farther away. The four pips bank a burst until enemies arrive. The number shows ordinary shots.
 2. Bring logs from the chopping block to the rack. Bring ore from the minecart to the forge, then carry the blue iron bars to the rack. Stocked machines run automatically, so you can leave to collect the next load.
-3. Match your color **and shape** to the small hints beside useful docks. Walk past blue down-arrows to deliver. Stop briefly at amber up-arrows to take goods. A full delivery gives you a short sprint. If a destination fills, keep the excess. Settle on another stocked source to return your old stack. Reclaim returned items from their original source.
-4. From wave 2, logs and bars can also become gate repair kits at the right bench. Extra repairs bank up to 60 armor. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
+3. Walk past a receiving bin to deliver. Stop briefly at a stocked pallet to take goods. A full delivery gives you a short sprint. If a destination fills, keep the excess. Settle on another stocked source to return your old stack. Reclaim returned items from their original source.
+4. From wave 2, logs and bars can also become repair kits at the right bench. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
 5. Last until the horn. Bosses have to fall even after the horn. Take a perk between waves and vote on fortress upgrades when offered. Each player picks independently. After 20 seconds the highlighted choices apply. Unassigned players can join during choices and pick missed perks. Combat upgrades reset on replay.
 
 Each wave opens with “Enemies at the gate!” and a brief caption in the timer. Orcs call out at most two different supply shortages per wave, at least 20 seconds apart. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`.

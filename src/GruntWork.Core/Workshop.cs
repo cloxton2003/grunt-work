@@ -51,6 +51,7 @@ public sealed class Worker(Seat seat)
     public int Count, Sprint;
     public Pad? Focus;
     public Building? Repairing { get; internal set; }
+    internal bool UsedKitThisStop;
     public bool Stopped => Stumble == 0 && Motion.LengthSquared() < .01f;
     public float Progress;
     public const float Contact = .76f;
@@ -68,6 +69,7 @@ public sealed class Worker(Seat seat)
     public int Capacity => 2 + Level(Perk.Back);
     public float Speed => 6.5f * Character.Pace * (1 + .13f * Level(Perk.Boots)) * (Sprint > 0 ? 1.38f : 1);
     public int Gathered, Delivered, Volleys, Restored, Oil;
+    public int KitsUsed { get; internal set; }
     public int Picks => Skills.Sum();
 }
 
@@ -92,11 +94,12 @@ public sealed partial class Siege
         new(Item.Oil, Item.Tar, Item.Log, 1, 3, 260, 386)
     ];
     public List<Worker> Crew { get; } = [];
+    private static readonly Pad Gate = new(Job.Gate, new(640, 265), Unlock: 2);
     public List<Pad> Pads { get; } = [
-        new(Job.Gather, new(114,596),Item.Log), new(Job.Gather,new(1160,596),Item.Ore),
+        new(Job.Gather, new(98,596),Item.Log), new(Job.Gather,new(1182,596),Item.Ore),
         new(Job.Gather,new(270,596),Item.Tar,Unlock:3),
         new(Job.Tower,Archer.Dock(-1),Item.Arrows,Side:-1), new(Job.Tower,Archer.Dock(1),Item.Arrows,Side:1),
-        new(Job.Gate,new(583,265),Item.Kit,Unlock:2), new(Job.Trap,new(697,265),Item.Oil,Unlock:3)
+        Gate, new(Job.Trap,new(697,265),Item.Oil,Unlock:3)
     ];
     public Machine[] Machines { get; } = Recipes.Select(r => new Machine(r)).ToArray();
     public int[] Reserve { get; } = new int[8];
@@ -110,11 +113,12 @@ public sealed partial class Siege
     public int ChuteTimer { get; private set; }
     private void Setup()
     {
+        const int dockOffset = 66;
         foreach (var machine in Machines)
         {
             var r = machine.Recipe;
-            Pads.Add(new(Job.Input, new(r.X - 79 * r.Side, r.Y), r.First, machine, Unlock: r.Wave));
-            Pads.Add(new(Job.Output, new(r.X + 79 * r.Side, r.Y), r.Product, machine, Unlock: r.Wave));
+            Pads.Add(new(Job.Input, new(r.X - dockOffset * r.Side, r.Y), r.First, machine, Unlock: r.Wave));
+            Pads.Add(new(Job.Output, new(r.X + dockOffset * r.Side, r.Y), r.Product, machine, Unlock: r.Wave));
         }
         if (HasCaravan)
             Pads.Add(new(Job.Caravan, new(640, 600)));
@@ -154,8 +158,7 @@ public sealed partial class Siege
         Job.Input when pad.Machine is Machine m => (item == m.Recipe.First || item != Item.None && item == m.Recipe.Second)
             && m.Stock[(int)item] < Capacity,
         Job.Tower => item == Item.Arrows && Tower(pad.Side).Room(Magazine),
-        Job.Gate when Rebuilding => item is Item.Kit or Item.Log && Health < RebuildTarget,
-        Job.Gate => item == Item.Kit && Health < MaxHealth + Armor,
+        Job.Gate => Rebuilding && item == Item.Log && Health < RebuildTarget,
         Job.Trap => item == Item.Oil && Traps.Count < 3,
         Job.Caravan => HasCaravan && CaravanGoods.Contains(item) && CaravanStock(item) < CaravanLimit,
         _ => false
@@ -177,7 +180,7 @@ public sealed partial class Siege
         {
             var center = new Vector2(machine.Recipe.X, machine.Recipe.Y - 12);
             if (!HasCaravan && machine.Recipe.Wave > Wave) continue;
-            position = Outside(position, center, 33);
+            position = Outside(position, center, 28);
         }
         w.Position = Outside(position, Well, WellRadius);
     }
@@ -201,6 +204,7 @@ public sealed partial class Siege
             Events.Add(new(Sound.Scoop, Well));
         }
         w.Repairing = null;
+        if (!w.Stopped) w.UsedKitThisStop = false;
         w.Stroke = 0;
         Pad? focus = null;
         float nearest = float.MaxValue;
@@ -294,17 +298,9 @@ public sealed partial class Siege
                     w.Volleys++;
                     break;
                 case Job.Gate:
-                    if (Rebuilding)
-                    {
-                        int repair = Math.Min(RebuildTarget - Health, w.Cargo == Item.Log ? 15 : 30);
-                        Health += repair;
-                        w.Restored += repair;
-                        break;
-                    }
-                    if (w.Level(Perk.Thorns) > 0) Spikes = Math.Min(9, Spikes + 3);
-                    int before = Health;
-                    Health = Math.Min(MaxHealth + Armor, Health + 30 + 15 * w.Level(Perk.Patch));
-                    w.Restored += Health - before;
+                    int repair = Math.Min(RebuildTarget - Health, 15);
+                    Health += repair;
+                    w.Restored += repair;
                     break;
                 case Job.Trap: Traps.Enqueue(w.Level(Perk.Fire)); w.Oil++; break;
             }
@@ -319,9 +315,11 @@ public sealed partial class Siege
                 if (w.Cargo == Item.Log) suppliedLogs = true;
             }
         }
+        // Reach is measured at the tower base, but the archer catches the bundle above it.
+        var destination = pad.Job == Job.Tower ? Tower(pad.Side).Bow : pad.At;
         int flights = thrown ? 1 : amount;
         for (int i = 0; i < flights; i++)
-            Throws.Add((w.Position, pad.At, w.Cargo, -4 * i));
+            Throws.Add((w.Position, destination, w.Cargo, -4 * i));
 
         bool fullStack = amount == w.Capacity;
         w.Count -= amount;
@@ -332,7 +330,7 @@ public sealed partial class Siege
         }
         w.Delivered += amount;
         w.Sprint = (fullStack ? 18 : 0) + 75 * w.Level(Perk.Sprint);
-        Events.Add(new(pad.Job == Job.Gate ? Sound.GatePatch : Sound.Unload, pad.At));
+        Events.Add(new(pad.Job == Job.Gate ? Sound.GatePatch : Sound.Unload, destination));
     }
 
     private void Process(Machine m)
@@ -345,6 +343,7 @@ public sealed partial class Siege
         }
         if ((!HasCaravan && r.Wave > Wave) || m.Building.Disabled || !m.Ready || !m.Fits(Capacity)) return;
         float rate = (Crew.Count <= 2 ? 1.55f : 1) * (1 + .32f * Fort(Fortress.Gears));
+        rate *= m.Building.Integrity / (float)Building.Full;
         if (OvertimeTicks > 0) rate *= 2;
         if (RallyTicks > 0) rate *= 1.5f;
         m.Progress += rate / 225;

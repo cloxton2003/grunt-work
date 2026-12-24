@@ -38,7 +38,6 @@ internal sealed partial class Picture
             return;
         }
         DrawTerrain();
-        YardBand(world);
         if (world.Map != Keep.Mudwall)
         {
             bool ice = world.Map == Keep.Frostfang;
@@ -72,8 +71,9 @@ internal sealed partial class Picture
             d.Oval(591, y, 3, 3, Gold);
             d.Oval(689, y, 3, 3, Gold);
         }
-        DrawWell(world);
         GateSplinters(world);
+        YardBand(world);
+        DrawWell(world);
         foreach (var tower in world.Towers) Tower(world, tower);
         d.YardAnchor(640, 135);
         if (world.Traps.Count > 0 || world.FireTicks > 0)
@@ -92,23 +92,33 @@ internal sealed partial class Picture
         foreach (var pad in world.Pads) if (world.Active(pad)) Dock(world, pad);
         if (world.Fort(Fortress.Chute) > 0)
         {
-            int direction = world.Machines[0].Recipe.Side;
-            int source = direction == 1 ? 176 : 1104;
-            d.YardAnchor(source + direction * 66, 560);
-            d.Rod(source, 560, source + direction * 132, 560, 18, 0x57352b);
-            Goods(Item.Ore, source + direction * Math.Max(0, world.ChuteTimer - 480) * 132 / 120, 560);
+            var mine = world.Pads.First(p => p.Job == Job.Gather && p.Item == Item.Ore);
+            var bin = world.Pads.First(p => p.Job == Job.Input && p.Item == Item.Ore);
+            int source = (int)mine.At.X + mine.Inward * 60;
+            int destination = (int)bin.At.X - mine.Inward * 32;
+            int y = (int)bin.At.Y - 6;
+            d.YardAnchor(source, y, 1);
+            d.Rod(source, y, destination, y, 16, 0x57352b);
+            int travel = Math.Max(0, world.ChuteTimer - 480) * (destination - source) / 120;
+            Goods(Item.Ore, source + travel, y, 14);
         }
         if (!world.Rebuilding && world.Wave == 1 && world.Clock < 0 && world.Crew.All(w => w.Delivered == 0))
         {
-            float t = game.Settings.ReducedMotion ? .5f : Math.Clamp((world.Clock + 600) % 172 / 112f, 0, 1);
+            int frame = game.Settings.ReducedMotion ? 56 : (world.Clock + 600) % 172;
+            float t = Math.Clamp(frame / 112f, 0, 1);
             var start = world.Pads.First(p => p.Job == Job.Output && p.Item == Item.Arrows).At;
             var towerPad = world.Pads.First(p => p.Job == Job.Tower && p.Side == (start.X < 640 ? -1 : 1));
             var at = System.Numerics.Vector2.Lerp(start, towerPad.At, t);
             int x = (int)at.X, y = (int)at.Y;
-            d.YardAnchor(x, y);
+            d.YardAnchor(x, y, CrewScale);
             d.Opacity = .55f;
             Orc(Outfit.Default(0), x, y, 9, Wave(4, 4));
-            Goods(Item.Arrows, x, y - 19, 22);
+            if (frame < 112) Goods(Item.Arrows, x, y - 19, 22);
+            else if (frame <= 127)
+            {
+                d.YardAnchor(x, y, 1);
+                DrawDelivery(Item.Arrows, at, world.Tower(towerPad.Side).Bow, (frame - 112) / 15f);
+            }
             d.Opacity = 1;
         }
         foreach (var worker in world.Crew.OrderBy(w => w.Position.Y)) Grunt(world, worker);
@@ -123,11 +133,7 @@ internal sealed partial class Picture
         {
             if (flight.Age < 0) continue;
             float t = game.Settings.ReducedMotion ? 1 : flight.Age / 15f;
-            float glide = t * t * (3 - 2 * t);
-            var at = System.Numerics.Vector2.Lerp(flight.From, flight.To, glide);
-            float lift = Math.Min(65, 24 + System.Numerics.Vector2.Distance(flight.From, flight.To) * .16f);
-            float height = 48 * (1 - t) + 10 + lift * 4 * t * (1 - t);
-            Goods(flight.Item, (int)at.X, (int)(at.Y - height), (int)(20 - 9 * t * t));
+            DrawDelivery(flight.Item, flight.From, flight.To, t);
         }
         if (world.IncidentTicks > 0)
         {
@@ -156,6 +162,15 @@ internal sealed partial class Picture
             d.Text(hint, 640, 39, 2, Gold, max: 646);
         }
         else if (world.Clock < 0) ConfirmPrompt("THROW", 1120, 115);
+    }
+
+    private void DrawDelivery(Item item, System.Numerics.Vector2 from, System.Numerics.Vector2 to, float t)
+    {
+        float glide = t * t * (3 - 2 * t);
+        var at = System.Numerics.Vector2.Lerp(from, to, glide);
+        float lift = Math.Min(65, 24 + System.Numerics.Vector2.Distance(from, to) * .16f);
+        float height = 48 * (1 - t) + 10 + lift * 4 * t * (1 - t);
+        Goods(item, (int)at.X, (int)(at.Y - height), (int)(20 - 9 * t * t));
     }
 
     private void Hud(Siege world)
@@ -190,9 +205,11 @@ internal sealed partial class Picture
         d.Text(world.Health.ToString(), 216, 113, 3, world.Health > world.MaxHealth ? Gold : Cream);
     }
 
+    private static int TowerX(int side) => 640 + side * 290;
+
     private void Tower(Siege world, Archer tower)
     {
-        int x = 640 + tower.Side * 290;
+        int x = TowerX(tower.Side);
         d.YardAnchor(x, 158);
         int recoil = game.Settings.ReducedMotion ? 0 : tower.Recoil;
         int archer = x + tower.Side * recoil / 2;
@@ -216,7 +233,7 @@ internal sealed partial class Picture
     {
         var r = m.Recipe;
         int x = r.X, y = r.Y;
-        d.YardAnchor(x, y);
+        d.YardAnchor(x, y, StationScale);
 
         bool running = !m.Building.Disabled && m.Jammed == 0 && m.Ready && m.Fits(world.Capacity);
         int beat = running ? Wave(7, 6) : 0;
@@ -252,11 +269,14 @@ internal sealed partial class Picture
         }
         for (int i = 0; i < world.Fort(Fortress.Gears); i++)
             d.Oval(x - 24 + i * 12, y + 12, 4, 4, Gold);
-        StationSign(m);
-        if (m.Building.Disabled)
+        StationSign(r);
+        if (m.Building.NeedsKit)
         {
-            FireDamage(m.Building, x, y - 18);
-            return;
+            d.Rod(x - 27, y - 62, x - 36, y - 43, 5, Black);
+            d.Rod(x - 36, y - 43, x - 23, y - 47, 5, Black);
+            d.Rod(x - 23, y - 47, x - 33, y - 25, 5, Black);
+            KitMarker(x, y - 49);
+            if (m.Jammed == 0) d.Label("SLOW", x, y - 18, 2, Gold);
         }
         if (m.Jammed > 0)
         {
@@ -269,19 +289,10 @@ internal sealed partial class Picture
             d.Opacity = 1;
             d.Label("JAMMED", x, y - 56, 2, Red);
         }
-        if (m.Progress > 0 || !m.Fits(world.Capacity))
-            Meter(x, y + 9, 68, m.Progress, m.Fits(world.Capacity) ? Teal : Red, 5);
-    }
-
-    private static Pad? Suggested(Siege world, Worker worker)
-    {
-        var fletcher = world.Machines[1];
-        var want = world.Health < 80 && world.Machines[2].Stock[(int)Item.Kit] > 0 ? Item.Kit :
-            world.Machines[1].Stock[(int)Item.Arrows] + world.Reserve[(int)Item.Arrows] > 0 ? Item.Arrows :
-            fletcher.Stock[(int)Item.Log] == 0 ? Item.Log :
-            world.Machines[0].Stock[(int)Item.Iron] + world.Reserve[(int)Item.Iron] > 0 ? Item.Iron :
-            world.Machines[0].Stock[(int)Item.Ore] == 0 ? Item.Ore : Item.None;
-        return world.Pads.Find(p => p.Item == want && p.Job is Job.Gather or Job.Output);
+        if (!m.Fits(world.Capacity))
+            d.Label("FULL", x, y + 24, 2, Gold);
+        else if (m.Progress > 0)
+            StationMeter(x, y + 26, m.Progress, 0x80cf82);
     }
 
     private static int DisplayX(Siege world, Worker worker)
@@ -297,7 +308,7 @@ internal sealed partial class Picture
         bool drumming = world.Road == null && world.Drummer == worker;
         var position = drumming ? world.Band : worker.Position;
         int x = (int)position.X, y = (int)position.Y;
-        d.YardAnchor(x, y);
+        d.YardAnchor(x, y, CrewScale);
         int n = worker.Seat.Number;
         if (!game.Settings.ReducedMotion && worker.Motion.LengthSquared() > .1f)
         {
@@ -339,7 +350,7 @@ internal sealed partial class Picture
         bool drumming = world.Road == null && world.Drummer == worker;
         var position = drumming ? world.Band : worker.Position;
         int x = (int)position.X, y = (int)position.Y;
-        d.YardAnchor(x, y);
+        d.YardAnchor(x, y, CrewScale);
         int n = worker.Seat.Number;
         int markerX = drumming ? x : DisplayX(world, worker);
         if (world.Crew.Any(w => w != worker && Math.Abs(w.Position.X - x) < 45 && Math.Abs(w.Position.Y - y + 54) < 40))

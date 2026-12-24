@@ -5,6 +5,7 @@ namespace GruntWork.Core;
 public sealed class Archer(int side)
 {
     public static Vector2 Dock(int side) => new(640 + side * 265, 266);
+    public Vector2 Bow => new(Dock(Side).X, 143);
     public Building Building { get; } = new(Dock(side));
     public int Side { get; } = side;
     public int Ammo, Charge, Pierce, Cooldown, Recoil;
@@ -164,7 +165,7 @@ public sealed partial class Siege
         if (!volley && (tower.Ammo == 0 || tower.Cooldown > 0)) return;
         int piercing = tower.Pierce;
         int shots = volley ? 2 + tower.Charge * 2 + piercing : 1;
-        var origin = new Vector2(640 + tower.Side * 265, 143);
+        var origin = tower.Bow;
         bool crossfire = Campaign && Crew.Count <= 2;
         for (int i = 0; i < shots; i++)
         {

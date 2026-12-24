@@ -55,7 +55,7 @@ internal sealed partial class Picture
     // Draw in the structure's own layer so runners and their cargo stay in front.
     private void FireDamage(Building building, int x, int y)
     {
-        if (!building.Damaged) return;
+        if (!building.Burning) return;
         int clock = game.Settings.ReducedMotion ? 0 : time;
         float severity = 1 - (float)building.Integrity / Building.Full;
         int size = 4 + (int)(severity * 16);
@@ -130,6 +130,13 @@ internal sealed partial class Picture
                 d.Oval(x + i * 9 + age / 2, y - age * 2 + i * 4, 6 + age / 2, 6 + age / 2, 0xdaf5fa);
         }
         d.Opacity = 1;
+    }
+
+    private void KitMarker(int x, int y)
+    {
+        d.Oval(x, y, 18, 18, Black);
+        d.Oval(x, y, 16, 16, Rust);
+        Goods(Item.Kit, x, y, 13);
     }
 
     private void FireMarker(Building building, int x, int y)

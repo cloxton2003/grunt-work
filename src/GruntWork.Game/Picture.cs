@@ -123,13 +123,14 @@ internal sealed partial class Picture
         }
         d.Panel(926, 188, 309, 380);
         ConfirmPrompt("THROW", 1080, 225);
-        string[] lines = ["STOP TO TAKE", "WALK TO DROP", "AUTO CRAFT", "STOP TO SWAP", "WELL > FIRE"];
+        string[] lines = ["STOP TO TAKE", "WALK TO DROP", "AUTO CRAFT", "STOP TO SWAP", "WELL > FIRE", "STOP TO FIX"];
         for (int i = 0; i < lines.Length; i++)
         {
-            int y = 283 + i * 59;
+            int y = 278 + i * 51;
             if (i == 4) WaterPail(967, y);
+            else if (i == 5) KitMarker(967, y);
             else if (i == 2) d.Sprite(workshop, Hammer, 967, y, 36, 39);
-            else DockSign(967, y, i is 0 or 3, true);
+            else d.Sprite(docks, i == 1 ? Bin : Pallet, 967, y, 52, 35);
             d.Text(lines[i], 1106, y - 10, 3, Cream, true, 211);
         }
     }
