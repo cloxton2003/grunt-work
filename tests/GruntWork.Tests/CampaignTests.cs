@@ -122,6 +122,8 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
         var home = Assert.IsType<Siege>(game.World);
         var road = Assert.IsType<Expedition>(home.Road);
         Assert.True(road.Assaulting);
+        Assert.True(road.CanTake(Item.Log));
+        Assert.False(road.CanTake(Item.Kit));
         var idle = demo.Step(game).Select(r => new Reading(r.Id, r.Name, default)).ToArray();
         int integrity = road.Integrity;
         int logs = home.CaravanStock(Item.Log);

@@ -8,7 +8,11 @@ If replacing a drawing, check the source rectangles in Courtyard.cs, Orcs.cs, Co
 
 ### keep.png and stations.png
 
-Based on the supplied courtyard concept. The keep is the empty 16:9 courtyard with bastions at 27% and 73% and the wall foot one third down. The older courtyard remains the road texture. The transparent three-column sheet contains kettle, arrow rack, bench; tar vat, well, mine; logs, rally stage, forge; chopping stump, ore boulder, blank nameplate. Each building includes its own stone footing and grass. Keep lettering and recipe indicators separate from the artwork.
+Based on the supplied courtyard concept. The keep is the empty 16:9 courtyard with bastions at 27% and 73% and the wall foot one third down. The transparent three-column sheet contains kettle, arrow rack, bench; tar vat, well, mine; logs, rally stage, forge; chopping stump, ore boulder, blank nameplate. Each building includes its own stone footing and grass. Keep lettering and recipe indicators separate from the artwork.
+
+### canyon.png and caravan.png
+
+Based on the supplied North Road concept. A high overhead view of a wide sandy track with twin wheel ruts and orange sandstone cliffs. Keep the middle clear of props, characters and lettering. Allow for the vertical camera pan. The transparent sheet has the north-facing wagon on the left, an intact palisade above a splintered one on the right. Keep the tow bar pointing up and the tailgate facing the viewer. Check the source rectangles in NorthRoad.cs with `--capture --campaign`.
 
 ### docks.png
 

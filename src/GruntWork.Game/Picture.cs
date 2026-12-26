@@ -9,7 +9,7 @@ internal sealed partial class Picture
 {
     private readonly Ink d;
     private readonly Session game;
-    private readonly Texture2D backdrop, terrain, keep, stations, workshop, docks, oilLift, tools, crew, outfits;
+    private readonly Texture2D backdrop, canyon, caravan, keep, stations, workshop, docks, oilLift, tools, crew, outfits;
     private readonly Texture2D tavern, tavernPanels, tankard;
     private readonly Texture2D[] faces;
     private int time;
@@ -25,7 +25,8 @@ internal sealed partial class Picture
         tankard = d.LoadSheet("tankard");
         keep = d.Load("keep");
         stations = d.LoadSheet("stations");
-        terrain = d.Load("courtyard");
+        canyon = d.Load("canyon");
+        caravan = d.LoadSheet("caravan");
         workshop = d.LoadSheet("workshop");
         docks = d.LoadSheet("docks");
         oilLift = d.LoadSheet("oil-lift");

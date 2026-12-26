@@ -46,6 +46,79 @@ public class ExpeditionTests
     }
 
     [Fact]
+    public void LumberStaysPackedUntilThereIsWorkAndPickupRequiresAFullStop()
+    {
+        Load(Item.Log);
+        var road = Depart();
+        Worker.Position = road.Supply(Item.Log);
+        Wait(2 * Expedition.Interval);
+        Assert.Equal(2, yard.CaravanStock(Item.Log));
+        Assert.Equal(0, Worker.Progress);
+        Assert.True(road.CanTake(Item.Log));
+        Wait(6);
+        Assert.True(Worker.Progress > 0);
+        yard.Tick(_ => new(Vector2.UnitX, 1, 0, false, false, false));
+        Assert.Equal(0, Worker.Progress);
+        Wait(6);
+        Assert.Equal(Item.None, Worker.Cargo);
+        Wait(14);
+        Assert.Equal(Item.Log, Worker.Cargo);
+        Assert.Equal(1, yard.CaravanStock(Item.Log));
+    }
+
+    [Fact]
+    public void RestoringTheLastBrokenSectionLeavesRemainingStockPacked()
+    {
+        Load(Item.Arrows);
+        Load(Item.Kit);
+        Load(Item.Log);
+        var road = Depart();
+        Wait(Expedition.Interval);
+        foreach (var escort in road.Escorts) Deliver(road, Item.Arrows, escort.ArcherAt);
+        Wait(2 * Expedition.Interval - road.Elapsed);
+        Assert.All(road.Escorts, e => Assert.Equal(Escort.WallStrength, e.Barricade));
+        Assert.True(road.CanTake(Item.Log));
+        Deliver(road, Item.Kit, road.Escorts[0].RoadsideAt);
+        Assert.False(road.CanTake(Item.Log));
+        Assert.False(road.CanTake(Item.Kit));
+        Assert.Equal(1, yard.CaravanStock(Item.Kit));
+        Assert.Equal(2, yard.CaravanStock(Item.Log));
+    }
+
+    [Theory]
+    [InlineData(Item.Log)]
+    [InlineData(Item.Kit)]
+    public void RoadsideRepairsBlockOneHitInTheirOwnLane(Item item)
+    {
+        Load(item);
+        var road = Depart();
+        var left = road.Escorts[0];
+        var right = road.Escorts[1];
+        Wait(2 * Expedition.Interval);
+        Assert.Equal(RoadsideDefense.Broken, left.Roadside);
+        Assert.Equal(RoadsideDefense.Absent, right.Roadside);
+        Deliver(road, item, left.RoadsideAt);
+        Assert.Equal(RoadsideDefense.Ready, left.Roadside);
+        Worker.Position = road.Supply(item);
+        Wait(14);
+        Worker.Position = left.RoadsideAt;
+        Wait(3 * Expedition.Interval - road.Elapsed);
+        Assert.Equal(item, Worker.Cargo);
+        Assert.Equal(RoadsideDefense.Spent, left.Roadside);
+        Assert.Equal(20, left.Barricade);
+        Assert.Equal(0, right.Barricade);
+        Wait(Expedition.Interval);
+        Assert.Equal(0, left.Barricade);
+        Assert.Equal(80, road.Integrity);
+        Assert.Equal(RoadsideDefense.Broken, right.Roadside);
+        Worker.Position = right.RoadsideAt;
+        Wait(1);
+        Assert.Equal(RoadsideDefense.Ready, right.Roadside);
+        Wait(5 * Expedition.Interval - road.Elapsed);
+        Assert.Equal(60, road.Integrity);
+    }
+
+    [Fact]
     public void UnattendedColumnRetreatsWithoutLosingTheFortress()
     {
         Load(Item.Log);

@@ -152,6 +152,9 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         {
             if (yard.Campaign)
             {
+                if (yard.Road is { Assaulting: false } road && road.Elapsed > Expedition.Duration / 4 &&
+                    road.Escorts.Any(e => e.RaiderLife > 0) && recorded.Add("Canyon"))
+                    SaveFrame(texture, renderer, "Canyon", 1440);
                 if (yard.Road is { Assaulting: true } && recorded.Add("Assault"))
                     SaveFrame(texture, renderer, "Assault", 720);
                 if (yard.Rebuilding && recorded.Add("Rebuild"))

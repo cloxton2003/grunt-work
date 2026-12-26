@@ -88,7 +88,8 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
             if (road.Assaulting)
                 return Walk(worker.Count == 0 ? road.Supply(Item.Log) : Expedition.Ram);
             var archer = road.Escorts.FirstOrDefault(e => e.Ammo == 0);
-            if (archer == null || worker.Count == 0 && site.CaravanStock(Item.Arrows) == 0)
+            if (archer == null) return Walk(road.Cart - new Vector2(0, 186));
+            if (worker.Count == 0 && site.CaravanStock(Item.Arrows) == 0)
                 return new(id, id, default);
             return Walk(worker.Count == 0 ? road.Supply(Item.Arrows) : archer.ArcherAt);
         }

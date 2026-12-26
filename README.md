@@ -22,7 +22,9 @@ The published build runs offline. No SDK, editor, Steam account or installed fon
 
 **Campaign and Practice expeditions:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles, four logs for the ram and some repair kits. Campaign gives you unlimited packing time after waves 5 and 10. Practice allows departure immediately. Stand at the cart empty-handed and press confirm to take everyone north.
 
-For 40 seconds, keep both escort lanes supplied. Pause on a supply icon below the moving cart to take one bundle. Walk arrows to an archer with two shots or fewer. Bring logs or kits to damaged barricades. Confirm at the cart to stow unwanted cargo. A breach exposes the cart to damage. In Practice the drill ends here.
+**North Road:** Keep both lanes supplied for 40 seconds. Stop on a gold-underlined slot below the moving wagon to take one bundle. Dimmed supplies stay packed. Walk arrows to an archer with two shots or fewer. Confirm at the wagon to stow unwanted cargo.
+
+Logs and kits become available when there’s something to repair. A log restores one hit to a damaged barricade, a kit restores both, and even a shattered wall can be rebuilt. Watch for a ruined side section marked **+1 BLOCK** on the left after 10 seconds and the right after 20. Deliver one log or kit there to absorb the next hit in that lane before it reaches the wall or wagon. Each bonus works once. Save some logs for the ram in Campaign. In Practice the drill ends at the canyon exit.
 
 **Taking a fortress:** Survive the road, then carry logs to the ram and keep the archers firing. Enemy shots hit the cart every five seconds. Once the gate falls, deliver logs or stop at the captured gate with a kit. Reach 100 health to secure the base and restore its full defenses. At the final base, leftover cargo goes to the usual pickup stations.
 
@@ -136,7 +138,7 @@ dotnet run --project src/GruntWork.Game
 ./publish.cmd
 ```
 
-For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
+For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the first roadside repair opportunity (`grunt-Canyon.png`) and fortress assault, or `--expedition` for the Practice escort. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
 
 ### Project map
 
