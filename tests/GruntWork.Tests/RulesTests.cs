@@ -16,6 +16,22 @@ public class RulesTests
         for (int i = 0; i < frames; i++) siege.Tick(_ => default);
     }
     [Fact]
+    public void ApproachingEnemiesEnterCombatOnlyAtTheScheduledTick()
+    {
+        var siege = Solo(Mode.Quick);
+        Wait(siege, -siege.Clock - Siege.TickRate);
+        var pair = siege.Approaching.Select(a => a.Unit).ToArray();
+        Assert.Equal(2, pair.Length);
+        Wait(siege, Siege.TickRate - 1);
+        Assert.Empty(siege.Enemies);
+        Assert.All(pair, enemy => Assert.Equal(0, enemy.Distance));
+        Wait(siege, 1);
+        Assert.Equal(0, siege.Clock);
+        Assert.Equal(pair, siege.Enemies);
+        Assert.All(pair, enemy => Assert.Equal(enemy.Speed, enemy.Distance));
+    }
+
+    [Fact]
     public void StartingOutfitsDistinguishSeatsWithoutChangingTalents()
     {
         var team = new Party();

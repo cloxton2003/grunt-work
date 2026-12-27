@@ -90,6 +90,8 @@ internal sealed partial class Picture
             if (world.Wave >= machine.Recipe.Wave || world.HasCaravan) Station(world, machine);
         foreach (var pad in world.Pads) if (world.Active(pad)) Dock(world, pad);
         // The oil lift reaches over the approach lane; keep attackers and their meters visible.
+        foreach (var (tick, unit) in world.Approaching)
+            EnemyArt(unit, (tick - world.Clock) / (float)Siege.TickRate);
         foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(enemy);
         if (world.Fort(Fortress.Chute) > 0)
         {
@@ -142,7 +144,13 @@ internal sealed partial class Picture
             d.Text(world.Incident, 640, 687, 3, Gold, max: 366);
         }
         if (world.Spikes > 0) d.Label($"SPIKES {world.Spikes}", 146, 181, 2, Gold);
-        if (world.Rebuilding)
+        if (world.RetreatDestination is Keep fallback)
+        {
+            d.Panel(315, 290, 650, 140, Red, Pine);
+            d.Text($"{world.Map} GATE DESTROYED", 640, 315, 5, Red, max: 606);
+            d.Text($"FALLING BACK TO {fallback}", 640, 377, 3, Cream, max: 606);
+        }
+        else if (world.Rebuilding)
         {
             d.Panel(428, 96, 424, 50);
             d.Text("BRING LOGS OR KITS TO THE GATE", 640, 112, 3, Gold, max: 395);
@@ -371,12 +379,14 @@ internal sealed partial class Picture
         }
     }
 
-    private void EnemyArt(Enemy e)
+    private void EnemyArt(Enemy e, float approach = 0)
     {
         var position = Battlefield(e.Position);
         int x = (int)position.X, y = (int)position.Y;
-        d.YardAnchor(x, y);
-        if (e.Boss) { Boss(e, x, y); return; }
+        if (game.Settings.ReducedMotion && approach > 0) approach = .5f;
+        y -= (int)(36 * approach);
+        d.YardAnchor(x, y, YardScale * (1 - .4f * approach));
+        if (e.Boss) { Boss(e, x, y, approach > 0); return; }
         Shadow(x, y, 25, 8);
         int step = Wave(3, 5);
         if (e.Type == Foe.Ogre)

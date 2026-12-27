@@ -49,7 +49,10 @@ internal sealed partial class Picture
             d.Text("FIRST TO JOIN IS CAPTAIN", 282, 661, 3, Gold, false);
             return;
         }
-        d.Text($"P{captain.Number + 1} CAPTAIN CONTROLS", 282, 661, 3, Cream, false);
+        d.Text($"P{captain.Number + 1} CAPTAIN", 282, 661, 3, Cream, false);
+        TavernPanel(485, 639, 286, 66, button: true);
+        Icon(KeysFor(captain.Device).Setup, 519, 672);
+        d.Text("BACK TO MENU", 651, 661, 3, Black, max: 201);
         TavernPanel(792, 639, 458, 66, button: true);
         Icon(KeysFor(captain.Device).Confirm, 841, 672);
         d.Text("CHOOSE CHARACTERS", 1026, 658, 4, Black, max: 303);

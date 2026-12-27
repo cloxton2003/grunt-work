@@ -30,6 +30,45 @@ public class SeatTests
         game.Tick(devices);
     }
     [Fact]
+    public void CaptainCanSwitchModesFromTavernAndReadyLobbyWithoutReseating()
+    {
+        devices = [new("P0", "P0", default), new("P2", "P2", default)];
+        void Navigate(int index, Vector2 move = default, bool setup = false)
+        {
+            var keys = devices.ToArray();
+            keys[index] = keys[index] with { Stick = move, Setup = setup };
+            game.Tick(keys);
+            game.Tick(devices);
+        }
+        Press(0);
+        Press(0);
+        Press(1);
+        var crew = game.Team.Members.ToArray();
+        Navigate(1, setup: true);
+        Assert.Equal(Page.Tavern, game.Page);
+        Navigate(0, setup: true);
+        Assert.Equal(Page.Title, game.Page);
+        Navigate(0, Vector2.UnitY);
+        Press(0);
+        Assert.Equal(Mode.Full, game.Mode);
+        Press(0);
+        Press(0);
+        Press(1);
+        Assert.True(game.AllReady);
+        Navigate(0, setup: true);
+        Navigate(0, -Vector2.UnitY);
+        Press(0);
+        Assert.Equal(Page.Title, game.Page);
+        Assert.Equal(crew, game.Team.Members);
+        Assert.Same(crew[0], game.Team.Captain);
+        Assert.All(crew, seat =>
+        {
+            Assert.False(seat.Ready);
+            Assert.Equal(LobbyPanel.Browse, seat.Panel);
+        });
+    }
+
+    [Fact]
     public void PhoneCaptainCanAssembleAndReturnWithoutLosingSeats()
     {
         devices = [new("Phone 1", "Phone 1", default), new("WASD", "WASD", default)];

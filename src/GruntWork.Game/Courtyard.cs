@@ -52,8 +52,6 @@ internal sealed partial class Picture
     private void Goods(Item item, int x, int y, int size = 16)
     {
         if (item == Item.None) return;
-        if (item == Item.Kit)
-            d.Sprite(workshop, Icon(Item.Log), x - size * .24f, y + size * .25f, size * 2.2f, size * 1.8f);
         var source = Icon(item);
         float ratio = size * 2.6f / Math.Max(source.Width, source.Height);
         d.Sprite(workshop, source, x, y, source.Width * ratio, source.Height * ratio);

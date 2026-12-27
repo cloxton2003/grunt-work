@@ -13,6 +13,9 @@ public sealed partial class Siege
     public bool Rebuilding { get; private set; }
     public int BaseNumber { get; private set; } = 1;
     private Siege? previousBase;
+    public const int RetreatDuration = 3 * TickRate;
+    private int retreatTicks;
+    public Keep? RetreatDestination => retreatTicks > 0 ? previousBase?.Map : null;
     public Keep Destination => Map switch
     {
         Keep.Mudwall => Keep.Frostfang,
@@ -26,6 +29,8 @@ public sealed partial class Siege
     {
         if (Health == 0 && previousBase is { } fallback)
         {
+            // Keep the breached gate on screen before moving the entire party.
+            if (++retreatTicks <= RetreatDuration) return this;
             MoveColumnTo(fallback);
             fallback.Packing = false;
             fallback.Clock = -600;

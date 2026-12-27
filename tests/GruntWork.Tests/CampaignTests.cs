@@ -75,6 +75,48 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [Fact]
+    public void ThirdFortressShowsTheBreachBeforeTheWholeCrewFallsBack()
+    {
+        var game = new Session(new(), seed: 19);
+        var demo = new Playback(campaign: true, seats: 5);
+        Siege? second = null;
+        for (int tick = 0; tick < 60000; tick++)
+        {
+            game.Tick(demo.Step(game));
+            if (game.World is { BaseNumber: 2 } site) second = site;
+            if (game.World is { FinalBase: true, Rebuilding: false }) break;
+        }
+        var third = Assert.IsType<Siege>(game.World);
+        Assert.True(third.FinalBase);
+        Assert.NotNull(second);
+        var workers = third.Crew.ToArray();
+        var idle = demo.Step(game).Select(r => new Reading(r.Id, r.Name, default)).ToArray();
+        for (int tick = 0; tick < 700 && third.Clock < 0; tick++) game.Tick(idle);
+        Assert.Equal(0, third.Clock);
+        var attacker = new Enemy(Foe.Knight, 120, 3, 0, 5) { Distance = 1 };
+        attacker.Attack = attacker.Windup - 2;
+        third.Enemies.Add(attacker);
+        third.Health = 1;
+        game.Tick(idle);
+        Assert.Same(third, game.World);
+        Assert.Null(third.RetreatDestination);
+        for (int tick = 0; tick < Siege.RetreatDuration; tick++)
+        {
+            game.Tick(idle);
+            Assert.Equal(0, third.Health);
+            Assert.Equal(2, third.Clock);
+            Assert.Same(third, game.World);
+            Assert.Equal(second.Map, third.RetreatDestination);
+            Assert.Equal(Page.Yard, game.Page);
+        }
+        game.Tick(idle);
+        Assert.Same(second, game.World);
+        Assert.Equal(workers, second.Crew);
+        Assert.Empty(third.Crew);
+        Assert.False(second.Packing);
+    }
+
+    [Fact]
     public void LosingTerritoryReplaysDefenseWithoutDuplicateRewards()
     {
         var game = new Session(new(), seed: 19);

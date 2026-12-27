@@ -13,7 +13,7 @@ internal sealed partial class Picture
             d.Sprite(workshop, type == Foe.Hound ? Wolf : type == Foe.Shield ? Guard : Knight, x, y, 34, 34);
     }
 
-    private void Boss(Enemy e, int x, int y)
+    private void Boss(Enemy e, int x, int y, bool approaching)
     {
         Shadow(x, y, 86, 15);
         int pull = e.Attack * 32 / e.Windup;
@@ -27,6 +27,7 @@ internal sealed partial class Picture
             Orc(troll ? new(3, 0, 5, 3) : new(2, e.Type == Foe.King ? 7 : 5, 0, 1), x, y, 14, Wave(2, 7), pull);
             d.Sprite(tools, troll ? Mace : BattleAxe, x + 57, y - 46 - pull, 77, 82);
         }
+        if (approaching) return;
         if (pull > 0) Meter(x, y + 18, 158, e.Attack / (float)e.Windup, Gold);
         d.YardAnchor(1242, 104);
         d.Panel(1002, 104, 240, 86);

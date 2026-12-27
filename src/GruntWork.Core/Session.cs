@@ -37,7 +37,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private static int Wrap(int value, int count) => (value + count) % count;
     private void Go(Page page)
     {
-        if (page == Page.Tavern)
+        if (page is Page.Tavern or Page.Title)
         {
             foreach (var seat in Team.Members)
             {
@@ -158,6 +158,16 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             return;
         }
         var captain = Team.Captain;
+        if (Page == Page.Tavern && lead.Setup && captain != null)
+        {
+            Go(Page.Title);
+            return;
+        }
+        if (Page == Page.Lobby && captain is { Panel: LobbyPanel.Setup, Row: 3 } && lead.A && !lead.B)
+        {
+            Go(Page.Title);
+            return;
+        }
         if (Page == Page.Lobby && lead.B && captain is { Ready: false, Panel: LobbyPanel.Browse })
         {
             Go(Page.Tavern);
@@ -174,6 +184,13 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             if (Page == Page.Tavern)
             {
                 if (cmd.B) Team.Drop(seat);
+                continue;
+            }
+            if (Page == Page.Lobby && seat == captain && seat.Panel == LobbyPanel.Browse && cmd.Setup)
+            {
+                seat.Ready = false;
+                seat.Panel = LobbyPanel.Setup;
+                seat.Row = 0;
                 continue;
             }
             if (Page == Page.Lobby && seat.Ready)
@@ -202,12 +219,6 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private void Browse(Seat seat, Command cmd)
     {
         if (cmd.B) { Team.Drop(seat); return; }
-        if (cmd.Setup && seat == Team.Captain)
-        {
-            seat.Panel = LobbyPanel.Setup;
-            seat.Row = 0;
-            return;
-        }
         if (cmd.Direction != 0)
         {
             seat.RecruitIndex = Wrap(seat.RecruitIndex + cmd.X + cmd.Y * Roster.Columns, Roster.All.Length);
@@ -268,7 +279,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             if (!cmd.B && cmd.A && seat.Row == 2) Team.Pass();
             return;
         }
-        seat.Row = Wrap(seat.Row + cmd.Y, 3);
+        seat.Row = Wrap(seat.Row + cmd.Y, 4);
         if (cmd.X == 0) return;
         if (seat.Row == 0) Map = (Keep)Wrap((int)Map + cmd.X, Enum.GetValues<Keep>().Length);
         if (seat.Row == 1) Relaxed = !Relaxed;
@@ -333,6 +344,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         if (Page is Page.Cards or Page.Vote) { Choose(World); return; }
         World.Tick(For);
         if (World.Campaign) World = World.ResolveTerritory(Team, seeds);
+        if (World.RetreatDestination != null) return;
         if (World.Health == 0) { Go(Page.Results); return; }
         if (!World.Cleared) return;
         if (World.Campaign)

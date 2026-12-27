@@ -101,9 +101,11 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     {
         audio?.Step();
         var before = session.Page;
+        var previousWorld = session.World;
         session.Tick(capture && session.Page != Page.Check ? demo.Step(session) : hardware.Devices);
         if (before == Page.Yard && session.World is Siege world && session.Page != Page.Pause && session.Page != Page.Recovery)
         {
+            if (previousWorld != world) picture?.ResetEffects();
             picture?.Animate(world);
             if (world.Road == null && world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
             foreach (var fx in world.Events)

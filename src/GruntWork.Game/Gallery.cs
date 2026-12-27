@@ -51,8 +51,9 @@ internal sealed partial class Picture
         var keys = KeysFor(captain.Device);
         if (game.AllReady)
         {
-            Prompt(keys.Confirm, $"P{captain.Number + 1} BEGIN", 450, 677);
-            Prompt(keys.Back, "EDIT", 730, 677);
+            Prompt(keys.Confirm, $"P{captain.Number + 1} BEGIN", 285, 677);
+            Prompt(keys.Setup, $"P{captain.Number + 1} SETUP / MENU", 550, 677);
+            Prompt(keys.Back, "EDIT", 887, 677);
         }
         else
         {
@@ -60,7 +61,7 @@ internal sealed partial class Picture
             Prompt(Glyph.Horizontal, "BROWSE", 120, 677);
             Prompt(keys.Confirm, "READY", 318, 677);
             Prompt(keys.Customize, "CUSTOMIZE", 503, 677);
-            Prompt(keys.Setup, $"P{captain.Number + 1} SETUP", 759, 677);
+            Prompt(keys.Setup, $"P{captain.Number + 1} SETUP / MENU", 729, 677);
             Prompt(keys.Back, captain.Ready ? "EDIT" : "TAVERN", 1017, 677);
         }
     }
@@ -88,7 +89,8 @@ internal sealed partial class Picture
     {
         bool colours = seat.Panel == LobbyPanel.Colours;
         d.Text(colours ? "CUSTOMIZE" : "SIEGE SETUP", x, y + 11, 3, Gold, false, 210);
-        d.Box(x - 4, y + 38 + seat.Row * 26, 222, 25, 0x735427);
+        int spacing = colours ? 26 : 20;
+        d.Box(x - 4, y + 36 + seat.Row * spacing, 222, spacing - 1, 0x735427);
         if (colours)
         {
             d.Text("SKIN", x, y + 43, 2, Cream, false);
@@ -99,12 +101,13 @@ internal sealed partial class Picture
         }
         else
         {
-            d.Text($"< {game.Map} >", x + 105, y + 43, 2);
-            d.Text(game.Relaxed ? "< RELAXED >" : "< STANDARD >", x + 105, y + 69, 2);
-            d.Text("PASS CROWN", x + 105, y + 95, 2);
+            d.Text($"< {game.Map} >", x + 105, y + 39, 2);
+            d.Text(game.Relaxed ? "< RELAXED >" : "< STANDARD >", x + 105, y + 59, 2);
+            d.Text("PASS CROWN", x + 105, y + 79, 2);
+            d.Text("BACK TO MENU", x + 105, y + 99, 2);
         }
         var keys = KeysFor(seat.Device);
-        Prompt(keys.Confirm, !colours && seat.Row == 2 ? "PASS" : "DONE", x + 12, y + 130);
+        Prompt(keys.Confirm, colours ? "DONE" : "OK", x + 12, y + 130);
         Icon(keys.Back, x + 116, y + 130);
         d.Text(colours ? "CANCEL" : "BACK", x + 176, y + 123, 2, Cream, max: 72);
     }

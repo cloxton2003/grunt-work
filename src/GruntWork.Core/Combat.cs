@@ -59,7 +59,9 @@ public sealed partial class Siege
     public Assault Plan => Catalog.Waves[Wave - 1];
     private readonly Random random;
     private readonly Queue<(int Tick, Enemy Target, float Damage)> arrows = new();
-    private int spawned, groups;
+    private readonly Queue<(int Tick, Enemy Unit)> approaching = new();
+    public IReadOnlyCollection<(int Tick, Enemy Unit)> Approaching => approaching;
+    private int scheduled, groups;
     private float pressure;
     public bool Enraged => Clock >= Duration + 240;
     public Siege(Party party, Mode mode, bool relaxed, int seed, Keep map = Keep.Mudwall)
@@ -84,7 +86,8 @@ public sealed partial class Siege
         // Small crews run the whole supply chain between tower visits.
         if (Campaign) pressure *= Crew.Count switch { 1 => .65f, 2 => .82f, _ => 1f };
         groups = (int)MathF.Ceiling(Plan.Groups * pressure);
-        spawned = 0;
+        approaching.Clear();
+        scheduled = 0;
     }
 
     public void Next()
@@ -104,7 +107,7 @@ public sealed partial class Siege
         Pressure();
     }
 
-    private void Spawn(Foe type, int lane)
+    private Enemy CreateEnemy(Foe type, int lane)
     {
         (float life, float speed, int hit) = type switch
         {
@@ -119,15 +122,19 @@ public sealed partial class Siege
             Foe.King => (74 * pressure, .00119f, 22),
             _ => throw new ArgumentOutOfRangeException(nameof(type))
         };
-        Enemies.Add(new(type, lane, life, speed * (Relaxed ? .83f : 1), hit));
+        return new(type, lane, life, speed * (Relaxed ? .83f : 1), hit);
     }
+
+    private void Spawn(Foe type, int lane) => Enemies.Add(CreateEnemy(type, lane));
+
     private void Muster()
     {
         if (Clock == 0) Events.Add(new(Sound.WaveStart, new(640, 200)));
-        if (Clock == 660 && Plan.Boss is Foe boss)
+        while (approaching.TryPeek(out var arrival) && arrival.Tick <= Clock)
         {
-            Spawn(boss, 0);
-            Events.Add(new(Sound.Boss, new(640, 100)));
+            approaching.Dequeue();
+            Enemies.Add(arrival.Unit);
+            if (arrival.Unit.Boss) Events.Add(new(Sound.Boss, new(640, 100)));
         }
         var leader = Enemies.Find(e => e.Boss);
         if (leader?.Type == Foe.Captain && Clock % 480 == 0)
@@ -142,18 +149,26 @@ public sealed partial class Siege
             Spawn(Foe.Hound, 185);
             Events.Add(new(Sound.Boss, leader.Position));
         }
+    }
+
+    // Show scheduled enemies outside tower and trap range for one second.
+    private void PreviewArrivals(int tick)
+    {
+        if (tick == 660 && Plan.Boss is Foe boss)
+            approaching.Enqueue((tick, CreateEnemy(boss, 0)));
+        if (scheduled >= groups) return;
         int spacing = (Duration - 530) / groups;
-        int due = spawned * spacing;
-        if (Plan.Interval > 0) due = spawned / 3 * spacing * 3 + spawned % 3 * Math.Min(Plan.Interval, spacing);
+        int due = scheduled * spacing;
+        if (Plan.Interval > 0) due = scheduled / 3 * spacing * 3 + scheduled % 3 * Math.Min(Plan.Interval, spacing);
         // Give the crew a breather before the second half.
-        if (Wave >= 3 && spawned * 2 >= groups) due += 120;
-        if (spawned >= groups || Clock < due) return;
-        int side = spawned % 2 == 0 ? 1 : -1;
-        if (Wave % 3 == 0 && spawned % 3 == 1) side = -1;
-        int index = 2 * spawned % Plan.Pack.Length;
-        Spawn(Catalog.Unit(Plan.Pack[index]), side * random.Next(115, 314));
-        Spawn(Catalog.Unit(Plan.Pack[index + 1]), -side * random.Next(115, 314));
-        spawned++;
+        if (Wave >= 3 && scheduled * 2 >= groups) due += 120;
+        if (tick < due) return;
+        int side = scheduled % 2 == 0 ? 1 : -1;
+        if (Wave % 3 == 0 && scheduled % 3 == 1) side = -1;
+        int index = 2 * scheduled % Plan.Pack.Length;
+        approaching.Enqueue((tick, CreateEnemy(Catalog.Unit(Plan.Pack[index]), side * random.Next(115, 314))));
+        approaching.Enqueue((tick, CreateEnemy(Catalog.Unit(Plan.Pack[index + 1]), -side * random.Next(115, 314))));
+        scheduled++;
     }
 
     private void Shoot(Archer tower)
@@ -261,6 +276,8 @@ public sealed partial class Siege
         Production(command);
         if (Packing) return;
         Clock++;
+        int previewTick = Clock + TickRate;
+        if (previewTick is >= 0 and < Duration) PreviewArrivals(previewTick);
         if (Clock < 0) return;
         Bombardment();
         while (arrows.TryPeek(out var hit) && hit.Tick <= Clock)

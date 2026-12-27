@@ -92,7 +92,7 @@ Wooden signs identify the stations. A green bar below a workshop shows progress 
 
 Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Jams clear automatically after two seconds. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
 
-Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain and confirms **Choose Characters** when everyone has joined. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. Leave the last seat and press Back again to return to the title.
+Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain and confirms **Choose Characters** when everyone has joined. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. To switch modes without losing seats, the captain can press Setup in the tavern or select **Back to Menu** in character select's Setup panel. Everyone keeps their orc and readies up again.
 
 ### First shift
 
