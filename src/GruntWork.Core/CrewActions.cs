@@ -10,7 +10,6 @@ public sealed partial class Siege
     public int Spikes { get; private set; }
     public int OvertimeTicks { get; private set; }
     public int BrewTicks { get; private set; }
-    public Vector2 Band => new(Map == Keep.Frostfang ? 790 : 490, 627);
     public const int RallyCost = 2 * TickRate;
     public int RallyCharge { get; private set; }
     public int RallyTicks { get; private set; }

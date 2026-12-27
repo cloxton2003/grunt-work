@@ -9,15 +9,24 @@ internal sealed partial class Picture
     {
         int x = (int)world.Well.X, y = (int)world.Well.Y;
         d.YardAnchor(x, y, StationScale);
-        d.Sprite(stations, Well, x, y - 32, 160, 125);
-        Nameplate(x, y - 43, "WELL", 60);
+        if (world.Map == Keep.Mudwall)
+        {
+            d.Sprite(stations, Well, x, y - 32, 160, 125);
+            Nameplate(x, y - 43, "WELL", 60);
+        }
+        else StandingSign(x + 96, y - 7, "WELL", 60);
     }
 
-    private void StationSign(Recipe recipe)
+    private void StationSign(Keep map, Recipe recipe)
     {
         int x = recipe.X, y = recipe.Y;
         if (recipe.Product == Item.Iron)
         {
+            if (map == Keep.Bogkeep)
+            {
+                StandingSign(x - 140, y - 34, "FORGE", 75);
+                return;
+            }
             // Suspend the board over the anvil, clear of the chimney.
             d.Sprite(stations, Post, x - 78, y - 69, 8, 54);
             d.Rod(x - 82, y - 94, x - 5, y - 94, 4, 0x925428);

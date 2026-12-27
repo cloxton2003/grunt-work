@@ -6,9 +6,6 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
-    private void DrawTerrain() =>
-        d.Sprite(keep, keep.Bounds, 640, 360, 1280, 720);
-
     // Exclude the irregular gutters between painted props.
     private static readonly Rectangle Kettle = new(25, 0, 450, 249), Rack = new(492, 24, 450, 225),
         Bench = new(954, 18, 470, 232), TarVat = new(55, 281, 377, 248),

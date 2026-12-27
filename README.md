@@ -61,11 +61,17 @@ The build copies the music tree. At startup the desktop game scans each folder (
 
 ### Local audio manager (Windows development only)
 
-Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition generated sounds, rewards and voice calls and replace individual cues with WAV files. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel, so you can listen to all three together. **Reset to game** restores the selected scene or cue and its level.
+Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition generated sounds, rewards and supply calls and replace individual cues with WAV files. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel together. **Reset to game** restores the selected playlist or cue and its level.
+
+For character dialogue, select **Voices**, choose a recruit and a moment, then **Add lines**. Select one or more WAV, MP3 or OGG Vorbis files. Each playlist shuffles without replacement. Empty playlists are silent. Voices follow SFX volume and mute.
+
+- **Selection (Ready)** plays on confirmation, not browsing. Simultaneous picks take turns through preparation.
+- **Level up** picks one recruit receiving cards. **Victory** picks one crew member on a win, never a defeat.
+- **Field chatter** picks a crew member every 18–28 seconds during active waves. Wave and supply calls take priority; chatter waits at least five seconds after a supply call.
 
 **Launch test game** runs the local mix with separate game saves. Relaunch after edits. Ambience plays alongside music and follows the game's music volume. The manager stores file paths and levels in `%LOCALAPPDATA%\GruntWork\AudioManager\mix.json`; keep experimental files outside the game's content folders. Removing a track never deletes its file.
 
-Normal game launches and [publish.cmd](publish.cmd) ignore the mix. The [manager project](tools/AudioManager/AudioManager.csproj) is non-publishable and compiles its own copy of the game host with the audition hooks. The game does not reference the manager. Use the music folders above only for tracks you intend to ship.
+Normal game launches and [publish.cmd](publish.cmd) ignore the mix. To ship dialogue, put clips in `src/GruntWork.Game/Voices/<ROSTER NAME>/<moment>/` and rebuild. Use the uppercase recruit name and one of `Selection`, `LevelUp`, `Victory` or `Field`, for example `Voices/PIP/Selection/hello.wav`. The [manager project](tools/AudioManager/AudioManager.csproj) is non-publishable and compiles its own copy of the game host with the audition hooks. The game does not reference the manager. Use the music folders above only for tracks you intend to ship.
 
 ### Hiring Hall
 

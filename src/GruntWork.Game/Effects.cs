@@ -48,7 +48,7 @@ internal sealed partial class Picture
         }
         foreach (var fx in world.Events)
         {
-            var effect = world.Road == null ? ProjectEffect(fx) : fx;
+            var effect = world.Road == null ? ProjectEffect(world.Map, fx) : fx;
             if (fx.Sound is not (Sound.Chop or Sound.Mine) && fx.OperatorSeat is int seat &&
                 world.Crew.Find(w => w.Seat.Number == seat) is Worker worker)
             {
@@ -62,27 +62,28 @@ internal sealed partial class Picture
             {
                 // Tower interactions happen at ground level, but the fire is upstairs.
                 var tower = world.Towers.FirstOrDefault(t => t.Building.Position == fx.Position);
-                Vector2 fire = tower == null ? fx.Position + new Vector2(32, -28)
-                    : new(640 + tower.Side * 290 + 32, 138);
+                Vector2 fire = fx.Position + new Vector2(32, -28);
+                if (tower != null)
+                {
+                    var perch = Perch(world.Map, tower.Side);
+                    fire = new(perch.X + 32, perch.Y - 20);
+                }
                 effect = effect with { Position = effect.Position - new Vector2(0, 20), Target = fire };
             }
             effects.Add((effect, 0, cosmetic.Next(100)));
             if (fx.Sound is Sound.Hit or Sound.Impact || fx.Target.X == 1) Shake = 6;
         }
     }
-    // Keep the approach lanes between the illustrated towers. The simulation
-    // and its hit timing stay in the original courtyard coordinates.
-    private static Vector2 Battlefield(Vector2 feet) =>
-        new(640 + (feet.X - 640) * .67f, feet.Y - Math.Max(0, feet.Y - 105) * .48f);
-
-    private static Effect ProjectEffect(Effect fx)
+    private static Effect ProjectEffect(Keep map, Effect fx)
     {
         if (fx.Sound is Sound.Hit or Sound.Break or Sound.Oil)
-            return fx with { Position = Battlefield(fx.Position) };
+            return fx with { Position = Battlefield(map, fx.Position) };
         if (fx.Sound != Sound.Volley) return fx;
 
-        var impact = Battlefield(fx.Target + new Vector2(0, 22)) - new Vector2(0, 22);
-        return fx with { Position = new(fx.Position.X, 127), Target = impact };
+        var impact = Battlefield(map, fx.Target + new Vector2(0, 22)) - new Vector2(0, 22);
+        int side = fx.Position.X < 640 ? -1 : 1;
+        var perch = Perch(map, side);
+        return fx with { Position = new(perch.X - side * 24, perch.Y - 31), Target = impact };
     }
 
     private void DrawEffects()

@@ -37,24 +37,7 @@ internal sealed partial class Picture
             NorthRoad(world, road);
             return;
         }
-        DrawTerrain();
-        if (world.Map != Keep.Mudwall)
-        {
-            bool ice = world.Map == Keep.Frostfang;
-            int cx = (int)world.TerrainCenter.X, cy = (int)world.TerrainCenter.Y;
-            d.Opacity = .16f;
-            d.Box(0, 0, 1280, 720, ice ? 0x90d9ffu : 0x496711);
-            d.Opacity = .72f;
-            d.Oval(cx, cy, Siege.TerrainWidth, Siege.TerrainHeight, ice ? 0x98dae9u : 0x56452a);
-            for (int i = -4; i <= 4; i++)
-            {
-                int x = cx + 26 * i, y = cy + i * 17 % 39;
-                if (ice) d.Line(x - 17, y + 6, x + 22, y - 7, 3, Cream);
-                else d.Oval(x, y, 11, 6 + Wave(2, 13 + i), 0x86753e);
-            }
-            d.Opacity = 1;
-            d.Label(ice ? "ICE" : "MUD", cx, cy - 8, 2);
-        }
+        DrawTerrain(world.Map);
         if (world.ImpactTicks > 0)
         {
             int x = (int)world.Impact.X, y = (int)world.Impact.Y;
@@ -87,12 +70,29 @@ internal sealed partial class Picture
                 for (int i = -6; i <= 6; i++) Flame(640 + i * 21, 132 + Wave(9, 4 + i * i), 17);
         }
         foreach (var machine in world.Machines)
+        {
             if (world.Wave >= machine.Recipe.Wave || world.HasCaravan) Station(world, machine);
-        foreach (var pad in world.Pads) if (world.Active(pad)) Dock(world, pad);
+            else if (world.Map != Keep.Mudwall)
+            {
+                var recipe = machine.Recipe;
+                d.YardAnchor(recipe.X, recipe.Y, StationScale);
+                Nameplate(recipe.X, recipe.Y, $"WAVE {recipe.Wave}", 85);
+            }
+        }
+        foreach (var pad in world.Pads)
+        {
+            if (world.Active(pad)) Dock(world, pad);
+            else if (world.Map != Keep.Mudwall && pad.Job is Job.Gather or Job.Trap)
+            {
+                int x = (int)pad.At.X, y = (int)pad.At.Y;
+                d.YardAnchor(x, y, StationScale);
+                Nameplate(x, y, $"WAVE {pad.Unlock}", 85);
+            }
+        }
         // The oil lift reaches over the approach lane; keep attackers and their meters visible.
         foreach (var (tick, unit) in world.Approaching)
-            EnemyArt(unit, (tick - world.Clock) / (float)Siege.TickRate);
-        foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(enemy);
+            EnemyArt(world.Map, unit, (tick - world.Clock) / (float)Siege.TickRate);
+        foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(world.Map, enemy);
         if (world.Fort(Fortress.Chute) > 0)
         {
             var mine = world.Pads.First(p => p.Job == Job.Gather && p.Item == Item.Ore);
@@ -120,7 +120,7 @@ internal sealed partial class Picture
             else if (frame <= 127)
             {
                 d.YardAnchor(x, y, 1);
-                DrawDelivery(Item.Arrows, at, world.Tower(towerPad.Side).Bow, (frame - 112) / 15f);
+                DrawDelivery(world, Item.Arrows, at, world.Tower(towerPad.Side).Bow, (frame - 112) / 15f);
             }
             d.Opacity = 1;
         }
@@ -136,7 +136,7 @@ internal sealed partial class Picture
         {
             if (flight.Age < 0) continue;
             float t = game.Settings.ReducedMotion ? 1 : flight.Age / 15f;
-            DrawDelivery(flight.Item, flight.From, flight.To, t);
+            DrawDelivery(world, flight.Item, flight.From, flight.To, t);
         }
         if (world.IncidentTicks > 0)
         {
@@ -173,8 +173,17 @@ internal sealed partial class Picture
         else if (world.Clock < 0) ConfirmPrompt("THROW", 1120, 115);
     }
 
-    private void DrawDelivery(Item item, System.Numerics.Vector2 from, System.Numerics.Vector2 to, float t)
+    private void DrawDelivery(Siege world, Item item, System.Numerics.Vector2 from, System.Numerics.Vector2 to, float t)
     {
+        if (world.Map != Keep.Mudwall && item == Item.Arrows)
+        {
+            var tower = world.Tower(to.X < 640 ? -1 : 1);
+            if (to == tower.Bow)
+            {
+                var perch = Perch(world.Map, tower.Side);
+                to = new(perch.X, perch.Y - 15);
+            }
+        }
         float glide = t * t * (3 - 2 * t);
         var at = System.Numerics.Vector2.Lerp(from, to, glide);
         float lift = Math.Min(65, 24 + System.Numerics.Vector2.Distance(from, to) * .16f);
@@ -221,24 +230,22 @@ internal sealed partial class Picture
         d.Text(world.Health.ToString(), 216, 113, 3, world.Health > world.MaxHealth ? Gold : Cream);
     }
 
-    private static int TowerX(int side) => 640 + side * 290;
-
     private void Tower(Siege world, Archer tower)
     {
-        int x = TowerX(tower.Side);
-        d.YardAnchor(x, 158);
+        var (x, y) = Perch(world.Map, tower.Side);
+        d.YardAnchor(x, y);
         int recoil = game.Settings.ReducedMotion ? 0 : tower.Recoil;
         int archer = x + tower.Side * recoil / 2;
         if (!tower.Building.Damaged && tower.Ammo == 0 && tower.Charge == 0) d.Label("AMMO!", x, 62 + Wave(3, 7), 2, Gold);
         for (int i = 0; i < world.Fort(Fortress.Magazine); i++)
             d.Box(x - 42 + 18 * i, 229, 13, 5, Gold);
-        Shadow(archer, 158, 36, 10);
-        Orc(Outfit.Default(tower.Side > 0 ? 1 : 0), archer, 158, 9, 0, 18, -tower.Side);
+        Shadow(archer, y, 36, 10);
+        Orc(Outfit.Default(tower.Side > 0 ? 1 : 0), archer, y, 9, 0, 18, -tower.Side);
         int bow = archer - tower.Side * 26;
-        d.Sprite(crew, new(1003, 930, 242, 324), bow, 127, 42, 56, tower.Side < 0, -tower.Side * .58f);
-        d.Line(bow, 97, bow + tower.Side * recoil, 127, 1, Cream);
-        d.Line(bow + tower.Side * recoil, 127, bow, 157, 1, Cream);
-        FireDamage(tower.Building, x, 148);
+        d.Sprite(crew, new(1003, 930, 242, 324), bow, y - 31, 42, 56, tower.Side < 0, -tower.Side * .58f);
+        d.Line(bow, y - 61, bow + tower.Side * recoil, y - 31, 1, Cream);
+        d.Line(bow + tower.Side * recoil, y - 31, bow, y - 1, 1, Cream);
+        FireDamage(tower.Building, x, y - 10);
         d.Panel(x - 51, 166, 102, 60);
         Goods(Item.Arrows, x - 20, 185, 13);
         d.Text(tower.Ammo == 0 ? "!!" : tower.Ammo.ToString(), x + 18, 174, 3, tower.Ammo == 0 ? Red : Cream);
@@ -252,11 +259,12 @@ internal sealed partial class Picture
         d.YardAnchor(x, y, StationScale);
 
         bool running = !m.Building.Disabled && m.Jammed == 0 && m.Ready && m.Fits(world.Capacity);
+        bool drawStructure = world.Map == Keep.Mudwall;
         int beat = running ? Wave(7, 6) : 0;
         switch (r.Product)
         {
             case Item.Iron:
-                d.Sprite(stations, Forge, x, y - 30, 243, 111);
+                if (drawStructure) d.Sprite(stations, Forge, x, y - 30, 243, 111);
                 if (!running) break;
                 d.Opacity = .18f + Wave(8, 5) * .01f;
                 d.Oval(x, y - 20, 24, 16, Gold);
@@ -269,15 +277,15 @@ internal sealed partial class Picture
                 d.Opacity = 1;
                 break;
             case Item.Arrows:
-                d.Sprite(stations, Rack, x, y - 30, 243, 111);
+                if (drawStructure) d.Sprite(stations, Rack, x, y - 30, 243, 111);
                 if (running) Goods(Item.Arrows, x + 9, y - 37 + beat, 14);
                 break;
             case Item.Kit:
-                d.Sprite(stations, Bench, x, y - 30, 243, 111);
+                if (drawStructure) d.Sprite(stations, Bench, x, y - 30, 243, 111);
                 if (running) d.Sprite(workshop, Hammer, x - 12, y - 53 + beat, 37, 39, angle: beat * .09f);
                 break;
             case Item.Oil:
-                d.Sprite(stations, Kettle, x, y - 30, 243, 111);
+                if (drawStructure) d.Sprite(stations, Kettle, x, y - 30, 243, 111);
                 if (!running) break;
                 for (int i = -1; i <= 1; i++)
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
@@ -285,7 +293,7 @@ internal sealed partial class Picture
         }
         for (int i = 0; i < world.Fort(Fortress.Gears); i++)
             d.Oval(x - 24 + i * 12, y + 12, 4, 4, Gold);
-        StationSign(r);
+        StationSign(world.Map, r);
         if (m.Building.NeedsKit)
         {
             d.Rod(x - 27, y - 62, x - 36, y - 43, 5, Black);
@@ -326,17 +334,7 @@ internal sealed partial class Picture
         int x = (int)position.X, y = (int)position.Y;
         d.YardAnchor(x, y, CrewScale);
         int n = worker.Seat.Number;
-        if (!game.Settings.ReducedMotion && worker.Motion.LengthSquared() > .1f)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                int age = (time + i * 6) % 18;
-                d.Opacity = .47f - age * .025f;
-                d.Oval(x - (int)(age * 3 * worker.Motion.X), y - (int)(age * 3 * worker.Motion.Y) - age / 2,
-                    3 + age / 4, 2 + age / 6, 0xc3925c);
-            }
-            d.Opacity = 1;
-        }
+        Footsteps(world, worker, x, y);
         d.Oval(x, y, 38, 14, Black); d.Oval(x, y, 35, 12, Seats[n]); d.Oval(x, y, 29, 8, Black);
         if (drumming)
         {
@@ -390,13 +388,14 @@ internal sealed partial class Picture
         }
     }
 
-    private void EnemyArt(Enemy e, float approach = 0)
+    private void EnemyArt(Keep map, Enemy e, float approach = 0)
     {
-        var position = Battlefield(e.Position);
+        var position = Battlefield(map, e.Position);
         int x = (int)position.X, y = (int)position.Y;
         if (game.Settings.ReducedMotion && approach > 0) approach = .5f;
-        y -= (int)(36 * approach);
+        y -= (int)((map == Keep.Mudwall ? 36 : 22) * approach);
         float size = game.ActiveCheats.HasFlag(Cheat.BigBadGuys) ? 1.5f : 1;
+        if (map != Keep.Mudwall) size *= .74f + .26f * e.Distance;
         d.YardAnchor(x, y, YardScale * size * (1 - .4f * approach));
         if (e.Boss) { Boss(e, x, y, approach > 0); return; }
         Shadow(x, y, 25, 8);

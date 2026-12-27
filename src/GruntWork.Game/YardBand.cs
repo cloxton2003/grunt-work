@@ -10,7 +10,7 @@ internal sealed partial class Picture
         int x = (int)world.Band.X, floor = (int)world.Band.Y + 37;
         d.YardAnchor(x, (int)world.Band.Y, CrewScale);
         int beat = Wave(7, world.RallyTicks > 0 ? 3 : 5);
-        d.Sprite(stations, Stage, x, floor - 35, 252, 113);
+        if (world.Map == Keep.Mudwall) d.Sprite(stations, Stage, x, floor - 35, 252, 113);
         string status = world.RallyTicks > 0 ? $"RALLY! {(world.RallyTicks + Siege.TickRate - 1) / Siege.TickRate}s"
             : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "RALLY DRUM";
         Nameplate(x, floor - 72, status, 112);

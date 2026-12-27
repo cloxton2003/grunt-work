@@ -3,15 +3,25 @@ using GruntWork.Core;
 
 namespace GruntWork.Game;
 
-internal enum Bus { Music, Effects, Ambience }
+internal enum Bus { Music, Effects, Ambience, Voices }
 
-internal sealed record Slot(Bus Bus, string Name)
+internal sealed record Slot(Bus Bus, string Name, VoiceCue? Cue = null)
 {
-    public string Key => $"{Bus}/{Name}";
+    public string Key => Cue is VoiceCue cue ? $"Voices/{cue.Character.Name}/{cue.Moment}" : $"{Bus}/{Name}";
     public override string ToString() => Name;
+
+    public static Slot Voice(VoiceCue cue) => new(Bus.Voices, cue.Moment switch
+    {
+        VoiceMoment.Selection => "Selection (Ready)",
+        VoiceMoment.LevelUp => "Level up",
+        VoiceMoment.Victory => "Victory",
+        VoiceMoment.Field => "Field chatter",
+        _ => throw new ArgumentOutOfRangeException(nameof(cue))
+    }, cue);
 
     public static IEnumerable<Slot> All(Bus bus)
     {
+        if (bus == Bus.Voices) return VoiceCue.All.Select(Voice);
         if (bus != Bus.Effects)
             return Enum.GetNames<MusicScene>().Select(name => new Slot(bus, name));
 
@@ -22,9 +32,9 @@ internal sealed record Slot(Bus Bus, string Name)
 
     public List<string> Defaults(string root)
     {
-        if (Bus == Bus.Music)
+        if (Bus is Bus.Music or Bus.Voices)
         {
-            string folder = Path.Combine(root, "Music", Name.ToLowerInvariant());
+            string folder = Cue?.Folder(root) ?? Path.Combine(root, "Music", Name.ToLowerInvariant());
             return Directory.Exists(folder) ? MusicLibrary.Discover(folder) : [];
         }
         if (Bus == Bus.Effects && (Name == nameof(Sound.WaveStart) || Name.StartsWith("Call: ")))

@@ -7,8 +7,20 @@ public enum Keep { Mudwall, Frostfang, Bogkeep }
 public sealed partial class Siege
 {
     public Keep Map { get; }
-    public Vector2 TerrainCenter => Map == Keep.Frostfang ? new(430, 472) : new(704, 486);
+    public Vector2 TerrainCenter => Map == Keep.Frostfang ? new(415, 456) : new(682, 478);
     public const int TerrainWidth = 150, TerrainHeight = 63;
+    public Vector2 Band => Map switch
+    {
+        Keep.Frostfang => new(790, 637),
+        Keep.Bogkeep => new(445, 631),
+        _ => new(490, 627)
+    };
+    public Vector2 Well => Map switch
+    {
+        Keep.Frostfang => new(835, 485),
+        Keep.Bogkeep => new(399, 490),
+        _ => new(445, 485)
+    };
 
     private void ArrangeYard()
     {
@@ -33,11 +45,16 @@ public sealed partial class Siege
         }
     }
 
+    public bool OnHazard(Vector2 position)
+    {
+        if (Map == Keep.Mudwall || Road != null) return false;
+        var offset = (position - TerrainCenter) / new Vector2(TerrainWidth, TerrainHeight);
+        return offset.LengthSquared() <= 1;
+    }
+
     private Vector2 TerrainMotion(Worker w, Vector2 move)
     {
-        if (Map == Keep.Mudwall) return move;
-        var offset = (w.Position - TerrainCenter) / new Vector2(TerrainWidth, TerrainHeight);
-        if (offset.LengthSquared() > 1) return move;
+        if (!OnHazard(w.Position)) return move;
         if (Map == Keep.Bogkeep) return move * .62f;
         return Vector2.Lerp(w.Motion, move, .16f);
     }

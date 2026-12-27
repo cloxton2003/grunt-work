@@ -35,8 +35,6 @@ public sealed record IncomingShot(Missile Kind, Building Target, int Launch)
 public sealed partial class Siege
 {
     public const int BlastRadius = 86;
-    // Mirror the well with the forge, leaving the central loading dock clear.
-    public Vector2 Well => new(Map == Keep.Frostfang ? 835 : 445, 485);
     public const int WellRadius = 45;
     private const int WaterReach = WellRadius + 20;
     public IncomingShot? Incoming { get; private set; }

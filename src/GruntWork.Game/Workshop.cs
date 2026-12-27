@@ -29,6 +29,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     private Foley? audio;
     private readonly SupplyCalls calls = new();
     private MusicPlayer? music;
+    private VoicePlayer? voices;
     public Workshop(string[] args, SaveFile? saveFile = null)
     {
         save = saveFile ?? new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork"));
@@ -65,6 +66,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         if (!capture)
         {
             music = new();
+            voices = new();
             PrepareAudition(audio, music);
         }
         batch = new(GraphicsDevice);
@@ -103,6 +105,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     {
         audio?.Step();
         var before = session.Page;
+        bool callPlayed = false;
         var previousWorld = session.World;
         session.Tick(capture && session.Page != Page.Check ? demo.Step(session) : hardware.Devices);
         if (before == Page.Yard && session.World is Siege world && session.Page != Page.Pause && session.Page != Page.Recovery)
@@ -113,14 +116,15 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
             foreach (var fx in world.Events)
             {
                 bool played = audio?.Play(fx.Sound, session.Settings, fx.Position.X) == true;
-                if (played && fx.Sound == Sound.WaveStart) music?.DuckForCall();
+                if (played && fx.Sound == Sound.WaveStart) callPlayed = true;
             }
             if (session.Page == Page.Yard && world.Road == null && calls.Step(world) is SupplyCall call)
             {
-                if (audio?.Shout(call, session.Settings) == true) music?.DuckForCall();
+                if (audio?.Shout(call, session.Settings) == true) callPlayed = true;
                 picture?.ShowCall(call);
             }
         }
+        if (voices?.Step(session, before, callPlayed) == true || callPlayed) music?.DuckForCall();
         if (before != Page.Yard && session.Page == Page.Yard) picture?.ResetEffects();
         if (before == Page.Yard && session.Page is Page.Cards or Page.Results && session.World?.Health > 0)
             audio?.Reward(session.Settings);
@@ -246,6 +250,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     protected override void UnloadContent()
     {
         EndAudition();
+        voices?.Dispose();
         music?.Dispose();
         audio?.Dispose();
         hardware.Phones.Dispose();

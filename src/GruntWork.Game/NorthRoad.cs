@@ -13,9 +13,12 @@ internal sealed partial class Picture
     {
         if (road.Assaulting)
         {
-            DrawTerrain();
+            DrawTerrain(world.Destination);
             foreach (var escort in road.Escorts)
-                d.Sprite(workshop, Guard, 640 + escort.Side * 290, 145, 62, 65, escort.Side > 0);
+            {
+                var perch = Perch(world.Destination, escort.Side);
+                d.Sprite(workshop, Guard, perch.X, perch.Y - 22, 62, 65, escort.Side > 0);
+            }
             d.Sprite(workshop, Ram, 640, (int)Expedition.Ram.Y - 28, 118, 90);
             Goods(Item.Log, 640, (int)Expedition.Ram.Y + 18, 19);
         }

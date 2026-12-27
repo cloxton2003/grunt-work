@@ -355,6 +355,26 @@ public class RulesTests
         }
     }
     [Theory]
+    [InlineData(Keep.Frostfang, 415, 456, .16f)]
+    [InlineData(Keep.Bogkeep, 682, 478, .62f)]
+    public void PaintedHazardsMatchMovementAndLeaveDryGroundClear(Keep map, int x, int y, float motion)
+    {
+        var siege = Solo(map: map);
+        var worker = Assert.Single(siege.Crew);
+        worker.Position = new(x, y);
+        Assert.True(siege.OnHazard(worker.Position));
+        siege.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
+        Assert.Equal(motion, worker.Motion.X, 3);
+        siege.Tick(_ => default);
+        Assert.Equal(map == Keep.Frostfang, worker.Motion.X > 0);
+
+        worker.Position = new(x + 165, y);
+        Assert.False(siege.OnHazard(worker.Position));
+        siege.Tick(_ => new(Vector2.UnitX, 0, 0, false, false, false));
+        Assert.Equal(Vector2.UnitX, worker.Motion);
+    }
+
+    [Theory]
     [InlineData(Keep.Mudwall)]
     [InlineData(Keep.Frostfang)]
     [InlineData(Keep.Bogkeep)]

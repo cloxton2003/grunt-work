@@ -9,6 +9,8 @@ internal sealed partial class MusicLibrary
     private readonly List<string> tracks;
     private int remaining;
     private string? last;
+    internal bool HasTracks => tracks.Count > 0;
+    internal MusicLibrary(IEnumerable<string> files) => tracks = files.ToList();
 
     public static MusicScene Scene(Page page, bool won, MusicScene current) => page switch
     {
@@ -22,7 +24,7 @@ internal sealed partial class MusicLibrary
     {
         try
         {
-            tracks = Discover(directory);
+            tracks = Directory.Exists(directory) ? Discover(directory) : [];
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -35,7 +35,7 @@ internal sealed partial class Picture
             case Job.Tower:
                 var building = world.Tower(pad.Side).Building;
                 if (building.Burning) FireMarker(building, x, y);
-                if (blocked) d.Label("FULL", TowerX(pad.Side), y - 34, 2, Red);
+                if (blocked) d.Label("FULL", Perch(world.Map, pad.Side).X, y - 34, 2, Red);
                 return;
             case Job.Caravan:
                 CaravanDock(world, x, y, world.Crew.Any(w => world.Accepts(pad, w.Cargo)));
@@ -55,22 +55,25 @@ internal sealed partial class Picture
                 }
                 break;
             case Job.Gather:
-                Source(pad, x, y);
+                Source(pad, x, y, world.Map);
                 if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
                 return;
             case Job.Trap:
-                OilLift(x, y, world.Traps.Count);
+                OilLift(x, y, world.Traps.Count, world.Map == Keep.Mudwall);
                 if (near) Glint(x - 29, y - 24);
                 break;
         }
         if (blocked) d.Label("FULL", x, y - 53, 2, Red);
     }
 
-    private void OilLift(int x, int y, int stock)
+    private void OilLift(int x, int y, int stock, bool drawStructure)
     {
         // Anchor the receiving box, not the center of the overhanging crane.
-        Shadow(x, y + 17, 46, 8);
-        d.Sprite(oilLift, oilLift.Bounds, x - 20, y - 94, 164, 236);
+        if (drawStructure)
+        {
+            Shadow(x, y + 17, 46, 8);
+            d.Sprite(oilLift, oilLift.Bounds, x - 20, y - 94, 164, 236);
+        }
         if (stock > 0) Stack(Item.Oil, stock, x, y - 25, 13);
         for (int i = 0; i < 3; i++)
         {
@@ -78,7 +81,8 @@ internal sealed partial class Picture
             d.Oval(slot, y - 5, 6, 5, Black);
             if (i < stock) d.Oval(slot, y - 5, 4, 3, Red);
         }
-        d.SignText("OIL LIFT", x, y + 6, 60);
+        if (drawStructure) d.SignText("OIL LIFT", x, y + 6, 60);
+        else Nameplate(x, y + 14, "OIL LIFT", 84);
     }
 
     private void CaravanDock(Siege world, int x, int y, bool lit)
@@ -128,7 +132,7 @@ internal sealed partial class Picture
         Goods(item, x + (amount >= 2 ? size / 3 : 0), y, size);
     }
 
-    private void Source(Pad pad, int x, int y)
+    private void Source(Pad pad, int x, int y, Keep map)
     {
         var item = pad.Item;
         var (art, name) = item switch
@@ -139,7 +143,8 @@ internal sealed partial class Picture
             _ => throw new ArgumentOutOfRangeException(nameof(item))
         };
         int center = item == Item.Tar ? x : x - pad.Inward * 14;
-        d.Sprite(stations, art, center, y - 58, 170, item == Item.Log ? 87 : 110);
+        if (map == Keep.Mudwall) d.Sprite(stations, art, center, y - 58, 170, item == Item.Log ? 87 : 110);
+        if (map == Keep.Bogkeep && item == Item.Tar) center -= 65;
         StandingSign(center + pad.Inward * 94, y - 44, name, item == Item.Log ? 66 : 52);
         if (item is Item.Log or Item.Ore)
         {

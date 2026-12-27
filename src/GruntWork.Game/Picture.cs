@@ -10,7 +10,7 @@ internal sealed partial class Picture
     private readonly Ink d;
     private readonly Session game;
     private readonly Texture2D backdrop, canyon, caravan, keep, stations, workshop, docks, oilLift, tools, crew, outfits;
-    private readonly Texture2D tavern, tavernPanels, tankard;
+    private readonly Texture2D tavern, tavernPanels, tankard, frostfang, bogkeep;
     private readonly Texture2D[] faces;
     private int time;
     private int Wave(int amplitude, int duration) => game.Settings.ReducedMotion ? 0 : (int)Math.Round(amplitude * Math.Sin(time / (double)duration));
@@ -24,6 +24,8 @@ internal sealed partial class Picture
         tavernPanels = d.LoadSheet("tavern-panels");
         tankard = d.LoadSheet("tankard");
         keep = d.Load("keep");
+        frostfang = d.Load("frostfang");
+        bogkeep = d.Load("bogkeep");
         stations = d.LoadSheet("stations");
         canyon = d.Load("canyon");
         caravan = d.LoadSheet("caravan");

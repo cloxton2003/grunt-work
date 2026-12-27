@@ -12,6 +12,7 @@ internal sealed partial class Workshop
     {
         Window.Title = "Grunt Work — local audio test";
         effects.Configure(Mix);
+        voices?.Configure(Mix);
         soundtrack.Configure(Mix, Bus.Music);
         ambience = new();
         ambience.Configure(Mix, Bus.Ambience);
@@ -21,9 +22,17 @@ internal sealed partial class Workshop
     partial void EndAudition() => ambience?.Dispose();
 }
 
-internal sealed partial class MusicLibrary
+internal sealed partial class VoicePlayer
 {
-    internal MusicLibrary(IEnumerable<string> files) => tracks = files.ToList();
+    internal void Configure(LocalMix mix)
+    {
+        foreach (var cue in VoiceCue.All)
+        {
+            var entry = mix[Slot.Voice(cue)];
+            if (entry.Files != null) libraries[cue] = new MusicLibrary(entry.Files);
+            levels[cue] = entry.Level / 100f;
+        }
+    }
 }
 
 internal sealed partial class MusicPlayer
