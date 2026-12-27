@@ -15,6 +15,8 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     public Keep Map { get; private set; }
     public bool Relaxed { get; private set; }
     public int Cursor { get; private set; }
+    public Seat? Leaving { get; private set; }
+    public bool CanDropOut => Page == Page.Pause && Team.Members.Count > 1 && Leaving == null;
     public bool Exit, Dirty;
     private Page previous, interrupted, settingsParent;
     private readonly Random seeds = new(seed);
@@ -45,6 +47,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 seat.Panel = LobbyPanel.Browse;
             }
         }
+        Leaving = null;
         Page = page;
         Cursor = 0;
         Input.Guard();
@@ -102,6 +105,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 Configure(lead);
                 break;
             case Page.Pause:
+                if (HandleDropOut(lead)) break;
                 Cursor = Wrap(Cursor + lead.Direction, Pause.Length);
                 if (lead.B || lead.Start || lead.A && Cursor == 0) Go(previous);
                 else if (lead.A)
@@ -119,6 +123,28 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 else Play(lead);
                 break;
         }
+    }
+
+    private bool HandleDropOut(Command lead)
+    {
+        if (Leaving is Seat seat)
+        {
+            var answer = For(seat);
+            // The captain can dismiss a stalled prompt, but only its owner can leave.
+            if (answer.B || lead.B) Go(Page.Pause);
+            else if (answer.A)
+            {
+                Abandon(seat);
+                Go(Page.Pause);
+            }
+            return true;
+        }
+
+        if (!CanDropOut) return false;
+        Leaving = Team.Members.FirstOrDefault(member => For(member).Setup);
+        if (Leaving == null) return false;
+        Input.Guard();
+        return true;
     }
 
     public Seat[] Missing => Team.Members.Where(s => s.Device == null).ToArray();
@@ -139,7 +165,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             }
             else if (cmd.Start)
             {
-                foreach (var seat in missing) { Abandon(seat); Team.Drop(seat); }
+                foreach (var seat in missing) Abandon(seat);
                 Go(interrupted);
                 return;
             }
@@ -321,6 +347,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     {
         Hands.Remove(seat.Number);
         World?.Remove(seat);
+        Team.Drop(seat);
     }
     private void Play(Command lead)
     {

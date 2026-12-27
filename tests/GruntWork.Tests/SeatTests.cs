@@ -22,10 +22,10 @@ public class SeatTests
         Assert.Equal(Page.Yard, game.Page);
         Assert.Equal(count, game.Team.Members.Count);
     }
-    private void Press(int index, bool start = false, bool back = false)
+    private void Press(int index, bool start = false, bool back = false, bool setup = false)
     {
         var keys = devices.ToArray();
-        keys[index] = keys[index] with { A = !start && !back, Start = start, B = back };
+        keys[index] = keys[index] with { A = !start && !back && !setup, Start = start, B = back, Setup = setup };
         game.Tick(keys);
         game.Tick(devices);
     }
@@ -146,6 +146,45 @@ public class SeatTests
         check.Team.Pass();
         Assert.Equal("P3", check.Team.Captain?.Device);
     }
+    [Fact]
+    public void OnlyRequesterCanConfirmDropOutAndLastPlayerCannotLeave()
+    {
+        Seats(2);
+        var world = Assert.IsType<Siege>(game.World);
+        var runner = world.Crew[1];
+        runner.Cargo = Item.Iron;
+        runner.Count = 2;
+        Press(1, start: true);
+        Press(1, setup: true);
+        Press(0);
+        Assert.Same(runner.Seat, game.Leaving);
+        Press(1, back: true);
+        Assert.Null(game.Leaving);
+        Assert.Equal(2, world.Crew.Count);
+        Press(1, setup: true);
+        Press(1);
+        Assert.Equal(Page.Pause, game.Page);
+        Assert.Equal(2, world.Reserve[(int)Item.Iron]);
+        Assert.Same(Assert.Single(game.Team.Members), Assert.Single(world.Crew).Seat);
+        Press(0, setup: true);
+        Assert.Null(game.Leaving);
+        Press(0, start: true);
+        Assert.Equal(Page.Yard, game.Page);
+    }
+
+    [Fact]
+    public void LeavingCaptainHandsOffThePausedRun()
+    {
+        Seats(3);
+        Press(0, start: true);
+        Press(0, setup: true);
+        Press(0);
+        Assert.Equal("P2", game.Team.Captain?.Device);
+        Assert.Equal(Page.Pause, game.Page);
+        Press(1, start: true);
+        Assert.Equal(Page.Yard, game.Page);
+    }
+
     [Fact]
     public void ReclaimAndAbandon()
     {

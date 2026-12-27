@@ -123,7 +123,9 @@ Rebuild the game after replacing clips. For your own recordings, replace the mat
 
 Look for smoke and a small fire on a damaged tower. Multiple flames mark a disabled tower or workshop. The bucket and small bar at its base show where to stand and how much integrity has been restored.
 
-Any player can pause. The captain navigates shared decisions. When a controller drops out, select a reserved orc with an unassigned device and confirm, or have a remaining player press Start to continue with fewer. Abandoned cargo goes to the reserve.
+Any player can pause. The captain navigates shared decisions. **To leave a multiplayer run**, press Start, release it, then press X on your own pad or phone (R, End or N on keyboards 1–3). Confirm with your own A or equivalent, or cancel with Back. Your cargo goes to reserve, your personal upgrades are lost, and the game stays paused. If the captain leaves, another player takes the crown. The last player can use Lobby instead.
+
+When a controller disconnects, select a reserved orc with an unassigned device and confirm, or have a remaining player press Start to continue with fewer. Abandoned cargo goes to the reserve.
 
 ## Build and verify
 

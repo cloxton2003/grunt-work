@@ -170,6 +170,22 @@ public class PhoneTests
         }
         Assert.Equal(Page.Cards, game.Page);
         Tick();
+        await Send(refreshed, 4);
+        await Send(refreshed);
+        Tick();
+        Tick();
+        Assert.Equal("Pause:3:drop", await Send(refreshed, 16));
+        await Send(refreshed);
+        Tick();
+        Tick();
+        Assert.Same(sender.Seat, game.Leaving);
+        Assert.Equal("Pause:3", await Send(refreshed, 2));
+        await Send(refreshed);
+        Tick();
+        Tick();
+        Tick(true);
+        Tick();
+        Assert.Equal(Page.Cards, game.Page);
         await ConfirmAll(refreshed);
         Assert.All(world.Crew, worker => Assert.Equal(1, worker.Picks));
         Tick(delay: 3100);

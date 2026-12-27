@@ -75,8 +75,30 @@ internal sealed partial class Picture
                 break;
             case Page.Pause:
                 d.Label("ON BREAK", 640, 80, 8, Gold);
-                Menu(Session.Pause, 188);
                 Guide();
+                if (game.Leaving is Seat seatLeaving)
+                {
+                    var keys = KeysFor(seatLeaving.Device);
+                    d.Panel(399, 188, 482, 380);
+                    d.Label($"PLAYER {seatLeaving.Number + 1} - DROP OUT?", 640, 232, 4, Gold, 440);
+                    d.Label("YOUR UPGRADES WILL BE LOST", 640, 327, 2, Cream);
+                    d.Label("CARGO GOES TO RESERVE", 640, 364, 2, Cream);
+                    Prompt(keys.Confirm, "DROP OUT", 490, 474);
+                    Prompt(keys.Back, "CANCEL", 704, 474);
+                    break;
+                }
+                Menu(Session.Pause, 188);
+                if (game.CanDropOut)
+                {
+                    int x = 640 - game.Team.Members.Count * 48;
+                    d.Label("DROP OUT", x - 6, 601, 2, Gold);
+                    foreach (var member in game.Team.Members)
+                    {
+                        d.Mark(member.Number, x + 75, 608);
+                        Icon(KeysFor(member.Device).Setup, x + 112, 608);
+                        x += 96;
+                    }
+                }
                 d.Label($"CAPTAIN  {game.Team.Captain?.Number + 1}", 535, 661, 2, Gold);
                 Icon(Glyph.Esc, 660, 668);
                 Prompt(KeysFor(game.Team.Captain?.Device).Back, "RESUME", 704);

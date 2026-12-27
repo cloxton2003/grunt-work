@@ -101,6 +101,7 @@ internal sealed class PhoneInputs
                 var seat = game.Team.Find(phone.Id);
                 bool full = game.Team.Members.Count == 6 && game.Page != Page.Recovery;
                 phone.Status = $"{game.Page}:{seat?.Number + 1 ?? (full ? -1 : 0)}";
+                if (seat != null && game.CanDropOut) phone.Status += ":drop";
                 if (phone.Release) devices.Add(new(phone.Id, phone.Id, default));
                 else devices.Add(phone.Changes.TryDequeue(out var change) ? change : phone.Latest);
                 phone.Release = false;

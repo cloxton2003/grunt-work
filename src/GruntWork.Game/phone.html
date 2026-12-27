@@ -98,8 +98,10 @@ function connect() {
     }
     if (event.data === 'Waiting' || previousStatus === event.data) return;
     previousStatus = event.data;
-    const [page, number] = event.data.split(':');
+    const [page, number, action] = event.data.split(':');
     const full = number === '-1';
+    document.querySelector('[data-bit="16"]').textContent = action === 'drop'
+      ? 'X · Drop out' : 'X · Setup';
     showStatus(full ? 'Party full' : number === '0' ? 'Connected' : 'Player ' + number + ' · Connected', true);
     confirmButton.disabled = full;
     confirmButton.classList.toggle('yard', page === 'Yard');
