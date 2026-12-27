@@ -9,7 +9,13 @@ internal sealed partial class Picture
     {
         var names = Roster.Unlocks(game.RewardWave).Select(r => r.Name);
         string reward = string.Join(" + ", names);
-        d.Label(reward.Length > 0 ? "UNLOCKED   " + reward : "PAY DAY!", 640, y - 16, 5, Gold, 760);
+        string title = reward.Length > 0 ? "UNLOCKED   " + reward : "PAY DAY!";
+        if (game.Earned == Cheat.None) d.Label(title, 640, y - 16, 5, Gold, 760);
+        else
+        {
+            d.Label(title, 640, y - 27, 3, Gold, 760);
+            d.Label(EarnedText(), 640, y + 4, 2, Lime, 760);
+        }
         float open = game.Settings.ReducedMotion ? 1 : Math.Clamp(age / 18f, 0, 1);
         foreach (int x in new[] { 189, 1091 })
         {

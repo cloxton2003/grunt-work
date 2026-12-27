@@ -18,7 +18,7 @@ public class RulesTests
     [Fact]
     public void ApproachingEnemiesEnterCombatOnlyAtTheScheduledTick()
     {
-        var siege = Solo(Mode.Quick);
+        var siege = Solo(Mode.Endless);
         Wait(siege, -siege.Clock - Siege.TickRate);
         var pair = siege.Approaching.Select(a => a.Unit).ToArray();
         Assert.Equal(2, pair.Length);
@@ -61,7 +61,7 @@ public class RulesTests
         Assert.Contains("MINE", yard.TutorialHint);
         Wait(yard, 21);
         Assert.Empty(yard.Throws);
-        Assert.Null(Solo(Mode.Quick).TutorialHint);
+        Assert.Null(Solo(Mode.Endless).TutorialHint);
     }
 
     [Theory]
@@ -163,7 +163,7 @@ public class RulesTests
         Wait(yard, 1);
         Assert.Equal(1, worker.Count);
         Assert.Equal(0, yard.CaravanStock(Item.Ore));
-        Assert.DoesNotContain(Solo(Mode.Quick).Pads, p => p.Job == Job.Caravan);
+        Assert.DoesNotContain(Solo(Mode.Endless).Pads, p => p.Job == Job.Caravan);
         Assert.DoesNotContain(Solo(Mode.Full).Pads, p => p.Job == Job.Caravan);
     }
 
@@ -309,6 +309,9 @@ public class RulesTests
             Assert.False(options.Reward(5));
             Assert.Equal(7, options.Hats);
             options.Profiles[3] = new(4, 6, 1, 2);
+            options.Medals = Cheat.BigNoggin | Cheat.GiantGoods;
+            options.EndlessBest = 5432;
+            options.RelaxedBest = 8765;
             Assert.True(store.Write(options));
             options.Volume = 1;
             options.MusicVolume = 9;
@@ -317,6 +320,9 @@ public class RulesTests
             Assert.Equal(9, store.Load().MusicVolume);
             File.WriteAllText(Path.Combine(root, "save.json"), "{");
             Assert.Equal(5, store.Load().Best);
+            Assert.Equal(options.Medals, store.Load().Medals);
+            Assert.Equal(5432, store.Load().EndlessBest);
+            Assert.Equal(8765, store.Load().RelaxedBest);
             Assert.Equal(options.Profiles[3], store.Load().Profiles[3]);
             File.WriteAllText(Path.Combine(root, "save.json.bak"), """{"Profiles":null}""");
             Assert.Equal(0, store.Load().Best);

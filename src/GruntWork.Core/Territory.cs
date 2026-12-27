@@ -33,7 +33,7 @@ public sealed partial class Siege
             if (++retreatTicks <= RetreatDuration) return this;
             MoveColumnTo(fallback);
             fallback.Packing = false;
-            fallback.Clock = -600;
+            fallback.Clock = Cheats.HasFlag(Cheat.MandatoryOvertime) ? -1 : -600;
             fallback.Pressure();
             fallback.Announce("BASE LOST! FALL BACK");
             return fallback;
@@ -42,7 +42,7 @@ public sealed partial class Siege
 
         Road = null;
         departurePositions.Clear();
-        var next = new Siege(team, Mode.Campaign, Relaxed, seeds.Next(), Destination)
+        var next = new Siege(team, Mode.Campaign, Relaxed, seeds.Next(), Destination, Cheats)
         {
             previousBase = this,
             BaseNumber = BaseNumber + 1,

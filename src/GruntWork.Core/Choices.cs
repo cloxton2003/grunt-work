@@ -9,7 +9,7 @@ public sealed class Hand(int[] options)
     public void Choose(Command cmd)
     {
         if (Locked) return;
-        Cursor = (Cursor + cmd.Direction + 3) % 3;
+        Cursor = (Cursor + cmd.Direction + Options.Length) % Options.Length;
         Locked = cmd.A;
     }
 }
@@ -20,33 +20,36 @@ public sealed partial class Session
     public int ChoiceTicks { get; private set; }
     private int[] ballot = [];
     private static readonly int[] Votes = [2, 5, 8, 11, 14, 17];
-    private Hand Personal(Worker worker, int nextWave)
+    private Hand Personal(Worker worker, Siege world)
     {
         var eligible = Enumerable.Range(0, Catalog.Perks.Length)
-            .Where(i => Catalog.Perks[i].Wave <= nextWave && worker.Level((Perk)i) < Catalog.Perks[i].Cap
+            .Where(i => Catalog.Perks[i].Wave <= world.Wave + 1 && worker.Level((Perk)i) < Catalog.Perks[i].Cap
+                && (i != (int)Perk.Back || (world.Cheats & (Cheat.UnionRules | Cheat.BottomlessPockets)) == 0)
                 && (i != (int)Perk.Lumber && i != (int)Perk.Vein || worker.Level((Perk)i) + 1 < worker.Capacity))
             .ToArray();
         seeds.Shuffle(eligible);
         int general = Array.FindIndex(eligible, i => (Perk)i is Perk.Back or Perk.Boots or Perk.Reach or Perk.Sprint or Perk.Heads);
         if (general > 0) (eligible[0], eligible[general]) = (eligible[general], eligible[0]);
-        return new(eligible[..3]);
+        return new(eligible[..Math.Min(3, eligible.Length)]);
     }
 
     private void Cards(Siege world)
     {
         Hands.Clear();
         foreach (var worker in world.Crew)
-            if (worker.Picks < world.Wave) Hands[worker.Seat.Number] = Personal(worker, world.Wave + 1);
+            if (worker.Picks < world.PickTarget) Hands[worker.Seat.Number] = Personal(worker, world);
         ChoiceTicks = 1200;
         Go(Page.Cards);
     }
     private void Vote(Siege world)
     {
         ballot = Enumerable.Range(0, Catalog.Forts.Length)
-            .Where(i => world.Improvements[i] < Catalog.Forts[i].Cap).ToArray();
+            .Where(i => world.Improvements[i] < Catalog.Forts[i].Cap &&
+                (i != (int)Fortress.Gate || !world.Cheats.HasFlag(Cheat.GlassFortress))).ToArray();
         seeds.Shuffle(ballot);
+        ballot = ballot[..Math.Min(3, ballot.Length)];
         Hands.Clear();
-        foreach (var w in world.Crew) Hands[w.Seat.Number] = new(ballot[..3]);
+        foreach (var w in world.Crew) Hands[w.Seat.Number] = new(ballot);
         ChoiceTicks = 1200;
         Go(Page.Vote);
     }
@@ -67,8 +70,8 @@ public sealed partial class Session
             if (cmd.A && Team.Find(id) == null && Team.Join(id) is Seat seat)
             {
                 world.Add(seat);
-                if (Page == Page.Cards) Hands[seat.Number] = Personal(world.Crew[^1], world.Wave + 1);
-                else Hands[seat.Number] = new(ballot[..3]);
+                if (Page == Page.Cards) Hands[seat.Number] = Personal(world.Crew[^1], world);
+                else Hands[seat.Number] = new(ballot);
                 joined = true;
             }
         if (joined)
@@ -84,7 +87,7 @@ public sealed partial class Session
         {
             foreach (var w in world.Crew)
                 if (Hands.TryGetValue(w.Seat.Number, out var hand)) w.Skills[hand.Selected]++;
-            if (world.Crew.Any(w => w.Picks < world.Wave)) { Cards(world); return; }
+            if (world.NeedsCards) { Cards(world); return; }
             if (Votes.Contains(world.Wave) && ballot.Length == 0) { Vote(world); return; }
         }
         else if (Team.Captain is Seat captain)
@@ -92,7 +95,7 @@ public sealed partial class Session
             int winner = Winner(Hands.Values.Select(h => h.Selected).ToArray(), Hands[captain.Number].Selected, seeds);
             world.Improvements[winner]++;
             if (winner == (int)Fortress.Gate) world.Health += 60;
-            if (world.Crew.Any(w => w.Picks < world.Wave)) { Cards(world); return; }
+            if (world.NeedsCards) { Cards(world); return; }
         }
         ballot = [];
         Hands.Clear();

@@ -2,10 +2,10 @@ using System.Numerics;
 
 namespace GruntWork.Core;
 
-public enum Page { Title, Lobby, Check, Yard, Settings, Pause, Recovery, Results, Cards, Vote, Tavern }
-public enum Mode { Quick, Full, Practice, Campaign }
+public enum Page { Title, Lobby, Check, Yard, Settings, Pause, Recovery, Results, Cards, Vote, Tavern, Achievements }
+public enum Mode { Endless, Full, Campaign, Practice }
 
-public sealed partial class Session(Preferences preferences, bool diagnostic = false, int seed = 37)
+public sealed partial class Session(Preferences preferences, bool diagnostic = false, int seed = 37, bool preview = false)
 {
     public Preferences Settings { get; } = preferences;
     public Party Team { get; } = new();
@@ -22,16 +22,18 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private readonly Random seeds = new(seed);
     private static readonly (string Label, string Description)[] TitleEntries =
     [
-        ("QUICK SIEGE", "DEFEND ONE FORTRESS FOR 5 WAVES. STOP THE RAM!"),
+        ("ENDLESS", "ONE BASE UNTIL IT FALLS"),
         ("FULL SIEGE", "HOLD ONE FORTRESS FOR 20 WAVES AND DEFEAT THE KING."),
-        ("PRACTICE + TUTORIAL", "LEARN EACH STATION WITH GUIDED DRILLS. YOU CAN'T LOSE."),
         ("CAMPAIGN", "FIGHT THROUGH 20 WAVES AND ESCORT YOUR CART BETWEEN 3 FORTRESSES."),
+        ("ACHIEVEMENTS", "EARN MEDALS AND SWITCH ON UNLOCKED CHEATS."),
         ("CONTROLLER CHECK", "TEST BUTTONS AND MOVEMENT ON KEYBOARDS, GAMEPADS AND PHONES."),
         ("SETTINGS", "ADJUST SOUND, MOTION, STICK DEAD ZONE AND DISPLAY."),
         ("QUIT", "EXIT TO DESKTOP.")
     ];
     public static readonly string[] Title = TitleEntries.Select(entry => entry.Label).ToArray();
-    public string TitleDescription => TitleEntries[Cursor].Description;
+    public string TitleDescription => Cursor == 0
+        ? $"{TitleEntries[Cursor].Description} / BEST: {Settings.EndlessBest} STANDARD  /  {Settings.RelaxedBest} RELAXED"
+        : TitleEntries[Cursor].Description;
     public static readonly string[] Pause = ["RESUME", "RESTART", "PASS CROWN", "SETTINGS", "LOBBY", "QUIT"];
     public static readonly string[] Options = ["SFX VOLUME", "MUSIC VOLUME", "MUTE", "REDUCED MOTION", "SHAKE", "DEAD ZONE", "WINDOWED", "DONE"];
     public static readonly string[] Results = ["PLAY AGAIN", "LOBBY", "TITLE"];
@@ -68,7 +70,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         Input.Sample(devices, Settings.DeadZone / 100f);
         if (Team.Disconnect(Input))
         {
-            if (Page is Page.Check or Page.Lobby or Page.Tavern or Page.Title)
+            if (Page is Page.Check or Page.Lobby or Page.Tavern or Page.Title or Page.Achievements)
             {
                 foreach (var lost in Missing) Team.Drop(lost);
                 if (Page == Page.Lobby && Team.Captain == null) Go(Page.Tavern);
@@ -92,9 +94,13 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                     Mode = (Mode)Cursor;
                     Go(Page.Tavern);
                 }
+                else if (Cursor == 3) Go(Page.Achievements);
                 else if (Cursor == 4) Go(Page.Check);
                 else if (Cursor == 5) OptionsFrom(Page);
                 else Exit = true;
+                break;
+            case Page.Achievements:
+                BrowseAchievements(lead);
                 break;
             case Page.Tavern:
             case Page.Lobby:
@@ -332,6 +338,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     }
 
     public int RewardWave { get; private set; }
+    public bool NewRecord { get; private set; }
     public Siege? World { get; private set; }
     private int campaignClears;
     private void Begin()
@@ -340,7 +347,9 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         ballot = [];
         RewardWave = 0;
         campaignClears = 0;
-        World = new(Team, Mode, Relaxed, seeds.Next(), Map);
+        Earned = Cheat.None;
+        NewRecord = false;
+        World = new(Team, Mode, Relaxed, seeds.Next(), Map, ActiveCheats);
         Go(Page.Yard);
     }
     private void Abandon(Seat seat)
@@ -370,6 +379,12 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         if (World == null) return;
         if (Page is Page.Cards or Page.Vote) { Choose(World); return; }
         World.Tick(For);
+        if (World.Endless && Ranked && (World.Cleared || World.Health == 0) && World.Score > Settings.Record(Relaxed))
+        {
+            if (Relaxed) Settings.RelaxedBest = World.Score;
+            else Settings.EndlessBest = World.Score;
+            NewRecord = Dirty = true;
+        }
         if (World.Campaign) World = World.ResolveTerritory(Team, seeds);
         if (World.RetreatDestination != null) return;
         if (World.Health == 0) { Go(Page.Results); return; }
@@ -380,10 +395,10 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             if (World.Wave <= campaignClears) { World.Next(); return; }
             campaignClears = World.Wave;
         }
-        bool record = Settings.Reward(World.Wave);
-        RewardWave = record ? World.Wave : 0;
-        Dirty |= record;
-        if (World.Wave == World.LastWave) Go(Page.Results);
-        else Cards(World);
+        RecordClear(World);
+        if (!World.Endless && World.Wave == World.LastWave) Go(Page.Results);
+        else if (World.NeedsCards) Cards(World);
+        else if (Votes.Contains(World.Wave)) Vote(World);
+        else World.Next();
     }
 }

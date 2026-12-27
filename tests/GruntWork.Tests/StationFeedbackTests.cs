@@ -116,7 +116,7 @@ public class StationFeedbackTests
     [Fact]
     public void CallsRespectPrepCooldownAndLockedRecipes()
     {
-        var yard = Yard(Mode.Quick);
+        var yard = Yard(Mode.Endless);
         var calls = new SupplyCalls();
         foreach (var machine in yard.Machines) Array.Clear(machine.Stock);
         List<(int Clock, Item Item)> heard = [];

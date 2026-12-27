@@ -40,7 +40,7 @@ public record Pad(Job Job, Vector2 At, Item Item = Item.None, Machine? Machine =
     }
 }
 
-public sealed class Worker(Seat seat)
+public sealed class Worker(Seat seat, Cheat cheats = Cheat.None)
 {
     public Seat Seat { get; } = seat;
     public Vector2 Position { get => Seat.Position; set => Seat.Position = value; }
@@ -58,7 +58,8 @@ public sealed class Worker(Seat seat)
     public float Stroke { get; internal set; }
     public int[] Skills { get; } = new int[Catalog.Perks.Length];
     public Recruit Character => Seat.Character;
-    public int Level(Perk perk) => Skills[(int)perk] + (Character.Specialty == perk ? 1 : 0);
+    public int Level(Perk perk) => cheats.HasFlag(Cheat.SuperGrunts)
+        ? Catalog.Perks[(int)perk].Cap : Skills[(int)perk] + (Character.Specialty == perk ? 1 : 0);
     public int Stumble, NoticeTicks, SmeltTicks, RunningTicks, GiftTicks, Passes;
     public string Notice = "";
     public void Say(string message)
@@ -66,8 +67,10 @@ public sealed class Worker(Seat seat)
         Notice = message;
         NoticeTicks = 65;
     }
-    public int Capacity => 2 + Level(Perk.Back);
-    public float Speed => 6.5f * Character.Pace * (1 + .13f * Level(Perk.Boots)) * (Sprint > 0 ? 1.38f : 1);
+    public int Capacity => cheats.HasFlag(Cheat.UnionRules) ? 1 :
+        cheats.HasFlag(Cheat.BottomlessPockets) ? 10 : 2 + Level(Perk.Back);
+    public float Speed => 6.5f * Character.Pace * (1 + .13f * Level(Perk.Boots)) *
+        (Sprint > 0 ? 1.38f : 1) * (cheats.HasFlag(Cheat.GruntRush) ? 2 : 1);
     public int Gathered, Delivered, Volleys, Restored, Oil;
     public int KitsUsed { get; internal set; }
     public int Picks => Skills.Sum();
@@ -134,7 +137,7 @@ public sealed partial class Siege
     {
         int[] starts = [634, 352, 738, 534, 976, 1074];
         seat.Position = new(starts[seat.Number], seat.Number % 2 == 0 ? 494 : 519);
-        Crew.Add(new(seat));
+        Crew.Add(new(seat, Cheats));
         PeakCrew = Math.Max(PeakCrew, Crew.Count);
     }
     public void Remove(Seat seat)
@@ -268,7 +271,7 @@ public sealed partial class Siege
         {
             int bonus = focus.Item switch { Item.Log => w.Level(Perk.Lumber), Item.Ore => w.Level(Perk.Vein), _ => 0 };
             bool lucky = w.Level(Perk.Luck) > 0 && surprises.Next(3) == 0;
-            gain = Math.Min(space, (1 + bonus) * (lucky ? 2 : 1));
+            gain = Math.Min(space, (1 + bonus) * (lucky ? 2 : 1) * (Cheats.HasFlag(Cheat.GoldenTouch) ? 2 : 1));
             if (lucky) w.Say("JACKPOT!");
             w.Gathered += gain;
         }
@@ -346,7 +349,7 @@ public sealed partial class Siege
         rate *= m.Building.Integrity / (float)Building.Full;
         if (OvertimeTicks > 0) rate *= 2;
         if (RallyTicks > 0) rate *= 1.5f;
-        m.Progress += rate / 225;
+        m.Progress += Cheats.HasFlag(Cheat.IndustrialRevolution) ? 1 : rate / 225;
         if (m.Progress < 1) return;
         m.Stock[(int)r.First]--;
         if (r.Second != Item.None) m.Stock[(int)r.Second]--;

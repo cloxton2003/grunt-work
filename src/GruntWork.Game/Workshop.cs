@@ -34,8 +34,10 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         save = saveFile ?? new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork"));
         display = new(this) { HardwareModeSwitch = false, SynchronizeWithVerticalRetrace = true };
         capture = args.Contains("--capture");
-        demo = new(expedition: args.Contains("--expedition"), campaign: args.Contains("--campaign"));
-        session = new(capture ? new() : save.Load(), args.Contains("--input-test"), capture ? 19 : Environment.TickCount);
+        bool preview = args.Contains("--preview-cheats");
+        demo = new(full: !preview, campaign: args.Contains("--campaign") || args.Contains("--expedition"));
+        session = new(capture ? new() : save.Load(), args.Contains("--input-test"), capture ? 19 : Environment.TickCount,
+            preview: preview);
         Window.Title = "Grunt Work";
         TargetElapsedTime = TimeSpan.FromSeconds(1.0 / 60);
         MaxElapsedTime = TimeSpan.FromMilliseconds(100);
@@ -90,7 +92,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         }
         TargetElapsedTime = TimeSpan.FromSeconds(1.0 / (session.Page == Page.Yard ? YardTicksPerSecond : 60));
         if (session.Settings.Windowed != windowed) Resize();
-        if (session.Dirty && !capture)
+        if (session.Dirty && !capture && !session.Preview)
         {
             saveFailed = !save.Write(session.Settings);
             session.Dirty = false;
@@ -149,11 +151,15 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     {
         frames++;
         string name = session.Page.ToString();
+        if (session.Page == Page.Achievements && session.ActiveCheats.HasFlag(Cheat.GiantGoods)) name = "CheatsOn";
         if (session.Page == Page.Tavern && session.Team.Members.Count > 0) name = "TavernCrew";
         if (session.Page == Page.Yard && session.World is Siege yard)
         {
             if (yard.Campaign)
             {
+                if (!yard.Rebuilding && !yard.Packing && yard.Road == null && yard.Clock >= 120 &&
+                    recorded.Add(yard.Map.ToString()))
+                    SaveFrame(texture, renderer, yard.Map.ToString(), 1440);
                 if (yard.Road is { Assaulting: false } road && road.Elapsed > Expedition.Duration / 4 &&
                     road.Escorts.Any(e => e.RaiderLife > 0) && recorded.Add("Canyon"))
                     SaveFrame(texture, renderer, "Canyon", 1440);
@@ -169,19 +175,13 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
                 if (frames > 2000) Exit();
                 return;
             }
-            if (yard.Practice)
+            name += yard.Wave;
+            if (session.Preview && yard.Clock > 600)
             {
-                if (yard.Crew.Any(yard.AtDeparture) && recorded.Add("Departure"))
-                    SaveFrame(texture, renderer, "Departure", 720);
-                if (yard.Road is { Elapsed: > 380 })
-                {
-                    SaveFrame(texture, renderer, "NorthRoad", 720);
-                    Exit();
-                }
-                if (frames > 300) Exit();
+                SaveFrame(texture, renderer, "CheatPreview", 720);
+                Exit();
                 return;
             }
-            name += yard.Wave;
             if (yard.Incoming is { Kind: Missile.Boulder } shot && yard.Clock - shot.Launch >= shot.Flight / 2
                 && recorded.Add("Boulder")) SaveFrame(texture, renderer, "Boulder", 720);
             if (yard.Crew.Any(w => w.Repairing != null) && recorded.Add("Repair"))

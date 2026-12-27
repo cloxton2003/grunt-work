@@ -15,6 +15,10 @@ public sealed class Preferences
     [System.Text.Json.Serialization.JsonRequired]
     public Outfit[] Profiles { get; init; } = Enumerable.Range(0, 6).Select(Outfit.Default).ToArray();
     public int Best { get; set; }
+    public int EndlessBest { get; set; }
+    public int RelaxedBest { get; set; }
+    public Cheat Medals { get; set; }
+    public int Record(bool relaxed) => relaxed ? RelaxedBest : EndlessBest;
     public bool Windowed { get; set; }
     public bool Quiet { get; set; }
     public bool ReducedMotion { get; set; }
@@ -33,7 +37,8 @@ public sealed class Preferences
     }
 
     internal bool Valid => Version == 1 && Profiles is { Length: 6 } && Profiles.All(p => p.Valid && p.Hat < Hats)
-        && Volume is >= 0 and <= 10 && MusicVolume is >= 0 and <= 10 && Best is >= 0 and <= 20 && DeadZone is >= 5 and <= 40;
+        && Volume is >= 0 and <= 10 && MusicVolume is >= 0 and <= 10 && Best is >= 0 and <= 20 && DeadZone is >= 5 and <= 40
+        && EndlessBest >= 0 && RelaxedBest >= 0 && (Medals & ~Achievements.Known) == 0;
 }
 
 public sealed class SaveFile(string folder)

@@ -43,15 +43,22 @@ public class PlayTests(ITestOutputHelper output)
                 wave = world.Wave;
                 output.WriteLine($"Wave {wave} gate {world.Health}, clock {world.Clock}, deliveries {string.Join(',', world.Crew.Select(w => w.Delivered))}, cargo {string.Join(',', world.Crew.Select(w => w.Cargo))}, towers {world.Towers[0].Ammo} {world.Towers[1].Ammo}");
             }
-            if (game.Page == Page.Results) break;
+            if (game.Page == Page.Results || !full && wave == 22) break;
         }
-        Assert.Equal(Page.Results, game.Page);
+        Assert.Equal(full ? Page.Results : Page.Yard, game.Page);
         Assert.Equal(relaxed, game.Relaxed);
-        Assert.Equal(full ? 20 : 5, wave);
+        Assert.Equal(full ? 20 : 22, wave);
         Assert.True(game.World?.Health > 0);
-        Assert.Equal(full ? 4 : 1, bosses.Count);
-        Assert.Equal(full ? 6 : 1, votes);
-        Assert.Equal(wave, game.Settings.Best);
-        Assert.All(game.World.Crew, w => Assert.Equal(wave - 1, w.Picks));
+        Assert.Equal(4, bosses.Count);
+        Assert.Equal(6, votes);
+        Assert.Equal(20, game.Settings.Best);
+        Assert.All(game.World.Crew, w => Assert.Equal(19, w.Picks));
+        if (full) Assert.True(game.Settings.Medals.HasFlag(Cheat.SuperGrunts));
+        else
+        {
+            Assert.True(game.Settings.Medals.HasFlag(Cheat.MandatoryOvertime));
+            Assert.True(game.Settings.EndlessBest >= 21000);
+            Assert.Equal(game.World.Score, game.Settings.EndlessBest);
+        }
     }
 }

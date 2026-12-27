@@ -4,11 +4,12 @@ using System.Numerics;
 namespace GruntWork.Game;
 
 // Reproducible couch playthrough for frame inspection. Only sends ordinary inputs.
-internal sealed class Playback(bool full = false, bool relaxed = false, bool expedition = false, bool campaign = false, int seats = 5)
+internal sealed class Playback(bool full = false, bool relaxed = false, bool campaign = false, int seats = 5)
 {
     private int frame;
     private Page last;
     private bool checkedPause;
+    private bool inspectedCheats;
     private readonly int[] routes = new int[6];
     private Vector2[][]? routesBySeat;
     private Siege? routeSite;
@@ -125,8 +126,19 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
     private Reading Input(Session session, int i)
     {
         string id = "Demo" + i;
+        if (session.Preview && !inspectedCheats)
+        {
+            if (session.Page == Page.Title)
+                return new(id, id, i == 0 && frame is 2 or 4 or 6 ? Vector2.UnitY : default, i == 0 && frame == 8);
+            if (session.Page == Page.Achievements && i == 0)
+            {
+                inspectedCheats = frame == 25;
+                return new(id, id, frame is 4 or 6 or 10 or 14 or 18 ? Vector2.UnitY : default,
+                    A: frame is 2 or 8 or 12 or 16 or 20, B: inspectedCheats);
+            }
+        }
         if (campaign && session.Page == Page.Title)
-            return new(id, id, i == 0 && frame is 2 or 4 or 6 ? Vector2.UnitY : default, i == 0 && frame == 8);
+            return new(id, id, i == 0 && frame is 2 or 4 ? Vector2.UnitY : default, i == 0 && frame == 6);
         if (campaign && session.Page == Page.Yard && session.World is Siege site)
         {
             if (frame < 3) return new(id, id, default);
@@ -136,16 +148,6 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool exp
                 return i == 0 ? CampaignInput(site, id, i) : new(id, id, default);
             }
             if (site.Packing && i is 0 or 3) return CampaignInput(site, id, i);
-        }
-        if (expedition && session.Page == Page.Title)
-            return new(id, id, i == 0 && frame is 2 or 4 ? Vector2.UnitY : default, i == 0 && frame == 6);
-        if (expedition && session.Page == Page.Yard && session.World is Siege yard)
-        {
-            if (frame < 3 || i != 0 || yard.Road != null) return new(id, id, default);
-            var leader = yard.Crew[0];
-            var toCart = yard.Pads.Single(p => p.Job == Job.Caravan).At - leader.Position;
-            if (yard.AtDeparture(leader)) return new(id, id, default, frame > 180);
-            return new(id, id, Vector2.Normalize(toCart));
         }
         if (session.Page == Page.Title) return new(id, id, full && i == 0 && frame == 2 ? Vector2.UnitY : default, i == 0 && frame == 4);
         // Leave a draw between joining and advancing, even after a slow screenshot readback.

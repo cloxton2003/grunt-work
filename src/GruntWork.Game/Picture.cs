@@ -56,8 +56,11 @@ internal sealed partial class Picture
                 d.Panel(227, 621, 826, 83);
                 d.Text(game.TitleDescription, 640, 635, 2, Cream, max: 782);
                 ConfirmPrompt("SELECT", 565, 677);
-                d.Text("1 - 6 GRUNTS", 789, 669, 2, Gold);
+                string status = game.Preview ? "PREVIEW / NO SAVE" : !game.Ranked ? "UNRANKED" :
+                    game.ActiveCheats != Cheat.None ? "COSMETICS ON" : "1 - 6 GRUNTS";
+                d.Text(status, 789, 669, 2, Gold);
                 break;
+            case Page.Achievements: MedalBoard(); break;
             case Page.Tavern: Tavern(); break;
             case Page.Lobby: Lobby(); break;
             case Page.Check: Check(readings); break;

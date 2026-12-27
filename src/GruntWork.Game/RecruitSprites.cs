@@ -14,19 +14,24 @@ internal sealed partial class Picture
             face, default, 0, bottom);
     }
 
+    private int DiscoColor(int seat) => (seat + (game.Settings.ReducedMotion ? 0 : time / 24)) % Ink.Seats.Length;
+
     private Vector2 DrawRecruit(Seat seat, int x, int y, int size, bool walking = false,
         float arm = 0, int face = 1, bool working = false)
     {
         var art = RecruitArt.For(seat.Character.Talent, seat.Number);
         var motion = art.Animate(time, walking, working || game.Settings.ReducedMotion);
-        return DrawBody(art, seat.Look, x, y, size / 10f, face, motion, arm, null);
+        var cheats = game.Page == Page.Yard ? game.ActiveCheats : Cheat.None;
+        var look = cheats.HasFlag(Cheat.DiscoSiege) ? seat.Look with { Coat = DiscoColor(seat.Number) } : seat.Look;
+        float scale = size / 10f * (cheats.HasFlag(Cheat.LittleGrunts) ? .5f : 1);
+        return DrawBody(art, look, x, y, scale, face, motion, arm, null, cheats);
     }
 
     private static float HeadHeight(RecruitArt art) => 8 + art.Body.Height * .75f + art.HeadSize * .29f;
 
     // Return the front fist in world coordinates so gathering tools follow every build.
     private Vector2 DrawBody(RecruitArt art, Outfit look, float x, float y, float scale,
-        int face, OrcMotion motion, float arm, int? cropBottom)
+        int face, OrcMotion motion, float arm, int? cropBottom, Cheat cheats = Cheat.None)
     {
         void Part(Texture2D sheet, Rectangle source, float dx, float dy, float width, float height,
             bool mirror = false, float angle = 0)
@@ -78,8 +83,10 @@ internal sealed partial class Picture
 
         const int cell = Costumes.FaceSize;
         var source = new Rectangle(art.Cell % 6 * cell, art.Cell / 6 * cell, cell, cell);
-        Part(faces[look.Skin], source, lean, -HeadHeight(art) - motion.Rise,
-            art.HeadSize, art.HeadSize, angle: motion.Tilt);
+        float head = art.HeadSize * (cheats.HasFlag(Cheat.BigNoggin) ? 1.75f : 1);
+        float wobble = cheats.HasFlag(Cheat.Bobbleheads) ? Wave(10, 5) : 0;
+        Part(faces[look.Skin], source, lean + wobble, -HeadHeight(art) - motion.Rise - (head - art.HeadSize) * .29f,
+            head, head, angle: motion.Tilt + wobble * .035f);
         return wrist;
     }
 }

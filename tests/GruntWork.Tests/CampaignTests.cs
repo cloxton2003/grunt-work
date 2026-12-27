@@ -223,6 +223,8 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.DoesNotContain(end.Pads, p => p.Job == Job.Caravan && end.Active(p));
         foreach (var item in Siege.CaravanGoods) Assert.Equal(0, end.CaravanStock(item));
         Assert.Equal(20, game.Settings.Best);
+        Assert.True(game.Settings.Medals.HasFlag(Cheat.InvincibleGate));
+        Assert.Equal(0, game.Settings.EndlessBest);
         Assert.All(end.Crew, worker => Assert.Equal(19, worker.Picks));
     }
 }

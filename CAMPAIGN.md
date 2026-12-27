@@ -12,7 +12,7 @@ This is the design direction for future development. [The original brief](GRUNT_
 4. **Take and rebuild a fortress.** The army assaults an enemy-held stronghold while players sustain it. Capture gives the crew a damaged site to restore. Once rebuilt, it becomes the operating base for the next expedition. Repeat across distinct environments, varying routes and supply pressure without making players relearn their jobs.
 5. **Win the campaign.** Sustain the army through a major final boss encounter. Aim for roughly **20 waves in 30 minutes across the whole campaign**, not per fortress. That averages 90 seconds per wave including preparation, travel, choices and rebuilding. Time a full run before fixing the number of bases.
 
-**Playable campaign:** The three sites rotate from the selected starting map through Mudwall, Frostfang and Bogkeep. The first holds waves 1–5, the second 6–10 and the last 11–20. After the Ram and Troll, combat pauses for packing. Any empty-handed player can confirm at the cart to depart. Six bundles per type is a capacity, not a departure requirement. Practice retains the loss-free road drill.
+**Playable campaign:** The three sites rotate from the selected starting map through Mudwall, Frostfang and Bogkeep. The first holds waves 1–5, the second 6–10 and the last 11–20. After the Ram and Troll, combat pauses for packing. Any empty-handed player can confirm at the cart to depart. Six bundles per type is a capacity, not a departure requirement.
 
 Each 40-second escort leads to a ten-point enemy gate: a log powers a three-point ram strike and each archer shot removes one point. The enemy deals 20 cart damage every five seconds. A captured gate starts at 40 health; four logs, two kits or a mix restore it to 100 and secure the site at full strength. Workers, cargo and upgrades travel together. Each held yard retains its own gate, workshop and reserves. Unused cart stock unloads into the final yard. Defeat the King and finish wave 20 to win.
 
@@ -24,7 +24,7 @@ For example, after rebuilding B north of A, a failed push toward C returns the c
 
 ## Incremental development
 
-Build one playable loop before adding environments or tuning the full wave roster. Keep Quick Siege, Full Siege and Practice working while campaign rules take shape.
+Build one playable loop before adding environments or tuning the full wave roster. Keep Endless and Full Siege working while campaign rules take shape.
 
 | Slice | Playable change | Evidence to move on |
 | --- | --- | --- |

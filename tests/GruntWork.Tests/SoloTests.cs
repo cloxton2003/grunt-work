@@ -41,7 +41,7 @@ public class SoloTests(ITestOutputHelper output)
             (new(561,386),0),(new(561,477),-1),(new(719,477),-1)
         ];
         int current = 0, wait = 0;
-        for (int frame = 0; frame < 24000 && game.Page != Page.Results; frame++)
+        for (int frame = 0; frame < 24000 && game.Page != Page.Results && siege.Wave <= 5; frame++)
         {
             if (game.Page is Page.Vote or Page.Cards) { Send(); Tap(); continue; }
             if (Playback.FightFire(siege, player) is Vector2 rescue)
@@ -65,8 +65,12 @@ public class SoloTests(ITestOutputHelper output)
             if (siege.Clock == 0) output.WriteLine($"Wave {siege.Wave} HP {siege.Health} bundles {player.Volleys}");
         }
         output.WriteLine($"Route {current} at {player.Position} HP {siege.Health} bundles {player.Volleys}");
-        Assert.Equal(Page.Results, game.Page);
-        Assert.Equal(5, siege.Wave);
+        Assert.Equal(Page.Yard, game.Page);
+        Assert.Equal(6, siege.Wave);
+        Assert.True(siege.Score >= 5250);
+        Assert.Equal(siege.Score, game.Settings.Record(relaxed));
+        Assert.Equal(0, game.Settings.Record(!relaxed));
+        Assert.True(game.Settings.Medals.HasFlag(Cheat.LittleGrunts));
         Assert.True(siege.Health > 0);
     }
 }

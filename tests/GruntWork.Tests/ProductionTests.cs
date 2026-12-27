@@ -12,7 +12,7 @@ public class ProductionTests
     {
         var team = new Party();
         team.Join("A");
-        yard = new(team, Mode.Quick, false, 22);
+        yard = new(team, Mode.Endless, false, 22);
         forge = yard.Machines[0];
         fletcher = yard.Machines[1];
         foreach (var machine in yard.Machines) Array.Clear(machine.Stock);

@@ -186,15 +186,22 @@ internal sealed partial class Picture
     {
         d.YardAnchor(38, 23);
         d.Panel(38, 23, 240, 65);
-        string heading = world.Practice ? "DRILLS" : $"WAVE {world.Wave}/{world.LastWave}";
-        string detail = world.Practice ? "PRACTICE" : world.Relaxed ? "RELAXED" : "STANDARD";
+        string heading = $"WAVE {world.Wave}/{world.LastWave}";
+        string detail = world.Relaxed ? "RELAXED" : "STANDARD";
+        if (world.Endless)
+        {
+            heading = $"WAVE {world.Wave}";
+            detail = $"SCORE {world.Score} / " + (game.Ranked ? $"BEST {game.Settings.Record(world.Relaxed)}" : "UNRANKED");
+            if (world.Clock < 0 && world.Wave > Catalog.Waves.Length && game.Earned != Cheat.None)
+                d.Label(EarnedText(), 640, 34, 3, Lime, 620);
+        }
         if (world.Campaign)
         {
             heading = world.Map.ToString().ToUpperInvariant();
             detail = world.Rebuilding ? "CAPTURED" : $"BASE {world.BaseNumber}  /  WAVE {world.Wave}/{world.LastWave}";
         }
         d.Text(heading, 158, 36, 3, Gold);
-        d.Text(detail, 158, 63, 2);
+        d.Text(detail, 158, 63, 2, max: 220);
         d.YardAnchor(1242, 23);
         d.Panel(1002, 23, 240, 65);
         int left = world.Clock < 0 ? -world.Clock : Siege.Duration - world.Clock;
@@ -346,7 +353,10 @@ internal sealed partial class Picture
         }
         if (worker.Count > 0)
         {
-            for (int i = 0; i < worker.Count; i++) Goods(worker.Cargo, x + (2 * i - worker.Count + 1) * 8, y - 11, 18);
+            int icons = Math.Min(4, worker.Count);
+            int size = world.Cheats.HasFlag(Cheat.GiantGoods) ? 33 : 18;
+            if (world.Cheats.HasFlag(Cheat.DiscoSiege)) d.Oval(x, y - 11, 36, 19, Seats[DiscoColor(n)]);
+            for (int i = 0; i < icons; i++) Goods(worker.Cargo, x + (2 * i - icons + 1) * 8, y - 11, size);
             int countX = worker.Stroke > 0 && x < worker.Focus?.At.X ? x - 31 : x + 31;
             d.Oval(countX, y - 14, 14, 14, Black);
             d.Text(worker.Count.ToString(), countX, y - 23, 3);
@@ -364,10 +374,11 @@ internal sealed partial class Picture
         int markerX = drumming ? x : DisplayX(world, worker);
         if (world.Crew.Any(w => w != worker && Math.Abs(w.Position.X - x) < 45 && Math.Abs(w.Position.Y - y + 54) < 40))
             markerX = Math.Clamp(markerX + 45, 30, 1240);
-        d.Mark(n, markerX, y - 100);
-        if (worker.HasWater) WaterPail(markerX + 29, y - 99);
+        int markerY = y - (world.Cheats.HasFlag(Cheat.BigNoggin) && !world.Cheats.HasFlag(Cheat.LittleGrunts) ? 127 : 100);
+        d.Mark(n, markerX, markerY);
+        if (worker.HasWater) WaterPail(markerX + 29, markerY + 1);
         if (worker.NoticeTicks > 0)
-            d.Label(worker.Notice, Math.Clamp(markerX, 85, 1195), y - 139, 2, Gold, 164);
+            d.Label(worker.Notice, Math.Clamp(markerX, 85, 1195), markerY - 39, 2, Gold, 164);
         if (worker.Sprint > 0)
             d.Label(">>", x - 38 * worker.Facing, y - 42, 2, Gold);
         if (worker.Progress > 0) Meter(x, y - 81, worker.Stroke > 0 ? 43 : 60, worker.Progress, Seats[n], 6);
@@ -385,7 +396,8 @@ internal sealed partial class Picture
         int x = (int)position.X, y = (int)position.Y;
         if (game.Settings.ReducedMotion && approach > 0) approach = .5f;
         y -= (int)(36 * approach);
-        d.YardAnchor(x, y, YardScale * (1 - .4f * approach));
+        float size = game.ActiveCheats.HasFlag(Cheat.BigBadGuys) ? 1.5f : 1;
+        d.YardAnchor(x, y, YardScale * size * (1 - .4f * approach));
         if (e.Boss) { Boss(e, x, y, approach > 0); return; }
         Shadow(x, y, 25, 8);
         int step = Wave(3, 5);

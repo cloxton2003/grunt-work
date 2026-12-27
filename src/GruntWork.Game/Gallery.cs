@@ -14,7 +14,9 @@ internal sealed partial class Picture
         var captain = game.Team.Captain;
         d.Panel(18, 16, 1244, 58, Gold, Pine);
         d.Text("02  CHOOSE YOUR ORC", 46, 29, 4, Gold, false);
-        d.Text($"{game.Mode}  /  {game.Map}  /  {(game.Relaxed ? "RELAXED" : "STANDARD")}",
+        string difficulty = game.Relaxed ? "RELAXED" : "STANDARD";
+        if (!game.Ranked) difficulty += " / UNRANKED";
+        d.Text($"{game.Mode}  /  {game.Map}  /  {difficulty}",
             748, 36, 2, Cream, max: 390);
         CheckMark(1040, 45);
         d.Text($"{members.Count(s => s.Ready)}/{members.Count} READY", 1146, 34, 3);

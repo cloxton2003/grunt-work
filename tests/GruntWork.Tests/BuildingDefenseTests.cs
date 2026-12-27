@@ -9,7 +9,7 @@ public class BuildingDefenseTests
     {
         var party = new Party();
         party.Join("A");
-        return new(party, Mode.Quick, false, 19, map);
+        return new(party, Mode.Endless, false, 19, map);
     }
 
     private static void AdvanceTo(Siege world, int clock)

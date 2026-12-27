@@ -48,7 +48,7 @@ internal sealed partial class Picture
         else Payday(40, 1200 - game.ChoiceTicks);
         d.Panel(42, 78, 1196, 68);
         d.Text($"NEXT  {world.Wave + 1}", 134, 102, 3);
-        var next = Catalog.Waves[world.Wave];
+        var next = world.PlanFor(world.Wave + 1);
         int slot = 0;
         foreach (var c in next.Pack.Distinct())
         {
@@ -78,8 +78,8 @@ internal sealed partial class Picture
             if (locked) d.Text("READY", x + width - 105, y + 14, 3, Teal);
             else Icon(KeysFor(w.Seat.Device).Confirm, x + width - 105, y + 24);
             if (hand == null) { DrawRecruit(w.Seat, x + width / 2, y + 190, 15); continue; }
-            int cw = (width - 28) / 3;
-            for (int j = 0; j < 3; j++)
+            int cw = (width - 28) / hand.Options.Length;
+            for (int j = 0; j < hand.Options.Length; j++)
             {
                 int i = hand.Options[j], u = x + 9 + cw * j + cw / 2;
                 var upgrade = vote ? Catalog.Forts[i] : Catalog.Perks[i];
@@ -107,6 +107,8 @@ internal sealed partial class Picture
         d.Label(win ? "WALL HELD!" : "DOOR FOR SALE", 640, 42, 7, Gold);
         string verdict = win ? "THE ARCHERS TAKE ALL THE CREDIT" : $"WAVE {result.Wave}  /  SLIGHTLY USED. ONE CAREFUL OWNER.";
         if (result.Campaign) verdict = win ? "THE KING HAS FALLEN! THE NORTH IS OURS" : "THE STARTING FORTRESS HAS FALLEN";
+        if (result.Endless) verdict = $"WAVE {result.Wave}   /   SCORE {result.Score}   /   " +
+            (game.Ranked ? $"{(game.NewRecord ? "NEW BEST" : "BEST")} {game.Settings.Record(result.Relaxed)}" : "UNRANKED");
         d.Label(verdict, 640, 115, 3);
         int spacing = 1170 / result.Crew.Count;
         for (int i = 0; i < result.Crew.Count; i++)

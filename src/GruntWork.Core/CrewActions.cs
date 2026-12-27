@@ -73,6 +73,7 @@ public sealed partial class Siege
     private void Toss(Worker sender, Vector2 aim)
     {
         float range = sender.Level(Perk.Toss) > 0 ? 460 : 230;
+        if (Cheats.HasFlag(Cheat.HotPotato)) range = 1400;
         bool InReach(Vector2 target)
         {
             var delta = target - sender.Position;

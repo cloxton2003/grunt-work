@@ -18,13 +18,13 @@ Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, o
 
 **Non-Steam library artwork:** Steam doesn't automatically import custom artwork from a local build. Right-click the portrait tile in your library and choose **Manage → Set custom artwork** with [cover.png](Steam/cover.png). After launching, repeat on the wide Recent Games tile with [wide.png](Steam/wide.png). Right-click the game details banner to set the [custom background](Steam/hero.png) and [custom logo](Steam/logo.png) separately. The Windows executable embeds the [icon](Steam/GruntWork.ico); if an existing shortcut still shows a blank icon, click its icon in **Properties → Shortcut** and select that file.
 
-The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Quick Siege** for five waves, **Full Siege** for twenty, or **Practice** for repeating, loss-free drills with all stations available.
+The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Endless** to chase a high score on one base, **Full Siege** for twenty waves on one base, or **Campaign** for the three-fortress journey.
 
-**Campaign and Practice expeditions:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles, four logs for the ram and some repair kits. Campaign gives you unlimited packing time after waves 5 and 10. Practice allows departure immediately. Stand at the cart empty-handed and press confirm to take everyone north.
+**Campaign expeditions:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles, four logs for the ram and some repair kits. Campaign gives you unlimited packing time after waves 5 and 10. Stand at the cart empty-handed and press confirm to take everyone north.
 
 **North Road:** Keep both lanes supplied for 40 seconds. Stop on a gold-underlined slot below the moving wagon to take one bundle. Dimmed supplies stay packed. Walk arrows to an archer with two shots or fewer. Confirm at the wagon to stow unwanted cargo.
 
-Logs and kits become available when there’s something to repair. A log restores one hit to a damaged barricade, a kit restores both, and even a shattered wall can be rebuilt. Watch for a ruined side section marked **+1 BLOCK** on the left after 10 seconds and the right after 20. Deliver one log or kit there to absorb the next hit in that lane before it reaches the wall or wagon. Each bonus works once. Save some logs for the ram in Campaign. In Practice the drill ends at the canyon exit.
+Logs and kits become available when there’s something to repair. A log restores one hit to a damaged barricade, a kit restores both, and even a shattered wall can be rebuilt. Watch for a ruined side section marked **+1 BLOCK** on the left after 10 seconds and the right after 20. Deliver one log or kit there to absorb the next hit in that lane before it reaches the wall or wagon. Each bonus works once. Save some logs for the ram in Campaign.
 
 **Taking a fortress:** Survive the road, then carry logs to the ram and keep the archers firing. Enemy shots hit the cart every five seconds. Once the gate falls, deliver logs or stop at the captured gate with a kit. Reach 100 health to secure the base and restore its full defenses. At the final base, leftover cargo goes to the usual pickup stations.
 
@@ -38,6 +38,16 @@ Logs and kits become available when there’s something to repair. A log restore
 | Keyboard 3 | IJKL | U | O | P |
 
 Escape pauses or backs out of menus. In the lobby it closes the captain's editor or edits a ready captain. From character browsing it returns the crew to the tavern, where it drops the captain. Multiple keyboard seats share the keyboard's simultaneous key limit.
+
+### Endless and achievements
+
+Endless awards 10 points per ordinary enemy defeated, 250 per boss and 1,000 per wave cleared. Surviving enemies that withdraw score nothing. The 20-wave roster repeats with increasing pressure (up to 5×), retaining your upgrades. Personal picks stop at 19. Standard and Relaxed have separate local team records, saved on wave clears and defeat. There is no online submission.
+
+Open **Achievements** from the title screen. Each medal unlocks one cheat. Highlight it to see the goal and effect. Confirm toggles it, Start clears all, and Back returns to mode selection. You can combine effects; selecting a conflicting rule replaces the old one. Earned medals persist, but active cheats reset when you close the game.
+
+Goals are checked on wave clears using the current crew's run totals. Old best waves count toward wave milestones. Cosmetics allow normal progression. Gameplay cheats make the run unranked: no records, medals, hats or recruits.
+
+**Try everything now:** Double-click [preview-cheats.cmd](preview-cheats.cmd) with the .NET 10 SDK installed, or launch the executable with `--preview-cheats`. Open Achievements and toggle any modifiers. Preview never writes to your save.
 
 ### Music
 
@@ -59,7 +69,7 @@ Normal game launches and [publish.cmd](publish.cmd) ignore the mix. The [manager
 
 ### Hiring Hall
 
-**Tutorial:** Choose Practice + Tutorial for guided, loss-free drills. Prompts follow your crew from loading towers through crafting, gate repairs and oil. You can still explore or leave by cart at any time.
+**New crew?** Choose Relaxed in the captain setup and pause during play for the workshop recipes.
 
 **Join with Phone:** The QR code appears automatically on **Assemble Your Crew**. In Controller Check, press **RB** or **F2** to toggle it. Scan the same QR on each phone using the PC's trusted private network (not isolated guest Wi-Fi). Use a regular browser tab and keep it awake. Scanning connects a controller; tap **A · Join** to take a seat. The code rotates in under two minutes. The local HTTP/WebSocket listener starts when the QR screen opens and stops on exit. Traffic is not encrypted.
 
@@ -90,7 +100,7 @@ Wooden signs identify the stations. A green bar below a workshop shows progress 
 
 **Hammer marker: bring a repair kit.** From wave two, dodge the catapult's red circle. A hit cracks a workshop and halves production speed without losing stock or progress. Stop beside it with a kit to restore full speed, or stop at a damaged gate to restore 30 HP plus any Patch Expert bonus. Each stop uses one kit. Move and stop again for another patch. You can't throw kits into the gate or bank them as armor. Fires and damage persist between waves.
 
-Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Jams clear automatically after two seconds. Practice skips random bonuses but includes incoming arrows and catapults from the first drill.
+Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Jams clear automatically after two seconds.
 
 Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain and confirms **Choose Characters** when everyone has joined. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. To switch modes without losing seats, the captain can press Setup in the tavern or select **Back to Menu** in character select's Setup panel. Everyone keeps their orc and readies up again.
 
@@ -140,7 +150,7 @@ dotnet run --project src/GruntWork.Game
 ./publish.cmd
 ```
 
-For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the first roadside repair opportunity (`grunt-Canyon.png`) and fortress assault, or `--expedition` for the Practice escort. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
+For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the first roadside repair opportunity (`grunt-Canyon.png`) and fortress assault. It also captures each secured courtyard at 2560x1440. Use `--capture --preview-cheats` for the medal board and a sample of stacked cosmetic effects. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
 
 ### Project map
 

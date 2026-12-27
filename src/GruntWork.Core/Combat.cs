@@ -39,8 +39,8 @@ public sealed partial class Siege
 {
     public const int TickRate = 54;
     public const int Armor = 60, Duration = 50 * 60;
-    public int MaxHealth => 160 + 60 * Fort(Fortress.Gate);
-    public int Health = 160;
+    public int MaxHealth => Cheats.HasFlag(Cheat.GlassFortress) ? 1 : 160 + 60 * Fort(Fortress.Gate);
+    public int Health;
     public int Magazine => 24 + 12 * Fort(Fortress.Magazine);
     public Queue<int> Traps { get; } = new();
     public List<Enemy> Enemies { get; } = [];
@@ -55,8 +55,21 @@ public sealed partial class Siege
     public bool Practice { get; }
     public bool Relaxed { get; }
     public bool Cleared { get; private set; }
-    public int LastWave { get; }
-    public Assault Plan => Catalog.Waves[Wave - 1];
+    public int LastWave => Catalog.Waves.Length;
+    public bool Endless { get; }
+    public int Score { get; private set; }
+    public Cheat Cheats { get; }
+    // Endless keeps the same personal upgrade budget as a complete Full Siege.
+    public int PickTarget => Math.Min(Wave, LastWave - 1);
+    public bool NeedsCards => !Cheats.HasFlag(Cheat.SuperGrunts) && Crew.Any(w => w.Picks < PickTarget);
+    public Assault Plan { get; private set; }
+    public Assault PlanFor(int wave)
+    {
+        var plan = Catalog.Waves[(wave - 1) % Catalog.Waves.Length];
+        if (Cheats.HasFlag(Cheat.Hounds)) plan = plan with { Pack = "HH" };
+        if (Cheats.HasFlag(Cheat.Ogreload)) plan = plan with { Pack = "OO" };
+        return plan;
+    }
     private readonly Random random;
     private readonly Queue<(int Tick, Enemy Target, float Damage)> arrows = new();
     private readonly Queue<(int Tick, Enemy Unit)> approaching = new();
@@ -64,14 +77,19 @@ public sealed partial class Siege
     private int scheduled, groups;
     private float pressure;
     public bool Enraged => Clock >= Duration + 240;
-    public Siege(Party party, Mode mode, bool relaxed, int seed, Keep map = Keep.Mudwall)
+    public Siege(Party party, Mode mode, bool relaxed, int seed, Keep map = Keep.Mudwall, Cheat cheats = Cheat.None)
     {
         random = new(seed);
         surprises = new(seed ^ 619);
         Practice = mode == Mode.Practice;
+        Endless = mode == Mode.Endless;
+        Cheats = cheats;
+        Health = MaxHealth;
+        if (cheats.HasFlag(Cheat.MandatoryOvertime)) Clock = -1;
+        if (cheats.HasFlag(Cheat.UnlimitedAmmo))
+            foreach (var tower in Towers) tower.Ammo = Magazine;
         Campaign = mode == Mode.Campaign;
         Relaxed = relaxed;
-        LastWave = mode is Mode.Full or Mode.Campaign ? Catalog.Waves.Length : 5;
         foreach (var seat in party.Members) Add(seat);
         Map = map;
         ArrangeYard();
@@ -79,15 +97,23 @@ public sealed partial class Siege
         Pressure();
     }
 
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Plan))]
     private void Pressure()
     {
+        Plan = PlanFor(Wave);
         float[] factors = [1, 1.32f, 1.61f, 1.88f, 2.09f, 2.28f];
         pressure = factors[Crew.Count - 1] * (Relaxed ? .78f : 1);
         // Small crews run the whole supply chain between tower visits.
         if (Campaign) pressure *= Crew.Count switch { 1 => .65f, 2 => .82f, _ => 1f };
+        // Repeat the boss rotation with rising pressure, not an ever-growing spawn queue.
+        if (Endless && Wave > Catalog.Waves.Length)
+            pressure *= Math.Min(5f, 1.5f + .05f * (Wave - Catalog.Waves.Length));
         groups = (int)MathF.Ceiling(Plan.Groups * pressure);
+        if (Cheats.HasFlag(Cheat.DoubleTrouble)) groups *= 2;
         approaching.Clear();
         scheduled = 0;
+        // Without preparation there are no negative clock ticks to queue the opening pair.
+        if (Clock == -1) PreviewArrivals(0);
     }
 
     public void Next()
@@ -102,8 +128,9 @@ public sealed partial class Siege
         Incident = "";
         IncidentTicks = 0;
         Clock = Campaign ? -600 : -300;
+        if (Cheats.HasFlag(Cheat.MandatoryOvertime)) Clock = -1;
         Cleared = false;
-        if (Relaxed) Health = Math.Min(MaxHealth + Armor, Health + 35);
+        if (Relaxed && !Cheats.HasFlag(Cheat.GlassFortress)) Health = Math.Min(MaxHealth + Armor, Health + 35);
         Pressure();
     }
 
@@ -125,7 +152,12 @@ public sealed partial class Siege
         return new(type, lane, life, speed * (Relaxed ? .83f : 1), hit);
     }
 
-    private void Spawn(Foe type, int lane) => Enemies.Add(CreateEnemy(type, lane));
+    private void Spawn(Foe type, int lane)
+    {
+        if (Cheats.HasFlag(Cheat.Hounds)) type = Foe.Hound;
+        if (Cheats.HasFlag(Cheat.Ogreload)) type = Foe.Ogre;
+        Enemies.Add(CreateEnemy(type, lane));
+    }
 
     private void Muster()
     {
@@ -197,7 +229,7 @@ public sealed partial class Siege
             if (i == 0)
             {
                 if (volley) { tower.Charge = 0; tower.Pierce = 0; }
-                else tower.Ammo--;
+                else if (!Cheats.HasFlag(Cheat.UnlimitedAmmo)) tower.Ammo--;
                 tower.Cooldown = tower.Building.Damaged ? 54 : 36;
                 tower.Recoil = 14;
             }
@@ -253,7 +285,8 @@ public sealed partial class Siege
             Events.Add(new(Sound.Forge, new(target.Recipe.X, target.Recipe.Y)));
         }
         int hit = enemy.Damage * (Enraged ? 3 : 1);
-        Health = Math.Max(Practice ? 1 : 0, Health - hit);
+        if (!Cheats.HasFlag(Cheat.InvincibleGate))
+            Health = Cheats.HasFlag(Cheat.GlassFortress) ? 0 : Math.Max(Practice ? 1 : 0, Health - hit);
         Events.Add(new(Sound.Hit, enemy.Position));
     }
 
@@ -287,16 +320,21 @@ public sealed partial class Siege
             hit.Target.Incoming -= hit.Damage;
         }
         if (Clock < Duration) Muster();
-        else Enemies.RemoveAll(e => !e.Boss);
+        else Enemies.RemoveAll(e => !e.Boss && e.Life > 0);
         foreach (var tower in Towers) Shoot(tower);
         Burn();
         foreach (var enemy in Enemies)
+        {
             if (enemy.Life > 0) Advance(enemy);
-            else Events.Add(new(Sound.Break, enemy.Position, new(enemy.Boss ? 1 : 0, 0)));
+            if (enemy.Life > 0) continue;
+            if (Endless) Score += enemy.Boss ? 250 : 10;
+            Events.Add(new(Sound.Break, enemy.Position, new(enemy.Boss ? 1 : 0, 0)));
+        }
         Enemies.RemoveAll(e => e.Life <= 0);
         if (Clock >= Duration && Enemies.Count == 0)
         {
             Cleared = true;
+            if (Endless && Health > 0) Score += 1000;
             Events.Add(new(Sound.Horn, new(640, 200)));
             if (Practice) Next();
         }
