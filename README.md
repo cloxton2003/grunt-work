@@ -8,6 +8,8 @@ Grunt Work is a cooperative siege game for one to six local players. You keep th
 
 ## Play on Windows x64
 
+**Shipping on Steam?** Use the [Steam release checklist](STEAM_RELEASE.md) for store approval, SteamPipe uploads, hardware testing and launch day.
+
 **Quick Steam Link testing:** With the .NET 10 SDK installed, double-click [publish.cmd](publish.cmd) or run `./publish.cmd` from Git Bash. In Steam, choose **Games → Add a Non-Steam Game to My Library → Browse** and select `artifacts/win-x64/GruntWork.exe`. For each update, close the game, rerun the script and launch the same shortcut. This builds locally; it doesn't upload to Steamworks.
 
 Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, or run this from the repository root in Git Bash.
@@ -20,13 +22,15 @@ Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, o
 
 The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Endless** to chase a high score on one base, **Full Siege** for twenty waves on one base, or **Campaign** for the three-fortress journey.
 
-**Campaign expeditions:** Walk or throw arrows, logs or repair kits to the cart near the bottom center of the courtyard. It holds six of each. Try packing four arrow bundles, four logs for the ram and some repair kits. Campaign gives you unlimited packing time after waves 5 and 10. Stand at the cart empty-handed and press confirm to take everyone north.
+**Campaign expeditions:** Walk or throw supplies to the cart near the bottom center of the first courtyard. It holds 24 arrow bundles, six logs and six repair kits. Try eight arrow bundles for one or two players, or 14 for a larger crew. Save four logs for the next gate. After waves 5 and 10, take as long as you need to pack. Stand at the cart empty-handed and press confirm to take everyone north.
 
-**North Road:** Keep both lanes supplied for 40 seconds. Stop on a gold-underlined slot below the moving wagon to take one bundle. Dimmed supplies stay packed. Walk arrows to an archer with two shots or fewer. Confirm at the wagon to stow unwanted cargo.
+**North Road:** Keep both lanes supplied for 40 seconds. Stop at the tail of the moving wagon for arrows, the left rail for logs or the right rail for kits. The upper right shows remaining stock. Walk arrows to an archer with two shots or fewer. Confirm at the wagon to stow unwanted cargo.
 
-Logs and kits become available when there’s something to repair. A log restores one hit to a damaged barricade, a kit restores both, and even a shattered wall can be rebuilt. Watch for a ruined side section marked **+1 BLOCK** on the left after 10 seconds and the right after 20. Deliver one log or kit there to absorb the next hit in that lane before it reaches the wall or wagon. Each bonus works once. Save some logs for the ram in Campaign.
+Knights and hounds attack in packs. Crews of three or more also face shield troops, and crews of four or more get alternating flank rushes in the second half. Each raider that gets through costs the wagon 10 health.
 
-**Taking a fortress:** Survive the road, then carry logs to the ram and keep the archers firing. Enemy shots hit the cart every five seconds. Once the gate falls, deliver logs or stop at the captured gate with a kit. Reach 100 health to secure the base and restore its full defenses. At the final base, leftover cargo goes to the usual pickup stations.
+Logs and kits become available when there’s something to repair. A log restores one hit to a damaged barricade, a kit restores both, and even a shattered wall can be rebuilt. Watch for a ruined side section marked **+1 BLOCK** on the left after 10 seconds and the right after 20. Deliver one log or kit there to absorb the next hit in that lane before it reaches the wall or wagon. Each bonus works once.
+
+**Arriving at a fortress:** Survive the canyon and go straight into the new courtyard. Up to four packed logs automatically repair the gate from 40 to 100 health. If you're short, bring more logs or kits to finish the job. At 100 the gate returns to full strength. Spare supplies unload at the usual pickup stations. The cart returns only for packing after wave 10.
 
 **Retreat:** Losing the cart returns you to packing. Losing a forward gate sends you back one fortress to defend its last wave again. Your upgrades travel with you; replaying cleared waves doesn't grant extras. Only the starting gate's destruction ends the run in defeat.
 
@@ -87,11 +91,13 @@ The manager stores the key encrypted for your Windows user (DPAPI) in `%LOCALAPP
 
 **New crew?** Choose Relaxed in the captain setup and pause during play for the workshop recipes.
 
-**Join with Phone:** The QR code appears automatically on **Assemble Your Crew**. In Controller Check, press **RB** or **F2** to toggle it. Scan the same QR on each phone using the PC's trusted private network (not isolated guest Wi-Fi). Use a regular browser tab and keep it awake. Scanning connects a controller; tap **A · Join** to take a seat. The code rotates in under two minutes. The local HTTP/WebSocket listener starts when the QR screen opens and stops on exit. Traffic is not encrypted.
+**Join with Phone:** The QR code appears automatically on **Assemble Your Crew**. In Controller Check, press **RB** or **F2** to toggle it. Scan the same QR on each phone using the PC's trusted private network (not isolated guest Wi-Fi). Use a regular browser tab. Scanning connects a controller; tap **A · Join** to take a seat. The code rotates in under two minutes. The local HTTP/WebSocket listener starts when the QR screen opens and stops on exit. Traffic is not encrypted.
 
 **If scanning times out:** Open the address shown under the QR in the phone browser to check reachability. If the page fails to load, check that both devices share a trusted LAN and allow local network access in the browser. On Windows, set only your trusted home network to Private in Network & Internet settings. In Windows Defender Firewall, allow the exact executable you launch (for Steam, `artifacts/win-x64/GruntWork.exe`) on Private networks. Debug and published builds have separate rules. A matching inbound TCP block overrides an allow rule. Leave public networks blocked. Scan the QR again to pair.
 
-Drag anywhere on the stick pad to steer; tap **A · Throw** with another finger while aiming. Watch the TV for menus. Refresh the same tab to reconnect. After 250 ms without input controls go neutral; after three seconds the game drops the device. In Recovery, select a missing orc and press A to reclaim it. After 30 seconds away you may need a new scan in the hall or check.
+Drag anywhere on the stick pad to steer; tap **A · Throw** with another finger while aiming. Watch the TV for menus. When the browser reports a screen lock or hidden tab, controls go neutral and the game holds your seat for five minutes. Unlock and return to the same tab to reconnect automatically. The game keeps running, so pause first for a break.
+
+If the connection fails without a sleep notification, controls go neutral after 250 ms and the normal disconnect rules apply after three seconds. In Recovery, select a missing orc and press A to reclaim it. After the reconnect token expires, scan again in the hall or check.
 
 Everyone browses the same three-row roster of 30 orcs independently. Your player badge follows your selection. Locked portraits show the required wave on your card. Confirm to ready up, or open Customize to change skin and coat colours. Up/down selects a row, left/right changes it. Choose a profile first to save colours, or stay a guest. Confirm saves; Back cancels. Each recruit keeps their signature gear.
 
@@ -166,7 +172,7 @@ dotnet run --project src/GruntWork.Game
 ./publish.cmd
 ```
 
-For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the first roadside repair opportunity (`grunt-Canyon.png`) and fortress assault. It also captures each secured courtyard at 2560x1440. Use `--capture --preview-cheats` for the medal board and a sample of stacked cosmetic effects. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
+For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the first roadside repair opportunity (`grunt-Canyon.png`) and arrival in the next fortress. It also captures each secured courtyard at 2560x1440. Use `--capture --preview-cheats` for the medal board and a sample of stacked cosmetic effects. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
 
 ### Project map
 

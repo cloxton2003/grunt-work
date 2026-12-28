@@ -92,9 +92,9 @@ internal sealed partial class Picture
         {
             int x = (int)fx.Position.X, y = (int)fx.Position.Y;
             bool boss = fx.Target.X == 1;
-            if (fx.Sound == Sound.Volley && age < 14)
+            if (fx.Sound == Sound.Volley && age < Siege.ArrowFlight)
             {
-                float t = age / 14f;
+                float t = age / (float)Siege.ArrowFlight;
                 var p = Vector2.Lerp(fx.Position, fx.Target, t);
                 p.Y -= 4 * t * (1 - t) * (23 + v % 45);
                 int dx = (int)(fx.Target.X - fx.Position.X) / 9;

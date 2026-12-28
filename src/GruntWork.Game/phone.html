@@ -163,10 +163,21 @@ for (const button of buttons) {
 }
 document.oncontextmenu = event => event.preventDefault();
 window.onblur = clearInput;
-window.onpagehide = () => { clearInput(); socket?.close(); };
+function suspend() {
+  clearTimeout(timer);
+  clearInput();
+  socket?.close(4001, 'Sleeping');
+  socket = undefined;
+  showStatus('Sleeping…');
+}
+function resume() {
+  if (!document.hidden && (!socket || socket.readyState >= WebSocket.CLOSING)) connect();
+}
+window.onpagehide = suspend;
+window.onpageshow = resume;
 document.onvisibilitychange = () => {
-  if (document.hidden) window.onpagehide();
-  else if (!socket || socket.readyState >= 2) connect();
+  if (document.hidden) suspend();
+  else resume();
 };
 setInterval(() => {
   if (document.hidden || !socket) return;

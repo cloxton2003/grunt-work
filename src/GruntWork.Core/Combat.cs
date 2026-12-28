@@ -38,6 +38,7 @@ public sealed class Enemy(Foe type, int lane, float hp, float speed, int damage)
 public sealed partial class Siege
 {
     public const int TickRate = 54;
+    public const int ArrowFlight = 14;
     public const int Armor = 60, Duration = 50 * 60;
     public int MaxHealth => Cheats.HasFlag(Cheat.GlassFortress) ? 1 : 160 + 60 * Fort(Fortress.Gate);
     public int Health;
@@ -235,7 +236,7 @@ public sealed partial class Siege
             }
             float damage = (volley ? 2 : 1) * (target.Type == Foe.Shield && i >= piercing ? .5f : 1);
             target.Incoming += damage;
-            arrows.Enqueue((Clock + 14, target, damage));
+            arrows.Enqueue((Clock + ArrowFlight, target, damage));
             Events.Add(new(Sound.Volley, origin, target.Position - new Vector2(0, 22)));
         }
     }

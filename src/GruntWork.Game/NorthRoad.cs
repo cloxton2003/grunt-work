@@ -11,25 +11,10 @@ internal sealed partial class Picture
 
     private void NorthRoad(Siege world, Expedition road)
     {
-        if (road.Assaulting)
-        {
-            DrawTerrain(world.Destination);
-            foreach (var escort in road.Escorts)
-            {
-                var perch = Perch(world.Destination, escort.Side);
-                d.Sprite(workshop, Guard, perch.X, perch.Y - 22, 62, 65, escort.Side > 0);
-            }
-            d.Sprite(workshop, Ram, 640, (int)Expedition.Ram.Y - 28, 118, 90);
-            Goods(Item.Log, 640, (int)Expedition.Ram.Y + 18, 19);
-        }
-        else
-        {
-            // Overscan lets the cliff edges drift south without exposing the frame.
-            float progress = game.Settings.ReducedMotion ? .5f : (float)road.Elapsed / Expedition.Duration;
-            d.Sprite(canyon, canyon.Bounds, 640, 312 + progress * 96, 1452, 816);
-        }
-
-        foreach (var escort in road.Escorts) DrawEscort(escort, road.Assaulting);
+        // Overscan lets the cliff edges drift south without exposing the frame.
+        float progress = game.Settings.ReducedMotion ? .5f : (float)road.Elapsed / Expedition.Duration;
+        d.Sprite(canyon, canyon.Bounds, 640, 312 + progress * 96, 1452, 816);
+        foreach (var escort in road.Escorts) DrawEscort(escort);
         DrawWagon(world, road);
         foreach (var worker in world.Crew.OrderBy(w => w.Position.Y)) Grunt(world, worker);
         foreach (var worker in world.Crew) PlayerMarker(world, worker);
@@ -42,8 +27,8 @@ internal sealed partial class Picture
     private void DrawWagon(Siege world, Expedition road)
     {
         int x = (int)road.Cart.X, y = (int)road.Cart.Y;
-        int bob = road.Assaulting ? 0 : Wave(2, 5);
-        if (!road.Assaulting && !game.Settings.ReducedMotion)
+        int bob = game.Settings.ReducedMotion ? 0 : Wave(2, 5);
+        if (!game.Settings.ReducedMotion)
         {
             for (int i = 0; i < 10; i++)
             {
@@ -56,23 +41,14 @@ internal sealed partial class Picture
         }
         Shadow(x + 6, y + 22, 70, 35);
         d.Sprite(caravan, Wagon, x, y - 35 + bob, 119, 193);
-        int row = (int)road.Supply(Item.Arrows).Y;
-        d.Panel(x - 156, row - 26, 312, 52);
-        d.Box(x - 52, row - 15, 1, 30, Brass);
-        d.Box(x + 52, row - 15, 1, 30, Brass);
         foreach (var item in Siege.CaravanGoods)
         {
-            int slot = (int)road.Supply(item).X;
-            int count = world.CaravanStock(item);
-            bool available = road.CanTake(item) && count > 0;
-            if (available)
-                d.Box(slot - 33, row + 18, 66, 3, Gold);
-            else
-                d.Opacity = .55f;
-            Goods(item, slot - 15, row, 17);
-            d.Opacity = 1;
-            uint color = available ? Cream : Muted;
-            d.Text(count.ToString(), slot + 21, row - 12, 3, count == 0 ? Red : color);
+            if (world.CaravanStock(item) == 0 || !road.CanTake(item)) continue;
+            var at = road.Supply(item);
+            int slotX = (int)at.X, slotY = (int)at.Y + bob;
+            Shadow(slotX, slotY + 9, 23, 8);
+            Goods(item, slotX, slotY, 23);
+            Glint(slotX, slotY - 23);
         }
     }
 
@@ -82,47 +58,47 @@ internal sealed partial class Picture
         d.Text("CARAVAN", 131, 29, 3, Cream);
         Meter(131, 60, 166, road.Integrity / 100f, Red);
         d.Panel(510, 16, 260, 64);
-        if (road.Assaulting)
+        int seconds = (Expedition.Duration - road.Elapsed + Siege.TickRate - 1) / Siege.TickRate;
+        d.Text("NORTH ROAD", 604, 26, 3, Cream, max: 156);
+        d.Text($"{seconds}S", 724, 26, 3);
+        Meter(640, 57, 222, (float)road.Elapsed / Expedition.Duration, Gold);
+
+        d.Panel(1000, 18, 250, 64);
+        int slot = 1029;
+        foreach (var item in Siege.CaravanGoods)
         {
-            d.Text($"TAKE {world.Destination}".ToUpperInvariant(), 640, 27, 3, Gold, max: 226);
-            Meter(640, 57, 222, (float)road.EnemyGate / Expedition.GateStrength, Red);
-            d.Label("ENEMY GATE", 640, 89, 2, Cream);
-            int seconds = (road.CounterattackIn + Siege.TickRate - 1) / Siege.TickRate;
-            d.Panel(1010, 17, 245, 67);
-            d.Text($"INCOMING   {seconds}s", 1132, 38, 3, seconds <= 2 ? Red : Gold, max: 218);
-        }
-        else
-        {
-            int seconds = (Expedition.Duration - road.Elapsed + Siege.TickRate - 1) / Siege.TickRate;
-            d.Text("NORTH ROAD", 604, 26, 3, Cream, max: 156);
-            d.Text($"{seconds}S", 724, 26, 3);
-            Meter(640, 57, 222, (float)road.Elapsed / Expedition.Duration, Gold);
+            int count = world.CaravanStock(item);
+            Goods(item, slot, 50, 17);
+            d.Text(count.ToString(), slot + 35, 38, 3, count == 0 ? Red : Cream);
+            slot += 81;
         }
 
         d.Panel(28, 550, 204, 138);
         d.Text("FIELD ORDERS", 130, 562, 3, Cream, max: 168);
         d.Box(46, 595, 168, 1, Brass);
-        d.Text(road.Assaulting ? "BREAK THE GATE" : "STOP ON SUPPLIES", 130, 605, 2, max: 174);
+        d.Text("STOP AT THE CART", 130, 605, 2, max: 174);
         d.Text("ARROWS TO ARCHERS", 130, 631, 2, max: 174);
-        d.Text(road.Assaulting ? "LOGS TO RAM" : "LOG / KIT TO WALL", 130, 657, 2, max: 174);
-        if (world.Crew.Any(w => w.Count > 0 && System.Numerics.Vector2.Distance(w.Position, road.Cart) <= 50))
+        d.Text("LOG / KIT TO WALL", 130, 657, 2, max: 174);
+        if (world.Crew.Any(w => w.Count > 0 && road.AtWagon(w.Position)))
             ConfirmPrompt("STOW", 1090, 592);
     }
 
-    private void DrawEscort(Escort escort, bool assaulting)
+    private void DrawEscort(Escort escort)
     {
         int x = (int)escort.ArcherAt.X, y = (int)escort.ArcherAt.Y;
         int side = escort.Side;
-        if (escort.RaiderLife > 0)
+        foreach (var raider in escort.Raiders)
         {
-            int enemyY = (int)escort.Raider.Y;
-            Shadow(x, enemyY, 27, 9);
+            int enemyX = (int)raider.Position.X, enemyY = (int)raider.Position.Y;
+            var sprite = raider.Type switch { Foe.Hound => Wolf, Foe.Shield => Guard, _ => Knight };
+            int height = raider.Type == Foe.Hound ? 46 : 64;
+            Shadow(enemyX, enemyY, 25, 8);
             int step = Wave(3, 5);
-            d.Sprite(workshop, Knight, x, enemyY - 32 + step, 60, 69, side > 0, step * .019f);
+            d.Sprite(workshop, sprite, enemyX, enemyY - height / 2 + step, 54, height, side > 0, step * .019f);
         }
-        if (!assaulting) DrawBarricade(escort);
+        DrawBarricade(escort);
         Shadow(x, y, 31, 10);
-        Orc(Outfit.Default(side > 0 ? 1 : 0), x, y, 10, assaulting ? 0 : Wave(3, 6), 18, -side);
+        Orc(Outfit.Default(side > 0 ? 1 : 0), x, y, 10, Wave(3, 6), 18, -side);
         d.Sprite(crew, new(1003, 930, 242, 324), x - side * 26, y - 31, 42, 56, side < 0, -side * .58f);
         int badge = x + side * 48;
         d.Panel(badge - 36, y + 6, 72, 34, escort.Ammo <= 2 ? Red : Brass);

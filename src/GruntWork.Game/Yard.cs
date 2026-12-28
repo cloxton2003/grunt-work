@@ -163,7 +163,7 @@ internal sealed partial class Picture
         else if (world.Packing)
         {
             d.Panel(415, 96, 450, 50);
-            d.Text("STOCK CART / RETURN EMPTY-HANDED", 640, 112, 3, Gold, max: 424);
+            d.Text($"STOCK CART / {Siege.RebuildLogs} LOGS REPAIR THE GATE", 640, 112, 3, Gold, max: 424);
         }
         else if (world.Practice && world.TutorialHint is string hint)
         {

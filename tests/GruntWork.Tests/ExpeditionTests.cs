@@ -46,12 +46,58 @@ public class ExpeditionTests
     }
 
     [Fact]
+    public void ArrowStockIsTakenFromTheWagonNotTheOldGroundPanel()
+    {
+        for (int i = 0; i < 12; i++) Load(Item.Arrows);
+        Assert.Equal(24, yard.CaravanStock(Item.Arrows));
+        Assert.False(yard.Accepts(yard.Pads.Single(p => p.Job == Job.Caravan), Item.Arrows));
+        var road = Depart();
+        Worker.Position = road.Cart + new Vector2(0, 90);
+        Wait(14);
+        Assert.Equal(Item.None, Worker.Cargo);
+        Worker.Position = road.Cart;
+        Wait(14);
+        Assert.Equal(Item.Arrows, Worker.Cargo);
+        Assert.Equal(23, yard.CaravanStock(Item.Arrows));
+        yard.Tick(_ => new(default, 0, 0, true, false, false));
+        Wait(20);
+        Assert.Equal(Item.None, Worker.Cargo);
+        Assert.Equal(24, yard.CaravanStock(Item.Arrows));
+        yard.Tick(_ => new(Vector2.UnitX, 1, 0, false, false, false));
+        Wait(14);
+        Assert.Equal(Item.Arrows, Worker.Cargo);
+    }
+
+    [Fact]
+    public void LargeCrewFacesMixedPacksAndAlternatingLateRushes()
+    {
+        for (int i = 1; i < 5; i++) yard.Add(new(i, $"pad{i}"));
+        Load(Item.Arrows);
+        Load(Item.Arrows);
+        Load(Item.Arrows);
+        Load(Item.Arrows);
+        var road = Depart();
+        Wait(1);
+        foreach (var escort in road.Escorts)
+            Assert.Equal(new[] { Foe.Knight, Foe.Hound, Foe.Shield }, escort.Raiders.Select(r => r.Type));
+        for (int wave = 1; wave <= 5; wave++)
+        {
+            Wait(wave * Expedition.Interval + 1 - road.Elapsed);
+            if (wave == 4) Assert.Equal(new[] { 3, 4 }, road.Escorts.Select(e => e.Raiders.Count));
+            if (wave == 5) Assert.Equal(new[] { 4, 3 }, road.Escorts.Select(e => e.Raiders.Count));
+            foreach (var escort in road.Escorts.Where(e => e.Ammo <= 2))
+                Deliver(road, Item.Arrows, escort.ArcherAt);
+        }
+        Assert.Equal(100, road.Integrity);
+    }
+
+    [Fact]
     public void LumberStaysPackedUntilThereIsWorkAndPickupRequiresAFullStop()
     {
         Load(Item.Log);
         var road = Depart();
         Worker.Position = road.Supply(Item.Log);
-        Wait(2 * Expedition.Interval);
+        while (!road.CanTake(Item.Log) && road.Elapsed < 2 * Expedition.Interval) Wait(1);
         Assert.Equal(2, yard.CaravanStock(Item.Log));
         Assert.Equal(0, Worker.Progress);
         Assert.True(road.CanTake(Item.Log));
@@ -105,17 +151,19 @@ public class ExpeditionTests
         Wait(3 * Expedition.Interval - road.Elapsed);
         Assert.Equal(item, Worker.Cargo);
         Assert.Equal(RoadsideDefense.Spent, left.Roadside);
-        Assert.Equal(20, left.Barricade);
+        Assert.Equal(0, left.Barricade);
         Assert.Equal(0, right.Barricade);
+        Assert.Equal(70, road.Integrity);
         Wait(Expedition.Interval);
         Assert.Equal(0, left.Barricade);
-        Assert.Equal(80, road.Integrity);
+        Assert.Equal(30, road.Integrity);
         Assert.Equal(RoadsideDefense.Broken, right.Roadside);
         Worker.Position = right.RoadsideAt;
         Wait(1);
         Assert.Equal(RoadsideDefense.Ready, right.Roadside);
         Wait(5 * Expedition.Interval - road.Elapsed);
-        Assert.Equal(60, road.Integrity);
+        Assert.Equal(RoadsideDefense.Spent, right.Roadside);
+        Assert.Equal(0, road.Integrity);
     }
 
     [Fact]
@@ -125,7 +173,7 @@ public class ExpeditionTests
         int clock = yard.Clock, health = yard.Health;
         var start = Worker.Position;
         var road = Depart();
-        Wait(6 * Expedition.Interval);
+        for (int i = 0; i < Expedition.Duration && yard.Road != null; i++) Wait(1);
         Assert.Null(yard.Road);
         Assert.Equal(0, road.Integrity);
         Assert.Equal(health, yard.Health);
@@ -143,6 +191,7 @@ public class ExpeditionTests
         Load(Item.Kit);
         Load(Item.Arrows);
         Load(Item.Arrows);
+        Load(Item.Arrows);
         var road = Depart();
         var start = road.Cart;
         Assert.All(road.Escorts, e => Assert.False(e.Deployed));
@@ -151,15 +200,18 @@ public class ExpeditionTests
         foreach (var escort in road.Escorts)
         {
             Assert.True(escort.Deployed);
-            Assert.Equal(20, escort.Barricade);
+            Assert.Equal(0, escort.Barricade);
             Assert.Equal(0, escort.Ammo);
             Deliver(road, escort.Side < 0 ? Item.Log : Item.Kit, escort.Wall);
-            Assert.Equal(40, escort.Barricade);
+            Assert.Equal(escort.Side < 0 ? 20 : 40, escort.Barricade);
             Deliver(road, Item.Arrows, escort.ArcherAt);
             Assert.Equal(6, escort.Ammo);
         }
-        Wait(5 * Expedition.Interval - road.Elapsed);
-        foreach (var escort in road.Escorts) Deliver(road, Item.Arrows, escort.ArcherAt);
+        foreach (int wave in new[] { 4, 6 })
+        {
+            Wait(wave * Expedition.Interval - road.Elapsed);
+            foreach (var escort in road.Escorts) Deliver(road, Item.Arrows, escort.ArcherAt);
+        }
         Wait(Expedition.Duration - road.Elapsed);
         Assert.Null(yard.Road);
         Assert.Equal(100, road.Integrity);

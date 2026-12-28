@@ -10,6 +10,9 @@ public sealed partial class Siege
     public int DepartureWave => BaseNumber == 1 ? 5 : 10;
     public bool EndsLeg => Campaign && !FinalBase && Wave == DepartureWave;
     public const int RebuildTarget = 100;
+    private const int ArrivalHealth = 40;
+    private const int LogRepair = 15;
+    public const int RebuildLogs = (RebuildTarget - ArrivalHealth) / LogRepair;
     public bool Rebuilding { get; private set; }
     public int BaseNumber { get; private set; } = 1;
     private Siege? previousBase;
@@ -38,7 +41,7 @@ public sealed partial class Siege
             fallback.Announce("BASE LOST! FALL BACK");
             return fallback;
         }
-        if (Road is not { Captured: true }) return this;
+        if (Road is not { Elapsed: >= Expedition.Duration, Integrity: > 0 }) return this;
 
         Road = null;
         departurePositions.Clear();
@@ -48,11 +51,15 @@ public sealed partial class Siege
             BaseNumber = BaseNumber + 1,
             Wave = Wave + 1,
             Rebuilding = true,
-            Health = 40
+            Health = ArrivalHealth
         };
+        int logs = Math.Min(CaravanStock(Item.Log), RebuildLogs);
+        caravan[Item.Log] = CaravanStock(Item.Log) - logs;
+        next.Health += logs * LogRepair;
         MoveColumnTo(next);
         next.Pressure();
-        next.Announce("CAPTURED! REBUILD THE GATE");
+        if (next.Health >= RebuildTarget) next.FinishRebuild(logs);
+        else next.Announce(logs > 0 ? $"GATE PATCHED +{logs * LogRepair} HP" : "REBUILD THE GATE");
         return next;
     }
 
@@ -75,19 +82,20 @@ public sealed partial class Siege
         Improvements.CopyTo(destination.Improvements, 0);
         foreach (var item in CaravanGoods)
         {
-            // At the end of the route, unload into the usual pickup stations.
-            if (destination.FinalBase) destination.Reserve[(int)item] += CaravanStock(item);
+            // Unload on arrival. Retreats take any packed supplies back to the launch site.
+            if (destination.Rebuilding) destination.Reserve[(int)item] += CaravanStock(item);
             else destination.caravan[item] = CaravanStock(item);
         }
         caravan.Clear();
         destination.Events.Clear();
     }
 
-    private void FinishRebuild()
+    private void FinishRebuild(int packedLogs = 0)
     {
         Rebuilding = false;
         Health = MaxHealth;
-        Announce(FinalBase ? "FINAL STAND! HOLD THE GATE" : "BASE SECURED! HOLD THE GATE");
+        string order = packedLogs > 0 ? $"GATE REPAIRED / {packedLogs} LOGS" : "HOLD THE GATE";
+        Announce((FinalBase ? "FINAL STAND! " : "BASE SECURED! ") + order);
     }
 
     private void Announce(string message)

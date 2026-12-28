@@ -52,6 +52,7 @@ public sealed class Worker(Seat seat, Cheat cheats = Cheat.None)
     public Pad? Focus;
     public Building? Repairing { get; internal set; }
     internal bool UsedKitThisStop;
+    internal bool StowedThisStop;
     public bool Stopped => Stumble == 0 && Motion.LengthSquared() < .01f;
     public float Progress;
     public const float Contact = .76f;
@@ -107,6 +108,7 @@ public sealed partial class Siege
     public Machine[] Machines { get; } = Recipes.Select(r => new Machine(r)).ToArray();
     public int[] Reserve { get; } = new int[8];
     public const int CaravanLimit = 6;
+    public static int CaravanCapacity(Item item) => item == Item.Arrows ? 24 : CaravanLimit;
     public static ReadOnlySpan<Item> CaravanGoods => [Item.Arrows, Item.Log, Item.Kit];
     private readonly Dictionary<Item, int> caravan = [];
     public int CaravanStock(Item item) => caravan.GetValueOrDefault(item);
@@ -154,7 +156,9 @@ public sealed partial class Siege
         w.Cargo = Item.None;
     }
 
-    public bool Active(Pad pad) => pad.Job == Job.Caravan ? HasCaravan && !FinalBase : Wave >= pad.Unlock || HasCaravan;
+    public bool Active(Pad pad) => pad.Job == Job.Caravan
+        ? HasCaravan && !FinalBase && (BaseNumber == 1 || Packing)
+        : Wave >= pad.Unlock || HasCaravan;
     public int Available(Pad pad) => Reserve[(int)pad.Item] + (pad.Machine?.Stock[(int)pad.Item] ?? 0);
     public bool Accepts(Pad pad, Item item) => Active(pad) && pad.Job switch
     {
@@ -163,7 +167,7 @@ public sealed partial class Siege
         Job.Tower => item == Item.Arrows && Tower(pad.Side).Room(Magazine),
         Job.Gate => Rebuilding && item == Item.Log && Health < RebuildTarget,
         Job.Trap => item == Item.Oil && Traps.Count < 3,
-        Job.Caravan => HasCaravan && CaravanGoods.Contains(item) && CaravanStock(item) < CaravanLimit,
+        Job.Caravan => CaravanGoods.Contains(item) && CaravanStock(item) < CaravanCapacity(item),
         _ => false
     };
 
@@ -301,7 +305,7 @@ public sealed partial class Siege
                     w.Volleys++;
                     break;
                 case Job.Gate:
-                    int repair = Math.Min(RebuildTarget - Health, 15);
+                    int repair = Math.Min(RebuildTarget - Health, LogRepair);
                     Health += repair;
                     w.Restored += repair;
                     break;

@@ -75,6 +75,57 @@ public class PhoneTests
     }
 
     [Fact]
+    public async Task ScreenLockKeepsSeatNeutralUntilTheSameTabResumes()
+    {
+        await using var host = new PhoneHost(IPAddress.Loopback);
+        await host.StartAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var cancel = timeout.Token;
+        var endpoint = new Uri(host.Address.Replace("http:", "ws:") + "/pad");
+        var game = new Session(new(), diagnostic: true);
+        var inputs = host.Inputs;
+        void Tick(long elapsed = 0)
+        {
+            List<Reading> devices = [];
+            inputs.Append(devices, game, Environment.TickCount64 + elapsed);
+            game.Tick(devices);
+        }
+
+        using var phone = new ClientWebSocket();
+        phone.Options.SetRequestHeader("Origin", host.Address);
+        await phone.ConnectAsync(endpoint, cancel);
+        var invite = Encoding.ASCII.GetBytes(inputs.Invite(Environment.TickCount64));
+        await phone.SendAsync(invite.AsMemory(), WebSocketMessageType.Text, true, cancel);
+        byte[] buffer = new byte[64];
+        var hello = await phone.ReceiveAsync(buffer.AsMemory(), cancel);
+        string token = Encoding.ASCII.GetString(buffer, 0, hello.Count);
+        Tick();
+        await phone.SendAsync(new byte[] { 100, 0, 1 }.AsMemory(), WebSocketMessageType.Binary, true, cancel);
+        await phone.ReceiveAsync(buffer.AsMemory(), cancel);
+        Tick();
+        Tick();
+        var seat = Assert.Single(game.Team.Members);
+        Assert.Equal(Vector2.UnitX, game.For(seat).Move);
+        var position = seat.Position;
+        await phone.CloseOutputAsync((WebSocketCloseStatus)4001, "Sleeping", cancel);
+        await phone.ReceiveAsync(buffer.AsMemory(), cancel);
+        Tick(65_000);
+        Assert.Same(seat, Assert.Single(game.Team.Members));
+        Assert.Equal(position, seat.Position);
+        Assert.Equal(default, game.For(seat));
+        var resumed = Assert.IsType<PhoneInputs.Connection>(inputs.Connect(token, Environment.TickCount64 + 65_000));
+        Tick(65_001);
+        Assert.Same(seat, game.Team.Find(resumed.Id));
+        Assert.Equal(default, game.For(seat));
+        inputs.Receive(resumed, -100, 0, 0, Environment.TickCount64 + 65_002);
+        Tick(65_003);
+        Assert.True(seat.Position.X < position.X);
+        inputs.Disconnect(resumed, sleeping: true);
+        Tick(365_004);
+        Assert.Empty(game.Team.Members);
+    }
+
+    [Fact]
     public async Task MixedQuickSiegeOverWebSockets()
     {
         await using var host = new PhoneHost(IPAddress.Loopback);

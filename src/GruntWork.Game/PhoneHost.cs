@@ -87,6 +87,14 @@ internal sealed class PhoneHost : IAsyncDisposable
             {
                 timeout.CancelAfter(4000);
                 var packet = await socket.ReceiveAsync(buffer.AsMemory(), timeout.Token);
+                if (packet.MessageType == WebSocketMessageType.Close)
+                {
+                    // The controller closes deliberately before the OS freezes a hidden tab.
+                    Inputs.Disconnect(phone, sleeping: (int?)socket.CloseStatus == 4001);
+                    phone = null;
+                    await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, timeout.Token);
+                    break;
+                }
                 if (!packet.EndOfMessage || packet.MessageType != WebSocketMessageType.Binary || packet.Count != 3) break;
                 var status = Inputs.Receive(phone, (sbyte)buffer[0], (sbyte)buffer[1], buffer[2], Environment.TickCount64);
                 if (status == null) break;

@@ -86,13 +86,19 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
         var cart = site.Pads.Single(p => p.Job == Job.Caravan).At;
         if (site.Road is { } road)
         {
-            if (road.Assaulting)
-                return Walk(worker.Count == 0 ? road.Supply(Item.Log) : Expedition.Ram);
-            var archer = road.Escorts.FirstOrDefault(e => e.Ammo == 0);
-            if (archer == null) return Walk(road.Cart - new Vector2(0, 186));
-            if (worker.Count == 0 && site.CaravanStock(Item.Arrows) == 0)
-                return new(id, id, default);
-            return Walk(worker.Count == 0 ? road.Supply(Item.Arrows) : archer.ArcherAt);
+            if (worker.Count > 0 && worker.Cargo != Item.Arrows)
+                return Vector2.Distance(worker.Position, road.Cart) <= 45
+                    ? new(id, id, default, true) : Walk(road.Cart);
+            var archer = road.Escorts[seat == 0 ? 0 : 1];
+            if (site.Crew.Count == 1 && road.Escorts[1].Ammo < archer.Ammo)
+                archer = road.Escorts[1];
+            if (worker.Count > 0)
+            {
+                // Wait just inside the lane until the archer can accept another bundle.
+                float offset = archer.Ammo <= 2 ? 43 : 95;
+                return Walk(archer.ArcherAt - new Vector2(archer.Side * offset, 0));
+            }
+            return Walk(road.Supply(Item.Arrows));
         }
 
         if (site.Rebuilding)
@@ -112,8 +118,8 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
             site.Pads.FirstOrDefault(p => p.Job == Job.Input && site.Accepts(p, Item.Log)) is Pad input)
             return Walk(input.At);
         if (worker.Count > 0) return Walk(cart);
-        if (site.CaravanStock(Item.Log) < 4) return Walk(logs);
-        if (site.CaravanStock(Item.Arrows) < 3) return Walk(cart);
+        if (site.CaravanStock(Item.Log) < Siege.RebuildLogs) return Walk(logs);
+        if (site.CaravanStock(Item.Arrows) < 14) return Walk(cart);
         return site.AtDeparture(worker) ? new(id, id, default, true) : Walk(cart);
     }
 
@@ -145,7 +151,8 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
             if (site.Rebuilding || site.Road != null)
             {
                 routesBySeat = null;
-                return i == 0 ? CampaignInput(site, id, i) : new(id, id, default);
+                return i == 0 || site.Road != null && i == 3
+                    ? CampaignInput(site, id, i) : new(id, id, default);
             }
             if (site.Packing && i is 0 or 3) return CampaignInput(site, id, i);
         }

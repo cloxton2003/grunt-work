@@ -164,11 +164,9 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
                 if (!yard.Rebuilding && !yard.Packing && yard.Road == null && yard.Clock >= 120 &&
                     recorded.Add(yard.Map.ToString()))
                     SaveFrame(texture, renderer, yard.Map.ToString(), 1440);
-                if (yard.Road is { Assaulting: false } road && road.Elapsed > Expedition.Duration / 4 &&
-                    road.Escorts.Any(e => e.RaiderLife > 0) && recorded.Add("Canyon"))
+                if (yard.Road is { } road && road.Elapsed > Expedition.Duration / 4 &&
+                    road.Escorts.All(e => e.Raiders.Count >= 2) && recorded.Add("Canyon"))
                     SaveFrame(texture, renderer, "Canyon", 1440);
-                if (yard.Road is { Assaulting: true } && recorded.Add("Assault"))
-                    SaveFrame(texture, renderer, "Assault", 720);
                 if (yard.Rebuilding && recorded.Add("Rebuild"))
                     SaveFrame(texture, renderer, "Rebuild", 720);
                 if (yard.BaseNumber > 1 && !yard.Rebuilding && recorded.Add("Secured"))

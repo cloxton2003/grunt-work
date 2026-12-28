@@ -32,7 +32,7 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
             if (!packing && Playback.FightFire(yard, worker) is Vector2 rescue)
                 return new(idle.Id, idle.Name, rescue);
             var (target, take) = route[stop];
-            if (packing && yard.CaravanStock(Item.Arrows) >= 3 && yard.CaravanStock(Item.Log) >= 4 && worker.Count == 0)
+            if (packing && yard.CaravanStock(Item.Arrows) >= 8 && yard.CaravanStock(Item.Log) >= 4 && worker.Count == 0)
             {
                 target = yard.Pads.Single(p => p.Job == Job.Caravan).At;
                 if (yard.AtDeparture(worker)) return new(idle.Id, idle.Name, default, true);
@@ -155,28 +155,92 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [Fact]
-    public void FailedAssaultReturnsToLaunchSiteWithUnspentStock()
+    public void FailedCrossingReturnsToLaunchSiteWithUnspentStock()
     {
         var game = new Session(new(), seed: 19);
         var demo = new Playback(campaign: true);
-        for (int tick = 0; tick < 28000 && game.World?.Road?.Assaulting != true; tick++)
+        for (int tick = 0; tick < 28000 && game.World?.Road == null; tick++)
             game.Tick(demo.Step(game));
         var home = Assert.IsType<Siege>(game.World);
         var road = Assert.IsType<Expedition>(home.Road);
-        Assert.True(road.Assaulting);
-        Assert.True(road.CanTake(Item.Log));
-        Assert.False(road.CanTake(Item.Kit));
         var idle = demo.Step(game).Select(r => new Reading(r.Id, r.Name, default)).ToArray();
-        int integrity = road.Integrity;
         int logs = home.CaravanStock(Item.Log);
-        for (int i = 0; i < Expedition.Interval; i++) game.Tick(idle);
-        Assert.Equal(integrity - 20, road.Integrity);
-        for (int i = 0; i < 5 * Expedition.Interval && home.Road != null; i++) game.Tick(idle);
+        for (int i = 0; i < Expedition.Duration && home.Road != null; i++) game.Tick(idle);
+        Assert.Equal(0, road.Integrity);
         Assert.Same(home, game.World);
         Assert.Null(home.Road);
         Assert.Equal(logs, home.CaravanStock(Item.Log));
         Assert.Equal(Page.Yard, game.Page);
         Assert.Contains("RETREAT", home.Incident);
+    }
+
+    [Fact]
+    public void ShortLoadRepairsOnlyWhatWasPackedAndLeavesTheRestToTheCrew()
+    {
+        var game = new Session(new(), seed: 19);
+        var demo = new Playback(campaign: true);
+        for (int tick = 0; tick < 28000 && game.World?.Road?.Elapsed != 2 * Expedition.Interval; tick++)
+            game.Tick(demo.Step(game));
+        var home = Assert.IsType<Siege>(game.World);
+        var road = Assert.IsType<Expedition>(home.Road);
+        // The two couriers keep running arrows; the other grunts take lumber for the outworks.
+        foreach (int seat in new[] { 1, 2, 4 })
+        {
+            var worker = home.Crew[seat];
+            worker.Cargo = Item.None;
+            worker.Count = 0;
+            worker.Position = road.Supply(Item.Log);
+        }
+        for (int i = 0; i < 14; i++) game.Tick(demo.Step(game));
+        int logs = home.CaravanStock(Item.Log);
+        Assert.InRange(logs, 1, 3);
+        home.Crew[1].Position = road.Escorts[0].RoadsideAt;
+        for (int i = road.Elapsed; i < Expedition.Duration; i++) game.Tick(demo.Step(game));
+
+        var next = Assert.IsType<Siege>(game.World);
+        Assert.True(next.Rebuilding);
+        Assert.Equal(40 + 15 * logs, next.Health);
+        Assert.Equal(0, next.Reserve[(int)Item.Log]);
+        Assert.DoesNotContain(next.Pads, p => p.Job == Job.Caravan && next.Active(p));
+        var builder = next.Crew[0];
+        builder.Position = next.Pads.Single(p => p.Job == Job.Gate).At;
+        builder.Cargo = Item.Log;
+        builder.Count = 2;
+        game.Tick(demo.Step(game).Select(r => new Reading(r.Id, r.Name, default)).ToArray());
+        Assert.False(next.Rebuilding);
+        Assert.Equal(next.MaxHealth, next.Health);
+    }
+
+    [Fact]
+    public void LastRoadTickUnloadsCartAndRepairsNextFortressBeforePreparation()
+    {
+        var game = new Session(new(), seed: 19);
+        var demo = new Playback(campaign: true);
+        for (int tick = 0; tick < 30000 && game.World?.Road?.Elapsed != Expedition.Duration - 1; tick++)
+            game.Tick(demo.Step(game));
+        var home = Assert.IsType<Siege>(game.World);
+        var road = Assert.IsType<Expedition>(home.Road);
+        int logs = home.CaravanStock(Item.Log);
+        int arrows = home.CaravanStock(Item.Arrows);
+        Assert.True(logs >= 4);
+        game.Tick(demo.Step(game));
+        var next = Assert.IsType<Siege>(game.World);
+        Assert.Equal(Expedition.Duration, road.Elapsed);
+        Assert.Null(home.Road);
+        Assert.Equal(2, next.BaseNumber);
+        Assert.Equal(6, next.Wave);
+        Assert.False(next.Rebuilding);
+        Assert.Equal(next.MaxHealth, next.Health);
+        Assert.Equal(logs - 4, next.Reserve[(int)Item.Log]);
+        Assert.Equal(arrows, next.Reserve[(int)Item.Arrows]);
+        var dock = next.Pads.Single(p => p.Job == Job.Caravan);
+        Assert.False(next.Active(dock));
+        Assert.False(next.Accepts(dock, Item.Arrows));
+        foreach (var item in Siege.CaravanGoods)
+        {
+            Assert.Equal(0, home.CaravanStock(item));
+            Assert.Equal(0, next.CaravanStock(item));
+        }
     }
 
     [Theory]

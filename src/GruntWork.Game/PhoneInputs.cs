@@ -7,6 +7,9 @@ namespace GruntWork.Game;
 // The socket owns a connection, not a seat. Replacing a connection invalidates its old callbacks.
 internal sealed class PhoneInputs
 {
+    private const int DisconnectAfter = 3_000;
+    private const int SleepGrace = 5 * 60_000;
+
     internal sealed class Connection(string token, int number)
     {
         public string Token { get; } = token;
@@ -14,6 +17,9 @@ internal sealed class PhoneInputs
         public string Id => Latest.Id;
         public long Seen;
         public bool Closed;
+        public bool Sleeping;
+        public int DeviceLifetime => Sleeping ? SleepGrace : DisconnectAfter;
+        public int TokenLifetime => Sleeping ? SleepGrace + 30_000 : 30_000;
         public bool Release = true;
         public Reading Latest = new($"Phone {number}", $"Phone {number}", default);
         public readonly Queue<Reading> Changes = new();
@@ -40,7 +46,7 @@ internal sealed class PhoneInputs
     {
         lock (gate)
         {
-            if (phones.TryGetValue(key, out var old) && now - old.Seen < 30_000)
+            if (phones.TryGetValue(key, out var old) && now - old.Seen < old.TokenLifetime)
             {
                 var replacement = new Connection(key, old.Number) { Seen = now };
                 phones[key] = replacement;
@@ -53,9 +59,14 @@ internal sealed class PhoneInputs
         }
     }
 
-    public void Disconnect(Connection phone)
+    public void Disconnect(Connection phone, bool sleeping = false)
     {
-        lock (gate) phone.Closed = true;
+        lock (gate)
+        {
+            phone.Closed = true;
+            phone.Sleeping = sleeping;
+            Reset(phone);
+        }
     }
 
     public string? Receive(Connection phone, sbyte x, sbyte y, byte buttons, long now)
@@ -64,7 +75,7 @@ internal sealed class PhoneInputs
         {
             if (phones.GetValueOrDefault(phone.Token) != phone || phone.Closed ||
                 x is < -100 or > 100 || y is < -100 or > 100 || buttons > 31) return null;
-            if (now - phone.Seen >= 3_000) return null;
+            if (now - phone.Seen >= DisconnectAfter) return null;
             if (now - phone.Seen >= 250) Reset(phone);
             phone.Seen = now;
             var next = new Reading(phone.Id, phone.Id, new Vector2(x, y) / 100,
@@ -95,10 +106,11 @@ internal sealed class PhoneInputs
             foreach (var phone in phones.Values)
             {
                 long age = now - phone.Seen;
-                if (age >= 30_000) phones.Remove(phone.Token);
-                if (age >= 3_000) continue;
-                if (age >= 250 || phone.Closed) Reset(phone);
                 var seat = game.Team.Find(phone.Id);
+                if (seat == null && age < phone.DeviceLifetime) phone.Sleeping = false;
+                if (age >= phone.TokenLifetime) phones.Remove(phone.Token);
+                if (age >= phone.DeviceLifetime) continue;
+                if (age >= 250 || phone.Closed) Reset(phone);
                 bool full = game.Team.Members.Count == 6 && game.Page != Page.Recovery;
                 phone.Status = $"{game.Page}:{seat?.Number + 1 ?? (full ? -1 : 0)}";
                 if (seat != null && game.CanDropOut) phone.Status += ":drop";
