@@ -89,6 +89,18 @@ internal sealed class LocalMix
         _ => false
     };
 
+    public void SaveAssignment(string path, Slot slot, Assignment entry)
+    {
+        var previous = this[slot];
+        this[slot] = entry;
+        try { Save(path); }
+        catch
+        {
+            this[slot] = previous;
+            throw;
+        }
+    }
+
     public void Save(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

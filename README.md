@@ -73,6 +73,16 @@ For character dialogue, select **Voices**, choose a recruit and a moment, then *
 
 Normal game launches and [publish.cmd](publish.cmd) ignore the mix. To ship dialogue, put clips in `src/GruntWork.Game/Voices/<ROSTER NAME>/<moment>/` and rebuild. Use the uppercase recruit name and one of `Selection`, `LevelUp`, `Victory` or `Field`, for example `Voices/PIP/Selection/hello.wav`. The [manager project](tools/AudioManager/AudioManager.csproj) is non-publishable and compiles its own copy of the game host with the audition hooks. The game does not reference the manager. Use the music folders above only for tracks you intend to ship.
 
+#### Generate dialogue with ElevenLabs
+
+1. Create a private key in [ElevenLabs developer settings](https://elevenlabs.io/app/developers/api-keys) with **Voices: Read** and **Text to Speech** access. Consider setting a spending limit. Never paste the key into source files, notes or dialogue.
+2. In [audio.cmd](audio.cmd), choose **Voices → recruit → ElevenLabs… → API key…**. Paste it into the masked field and click **Save key**. This loads your account voices without generating speech. Use **Load voices** to refresh the list, or **API key… → Forget key** to remove the saved key.
+3. Select the voice by name and ID, choose a model and edit the profile. Each recruit starts with casting notes and two suggestions per moment. The notes are for you, **not** spoken instructions. BRICK's “Steve” is a suggestion, not a hardcoded voice ID. If a library voice is missing, add it to your ElevenLabs account and reload. **Save profile** remembers your casting and script without spending credits.
+4. Enter one spoken take per row. Choose the current moment, all moments for one recruit, or **All recruits with assigned voices**. **Review takes…** saves the profile and shows new requests, character count and cached takes. Uncheck unwanted rows or use **Clear** and check just one to audition first. Only **Generate** sends lines for paid synthesis. Text character counts are not credit quotes.
+5. **Stop** finishes the current paid line before stopping. Completed MP3s are added to the local playlists immediately. Close the editor, select a clip and click **Play**. Review again to resume: unchanged text with the same voice ID, model, recruit and moment reuses an existing file. Removed takes may appear as **Reuse**; uncheck those you don't want restored. Changes add new takes without deleting older ones. If a request times out, check ElevenLabs history before retrying as it may have been billed.
+
+The manager stores the key encrypted for your Windows user (DPAPI) in `%LOCALAPPDATA%\GruntWork\AudioManager\elevenlabs.key`. Profiles are separate local JSON files under `Profiles\`; **Open takes folder** opens `Generated\Voices\<ROSTER NAME>\` under the same manager directory. Copy only approved clips into the game's matching folders to ship them. The game never needs an ElevenLabs key or connection.
+
 ### Hiring Hall
 
 **New crew?** Choose Relaxed in the captain setup and pause during play for the workshop recipes.

@@ -8,6 +8,10 @@ using FrameworkDispatcher = Microsoft.Xna.Framework.FrameworkDispatcher;
 internal sealed class ManagerForm : Form
 {
     private readonly LocalMix mix;
+    private readonly VoiceProject voiceProject;
+    private readonly ElevenLabsAccount account = new(AudioManagerApp.Folder);
+    private readonly Button studio = new() { Text = "ElevenLabs…", Visible = false };
+    private readonly Label profile = new() { Visible = false, AutoEllipsis = true, UseMnemonic = false };
     private readonly ComboBox buses = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Channel" };
     private readonly ComboBox characters = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Character", Visible = false };
     private readonly ListBox slots = new() { AccessibleName = "Scene or cue" };
@@ -29,6 +33,7 @@ internal sealed class ManagerForm : Form
     public ManagerForm(LocalMix mix)
     {
         this.mix = mix;
+        voiceProject = new(AudioManagerApp.MixPath, mix, AppContext.BaseDirectory);
         Text = "Grunt Work  /  Audio manager";
         Font = new Font("Segoe UI", 10);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -42,11 +47,13 @@ internal sealed class ManagerForm : Form
         Place(buses, 20, 58, 210, 32);
         Place(characters, 20, 100, 210, 32);
         Place(slots, 20, 100, 210, 340, stretch & ~AnchorStyles.Right);
+        Place(profile, 20, 254, 210, 186, stretch & ~AnchorStyles.Right);
         Place(source, 252, 60, 585, 30, right);
         Place(files, 252, 100, 585, 180, stretch);
         Place(add, 252, 285, 120, 36, bottom);
         Place(remove, 380, 285, 100, 36, bottom);
         Place(new Button { Text = "Reset to game" }, 488, 285, 145, 36, bottom).Click += (_, _) => Change(new());
+        Place(studio, 652, 285, 185, 36, AnchorStyles.Bottom | AnchorStyles.Right).Click += (_, _) => Attempt(OpenStudio);
         Place(new Label { Text = "Level" }, 252, 341, 60, 30, bottom);
         Place(level, 312, 335, 425, 45, bottom | AnchorStyles.Right);
         Place(percentage, 754, 341, 80, 30, AnchorStyles.Bottom | AnchorStyles.Right);
@@ -97,12 +104,36 @@ internal sealed class ManagerForm : Form
     {
         if (buses.SelectedItem is not Bus bus) return;
         bool voices = bus == Bus.Voices;
-        characters.Visible = voices;
+        characters.Visible = studio.Visible = profile.Visible = voices;
+        slots.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        if (!voices) slots.Anchor |= AnchorStyles.Bottom;
         int top = voices ? characters.Top + (characters.Top - buses.Top) : characters.Top;
-        slots.SetBounds(slots.Left, top, slots.Width, status.Top - top - 10);
+        slots.SetBounds(slots.Left, top, slots.Width, (voices ? profile.Top : status.Top) - top - 10);
         slots.DataSource = voices && characters.SelectedItem is Recruit character
             ? VoiceCue.For(character).Select(Slot.Voice).ToList()
             : Slot.All(bus).ToList();
+        if (voices) ShowProfile();
+    }
+
+    private void ShowProfile()
+    {
+        if (characters.SelectedItem is not Recruit recruit) return;
+        try
+        {
+            var saved = voiceProject.Load(recruit);
+            profile.Text = $"ElevenLabs: {saved.Voice?.Name ?? "Not assigned"}\r\n\r\n{saved.Notes}";
+        }
+        catch (Exception ex) { profile.Text = $"Cannot load voice profile: {ex.Message}"; }
+    }
+
+    private void OpenStudio()
+    {
+        if (Selected.Cue is not VoiceCue cue) return;
+        Stop(Bus.Voices);
+        using var dialog = new VoiceStudio(cue, voiceProject, account);
+        dialog.ShowDialog(this);
+        ShowProfile();
+        RefreshSlot();
     }
 
     private void RefreshSlot()
@@ -166,11 +197,9 @@ internal sealed class ManagerForm : Form
     private void Save(Assignment entry)
     {
         var previous = mix[Selected];
-        mix[Selected] = entry;
-        try { mix.Save(AudioManagerApp.MixPath); }
+        try { mix.SaveAssignment(AudioManagerApp.MixPath, Selected, entry); }
         catch (Exception ex)
         {
-            mix[Selected] = previous;
             level.Value = previous.Level;
             MessageBox.Show(this, ex.Message, "Could not save mix");
         }

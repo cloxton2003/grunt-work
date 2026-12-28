@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="NLayer" Version="1.16.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
@@ -19,6 +20,10 @@
     <Compile Include="../../src/GruntWork.Game/MusicLibrary.cs" Link="MusicLibrary.cs" />
     <Compile Include="../../src/GruntWork.Game/VoiceDirector.cs" Link="VoiceDirector.cs" />
     <Compile Include="../../tools/AudioManager/LocalMix.cs" Link="LocalMix.cs" />
+    <Compile Include="../../tools/AudioManager/ElevenLabs.cs" Link="ElevenLabs.cs" />
+    <Compile Include="../../tools/AudioManager/VoiceProject.cs" Link="VoiceProject.cs" />
+    <Compile Include="../../tools/AudioManager/VoiceScripts.cs" Link="VoiceScripts.cs" />
+    <None Include="../../tools/Recordings/more_ore.mp3" Link="test-voice.mp3" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/GruntWork.Game/SupplyCalls.cs" Link="SupplyCalls.cs" />
     <Compile Include="../../src/GruntWork.Game/Playback.cs" Link="Playback.cs" />
     <Compile Include="../../src/GruntWork.Game/RecruitArt.cs" Link="RecruitArt.cs" />

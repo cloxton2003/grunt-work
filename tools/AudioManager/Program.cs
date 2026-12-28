@@ -3,7 +3,7 @@ using GruntWork.Game;
 
 internal static class AudioManagerApp
 {
-    private static readonly string Folder = Path.Combine(
+    internal static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork", "AudioManager");
     internal static readonly string MixPath = Path.Combine(Folder, "mix.json");
 
