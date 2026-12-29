@@ -3,14 +3,15 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationCore, WindowsBase
 
-function Export-Lettering([string]$font, [string]$name) {
+function Export-Lettering([string]$font, [string]$name, [int]$lastChar) {
     $path = (Resolve-Path "artifacts/$font.ttf").Path
     $face = [Windows.Media.GlyphTypeface]::new([uri]$path)
     $visual = [Windows.Media.DrawingVisual]::new()
     $drawing = $visual.RenderOpen()
     $size = 112
     $cell = 144
-    $advances = foreach ($i in 0..63) {
+    $rows = [Math]::Ceiling(($lastChar - 31) / 8)
+    $advances = foreach ($i in 0..($lastChar - 32)) {
         $index = $face.CharacterToGlyphMap[[int]($i + 32)]
         $outline = $face.GetGlyphOutline($index, $size, $size)
         $left = ($i % 8) * $cell + 10
@@ -21,7 +22,7 @@ function Export-Lettering([string]$font, [string]$name) {
         [Math]::Round($face.AdvanceWidths[$index] * $size, 2)
     }
     $drawing.Close()
-    $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new(8 * $cell, 8 * $cell, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
+    $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new(8 * $cell, $rows * $cell, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
     $bitmap.Render($visual)
     $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
     $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
@@ -32,5 +33,5 @@ function Export-Lettering([string]$font, [string]$name) {
     $metrics | ConvertTo-Json -Compress | Set-Content -Encoding Ascii -Path "$base.json"
 }
 
-Export-Lettering 'AlegreyaSC-Black' 'display'
-Export-Lettering 'AlegreyaSans-ExtraBold' 'caption'
+Export-Lettering 'AlegreyaSC-Black' 'display' 95
+Export-Lettering 'AlegreyaSans-ExtraBold' 'caption' 126

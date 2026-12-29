@@ -29,6 +29,7 @@
     <Compile Include="../../src/GruntWork.Game/SupplyCalls.cs" Link="SupplyCalls.cs" />
     <Compile Include="../../src/GruntWork.Game/Playback.cs" Link="Playback.cs" />
     <Compile Include="../../src/GruntWork.Game/RecruitArt.cs" Link="RecruitArt.cs" />
+    <Compile Include="../../src/GruntWork.Game/RecruitGuide.cs" Link="RecruitGuide.cs" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Compile Include="../../src/GruntWork.Game/PhoneInputs.cs" Link="PhoneInputs.cs" />
     <Compile Include="../../src/GruntWork.Game/PhoneHost.cs" Link="PhoneHost.cs" />

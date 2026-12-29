@@ -31,6 +31,6 @@ internal sealed partial class Picture
         }
         Menu(Session.Results, 410);
         if (win) Payday(636, 60);
-        else Footer($"CREW  {Roster.All.Count(r => r.Wave <= game.Settings.Best)}/{Roster.All.Length}    /    BEST WAVE  {game.Settings.Best}");
+        else Footer($"CREW  {Roster.All.Count(r => r.IsUnlocked(game.Settings.Best))}/{Roster.All.Length}    /    BEST WAVE  {game.Settings.Best}");
     }
 }

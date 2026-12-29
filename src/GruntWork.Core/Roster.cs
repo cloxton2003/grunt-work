@@ -7,6 +7,8 @@ public enum Talent { Steady, Cute, Speedy, Hauler, Smith, Medic, Scout, Logger, 
 public sealed record Recruit(Talent Talent, string Name, int Wave, Outfit Look, Perk? Specialty = null, float Pace = 1)
 {
     public const int CoalSeconds = 5;
+    public bool IsUnlocked(int bestWave) => bestWave >= Wave;
+
     public Trade? Affinity => Specialty is Perk id ? Catalog.Get(id).Trade : Talent switch
     {
         Talent.Furnace => Trade.Blacksmith,
@@ -37,7 +39,7 @@ public sealed record Recruit(Talent Talent, string Name, int Wave, Outfit Look, 
         Talent.Furnace => $"Carry ore for {CoalSeconds} seconds. The whole stack turns into iron as you walk. Skip the forge.",
         Talent.Lucky => "One in six harvests doubles your haul up to capacity. Lucky Find improves the odds and saves overflow.",
         Talent.Trapper or Talent.Guardian => "Gate repairs add 2 spikes. Each hits back for 5 damage. Spiked Kit replaces this benefit.",
-        _ => "No special bonuses or penalties. Try any of the six trades as you level up."
+        _ => "Carry supplies, load the archers and fix the gate. Pick your first skill when you level up."
     };
 
     public string Quirk => Talent == Talent.Speedy ? "MAY STUMBLE" : Pace != 1

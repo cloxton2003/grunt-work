@@ -18,22 +18,29 @@ internal sealed partial class Picture
         _ => TradeInk(card.Trade)
     };
 
-    private void Paragraph(string text, int x, int y, int width, int size, int lines)
+    private void Paragraph(string text, int x, int y, int width, int size, int lines, bool sentenceCase = false)
     {
+        void DrawLine(string value)
+        {
+            if (sentenceCase) d.Caption(value, x, y, size * 7, Cream, width);
+            else d.Text(value, x, y, size, Cream, false, width);
+        }
+
         string line = "";
         foreach (string word in text.Split(' '))
         {
             string next = line.Length > 0 ? line + " " + word : word;
-            if (lines > 1 && d.TextWidth(next, size) > width)
+            int length = sentenceCase ? d.CaptionWidth(next, size * 7) : d.TextWidth(next, size);
+            if (lines > 1 && length > width)
             {
-                d.Text(line, x, y, size, Cream, false, width);
+                DrawLine(line);
                 line = word;
                 y += size * 9 + 1;
                 lines--;
             }
             else line = next;
         }
-        d.Text(line, x, y, size, Cream, false, width);
+        DrawLine(line);
     }
 
     private void Emblem(Upgrade card, int x, int y, int radius)

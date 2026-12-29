@@ -1,5 +1,6 @@
 using System.Numerics;
 using GruntWork.Core;
+using GruntWork.Game;
 
 namespace GruntWork.Tests;
 
@@ -78,6 +79,53 @@ public class RecruitTests
         Assert.Equal(pip.Character.Look, pip.Look);
         Assert.Equal(LobbyPanel.Browse, pip.Panel);
         Assert.False(game.Dirty);
+    }
+
+    [Fact]
+    public void EveryRecruitHasTwoIllustratedHintsAndKeepsSpeedTradeoffsVisible()
+    {
+        foreach (var recruit in Roster.All)
+        {
+            var guide = RecruitGuide.For(recruit);
+            Assert.NotEmpty(guide.Role.Text);
+            Assert.NotEmpty(guide.First.Text);
+            Assert.NotEmpty(guide.Second.Text);
+            Assert.NotEqual(guide.First.Icon, guide.Second.Icon);
+            if (recruit.Pace < 1) Assert.Contains("slower", guide.Second.Text);
+            if (recruit.Talent == Talent.Speedy) Assert.Equal(RecruitIcon.Warning, guide.Second.Icon);
+            else if (recruit.Pace > 1) Assert.Contains("faster", guide.Second.Text);
+        }
+    }
+
+    [Fact]
+    public void LockedChoicesHideInfoAndConfirmingClosesDetailsBeforeShowingReady()
+    {
+        var game = new Session(new());
+        var pad = new Reading("Pad", "Pad", default);
+        void Press(Reading input)
+        {
+            game.Tick([input]);
+            game.Tick([pad]);
+        }
+        for (int i = 0; i < 3; i++) Press(pad with { A = true });
+        var seat = Assert.Single(game.Team.Members);
+        Press(pad with { Info = true });
+        Assert.True(seat.Inspecting);
+        Press(pad with { Stick = Vector2.UnitY });
+        Assert.True(seat.Character.Wave > game.Settings.Best);
+        Assert.False(seat.Inspecting);
+        Press(pad with { Info = true });
+        Assert.False(seat.Inspecting);
+
+        Press(pad with { Stick = -Vector2.UnitY });
+        Press(pad with { Info = true });
+        Assert.True(seat.Inspecting);
+        Press(pad with { A = true });
+        Assert.True(seat.Ready);
+        Assert.False(seat.Inspecting);
+        Press(pad with { B = true });
+        Assert.False(seat.Ready);
+        Assert.Equal(Page.Lobby, game.Page);
     }
 
     [Fact]

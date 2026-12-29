@@ -250,7 +250,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             }
             if (Page == Page.Lobby && seat.Panel == LobbyPanel.Browse && (cmd.Info || cmd.B && seat.Inspecting))
             {
-                seat.Inspecting = !seat.Inspecting;
+                seat.Inspecting = seat.Character.IsUnlocked(Settings.Best) && !seat.Inspecting;
                 continue;
             }
             if (Page == Page.Lobby && seat == captain && seat.Panel == LobbyPanel.Browse && cmd.Setup)
@@ -292,7 +292,11 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             seat.Profile = -1;
             seat.Look = seat.BaseLook;
         }
-        if (seat.Character.Wave > Settings.Best) return;
+        if (!seat.Character.IsUnlocked(Settings.Best))
+        {
+            seat.Inspecting = false;
+            return;
+        }
         if (cmd.Customize)
         {
             seat.Panel = LobbyPanel.Colours;
@@ -300,7 +304,11 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             seat.DraftProfile = seat.Profile;
             seat.Row = 0;
         }
-        else if (cmd.A || cmd.Start) seat.Ready = true;
+        else if (cmd.A || cmd.Start)
+        {
+            seat.Inspecting = false;
+            seat.Ready = true;
+        }
     }
 
     private void EditColours(Seat seat, Command cmd)

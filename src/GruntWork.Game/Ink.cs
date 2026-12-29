@@ -148,10 +148,15 @@ internal sealed class Ink : IDisposable
     {
         Font(scale).Draw(batch, value, x, y, 7 * scale, Tint(color), center, max);
     }
-    public void Label(string text, int x, int y, int size = 3, uint color = Cream, int max = 1250)
+    public void Caption(string text, int x, int y, int height, uint color, int max) =>
+        caption.Draw(batch, text, x, y, height, Tint(color), false, max, preserveCase: true);
+
+    public int CaptionWidth(string text, int height) => caption.Measure(text, height, preserveCase: true);
+
+    public void Label(string text, int x, int y, int size = 3, uint color = Cream, int max = 1250, bool center = true)
     {
-        Text(text, x + 2, y + 3, size, Black, true, max);
-        Text(text, x, y, size, color, true, max);
+        Text(text, x + 2, y + 3, size, Black, center, max);
+        Text(text, x, y, size, color, center, max);
     }
     public void Mark(int seat, int x, int y, int r = 14)
     {
