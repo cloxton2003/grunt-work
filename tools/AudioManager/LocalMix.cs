@@ -1,50 +1,6 @@
 using System.Text.Json;
-using GruntWork.Core;
 
 namespace GruntWork.Game;
-
-internal enum Bus { Music, Effects, Ambience, Voices }
-
-internal sealed record Slot(Bus Bus, string Name, VoiceCue? Cue = null)
-{
-    public string Key => Cue is VoiceCue cue ? $"Voices/{cue.Character.Name}/{cue.Moment}" : $"{Bus}/{Name}";
-    public override string ToString() => Name;
-
-    public static Slot Voice(VoiceCue cue) => new(Bus.Voices, cue.Moment switch
-    {
-        VoiceMoment.Selection => "Selection (Ready)",
-        VoiceMoment.LevelUp => "Level up",
-        VoiceMoment.Victory => "Victory",
-        VoiceMoment.Field => "Field chatter",
-        _ => throw new ArgumentOutOfRangeException(nameof(cue))
-    }, cue);
-
-    public static IEnumerable<Slot> All(Bus bus)
-    {
-        if (bus == Bus.Voices) return VoiceCue.All.Select(Voice);
-        if (bus != Bus.Effects)
-            return Enum.GetNames<MusicScene>().Select(name => new Slot(bus, name));
-
-        return Enum.GetNames<Sound>().Append("Reward")
-            .Concat(Enum.GetValues<Item>().Where(item => item != Item.None).Select(item => $"Call: {item}"))
-            .Select(name => new Slot(bus, name));
-    }
-
-    public List<string> Defaults(string root)
-    {
-        if (Bus is Bus.Music or Bus.Voices)
-        {
-            string folder = Cue?.Folder(root) ?? Path.Combine(root, "Music", Name.ToLowerInvariant());
-            return Directory.Exists(folder) ? MusicLibrary.Discover(folder) : [];
-        }
-        if (Bus == Bus.Effects && (Name == nameof(Sound.WaveStart) || Name.StartsWith("Call: ")))
-        {
-            string path = Path.Combine(root, "Calls", Name.Replace("Call: ", "") + ".wav");
-            if (File.Exists(path)) return [path];
-        }
-        return [];
-    }
-}
 
 // Null uses the game's current files; an empty playlist deliberately silences a scene.
 internal sealed record Assignment(int Level = 100, List<string>? Files = null);
@@ -52,13 +8,60 @@ internal sealed record Assignment(int Level = 100, List<string>? Files = null);
 internal sealed class LocalMix
 {
     private readonly Dictionary<string, Assignment> entries = [];
+    private readonly string root;
+    private readonly AudioSources defaults;
+
+    public LocalMix(string? gameRoot = null)
+    {
+        root = gameRoot ?? AppContext.BaseDirectory;
+        defaults = new(root);
+    }
+
+    public Assignment Default(Slot slot) => new(defaults.Level(slot));
+
+    public AudioSource Resolve(Slot slot)
+    {
+        var entry = this[slot];
+        return new(entry.Level, entry.Files ?? slot.Defaults(root));
+    }
+
+    public void Export(string directory)
+    {
+        if (Directory.EnumerateFileSystemEntries(directory).Any())
+            throw new IOException("Choose an empty folder so the export cannot overwrite or mix in old audio.");
+
+        var levels = new Dictionary<string, int>();
+        var copies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var slot in Enum.GetValues<Bus>().SelectMany(Slot.All))
+        {
+            var source = Resolve(slot);
+            if (source.Level != 100) levels.Add(slot.Key, source.Level);
+            if (source.Level == 0) continue;
+            foreach (var file in source.Files)
+            {
+                string target = slot.Location(directory);
+                if (slot.Bus != Bus.Effects) target = Path.Combine(target, Path.GetFileName(file));
+                if (!File.Exists(file)) throw new FileNotFoundException($"Missing {slot.Key} clip: {file}");
+                if (!copies.TryAdd(target, file))
+                    throw new IOException($"Rename duplicate {slot.Key} clip: {Path.GetFileName(file)}");
+            }
+        }
+
+        foreach (var (target, file) in copies)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+        File.WriteAllText(Path.Combine(directory, AudioSources.LevelsFile),
+            JsonSerializer.Serialize(levels, new JsonSerializerOptions { WriteIndented = true }));
+    }
 
     public Assignment this[Slot slot]
     {
-        get => entries.GetValueOrDefault(slot.Key) ?? new();
+        get => entries.GetValueOrDefault(slot.Key) ?? Default(slot);
         set
         {
-            if (value == new Assignment()) entries.Remove(slot.Key);
+            if (value == Default(slot)) entries.Remove(slot.Key);
             else entries[slot.Key] = value;
         }
     }

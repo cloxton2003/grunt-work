@@ -29,7 +29,8 @@ internal sealed class VoiceProject(string mixPath, LocalMix mix, string gameRoot
         WriteIndented = true, Converters = { new JsonStringEnumConverter<VoiceMoment>() }
     };
 
-    public string Generated => Path.Combine(root, "Generated");
+    // Identical scripts must never hit the old free-tier take cache.
+    public string Generated => Path.Combine(root, "Generated-v2");
     private string ProfilePath(Recruit recruit) => Path.Combine(root, "Profiles", recruit.Name + ".json");
 
     public VoiceProfile Load(Recruit recruit)

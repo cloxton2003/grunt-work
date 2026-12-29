@@ -26,6 +26,9 @@
   </Target>
 
   <ItemGroup>
+    <Content Include="AudioLevels.json" Condition="Exists('AudioLevels.json')" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Ambience/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Effects/*.wav" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Music/**/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Voices/**/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Art/*" CopyToOutputDirectory="PreserveNewest" />

@@ -2,17 +2,22 @@ using GruntWork.Core;
 
 namespace GruntWork.Game;
 
-internal sealed partial class VoicePlayer : IDisposable
+internal sealed class VoicePlayer : IDisposable
 {
-    private readonly Dictionary<VoiceCue, MusicLibrary> libraries = VoiceCue.All.ToDictionary(
-        cue => cue, cue => new MusicLibrary(cue.Folder(AppContext.BaseDirectory)));
+    private readonly Dictionary<VoiceCue, MusicLibrary> libraries = [];
     private readonly Dictionary<VoiceCue, float> levels = [];
     private readonly VoiceDirector director;
     private MusicTrack? current;
     private VoiceCue playing;
 
-    public VoicePlayer()
+    public VoicePlayer(Func<Slot, AudioSource> resolve)
     {
+        foreach (var cue in VoiceCue.All)
+        {
+            var source = resolve(Slot.Voice(cue));
+            libraries[cue] = new MusicLibrary(source.Files);
+            levels[cue] = source.Gain;
+        }
         director = new(cue => libraries[cue].HasTracks && levels.GetValueOrDefault(cue, 1f) > 0);
     }
 

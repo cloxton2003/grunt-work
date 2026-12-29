@@ -27,7 +27,7 @@ Start with the account and store page. Work on the build in parallel. Use the ap
 ## 3. Deliver the Windows build through Steam
 
 - [ ] From a clean checkout with the .NET 10 SDK, run the [Release build and tests](README.md#build-and-verify), then `./publish.cmd` (standalone) or the [Steam achievements build](#steam-achievements). Record the commit. Use fresh output so removed files cannot ship by accident.
-- [ ] Check `artifacts/win-x64` for the executable, runtime, SDL2, OpenAL, art, calls, approved music/voices, `phone.html` and notices. Exclude developer tools, keys, test saves and unapproved takes. Listen to the published mix, not the Audio Manager preview.
+- [ ] Check `artifacts/win-x64` for the executable, runtime, SDL2, OpenAL, art, only [approved audio](AUDIO_CHECKLIST.md), `phone.html` and notices. Exclude developer tools, keys, test saves and unapproved takes. Listen to the published mix, not the Audio Manager preview.
 - [ ] Configure the install directory, Windows launch target `GruntWork.exe` without test flags, and any required redistributables. Attach the same Windows depot to the store and Developer Comp packages. Publish the configuration.
 - [ ] Set up [SteamPipe](https://partner.steamgames.com/doc/sdk/uploading) to upload the **contents** of the publish folder. Test a private branch, then put the near-final build on **default** for review. Record the BuildID.
 - [ ] Install through Steam on a clean PC without the SDK. Launch with Steam's **Play** button and play for at least **five minutes** within the week before submission. Verify exit, relaunch, offline play and an update from the previous build.

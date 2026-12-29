@@ -1,4 +1,4 @@
-# Offline source for the bundled English calls. Run in Windows PowerShell.
+# Optional importer for approved English calls. Run in Windows PowerShell.
 param(
     [switch]$List,
     [switch]$Preview,
@@ -30,7 +30,11 @@ if ($Call) {
 }
 foreach ($entry in $assignments) {
     if ($entry.Recording) {
-        $entry.Recording = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "Recordings/$($entry.Recording)")).Path
+        $path = Join-Path $PSScriptRoot "Recordings/$($entry.Recording)"
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Provide a commercially cleared recording at $path or use the audio manager to assign a WAV."
+        }
+        $entry.Recording = (Resolve-Path -LiteralPath $path).Path
         continue
     }
     if (!$voices.ContainsKey($entry.Voice)) { throw "Voice '$($entry.Voice)' unavailable. Use -List for choices." }

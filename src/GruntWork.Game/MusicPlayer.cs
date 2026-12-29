@@ -2,14 +2,23 @@ using GruntWork.Core;
 
 namespace GruntWork.Game;
 
-internal sealed partial class MusicPlayer : IDisposable
+internal sealed class MusicPlayer : IDisposable
 {
-    partial void AdjustVolume(MusicScene scene, ref float volume);
     private const float FadeSeconds = 1.5f;
-    private readonly Dictionary<MusicScene, MusicLibrary> libraries = Enum.GetValues<MusicScene>()
-        .ToDictionary(scene => scene, scene => new MusicLibrary(
-            Path.Combine(AppContext.BaseDirectory, "Music", scene.ToString().ToLowerInvariant())));
-    private MusicScene scene;
+    private readonly Dictionary<MusicScene, MusicLibrary> libraries = [];
+    private readonly Dictionary<MusicScene, float> levels = [];
+
+    public MusicPlayer(Func<Slot, AudioSource> resolve, Bus bus)
+    {
+        foreach (var scene in Enum.GetValues<MusicScene>())
+        {
+            var source = resolve(new Slot(bus, scene.ToString()));
+            levels[scene] = source.Gain;
+            libraries[scene] = new MusicLibrary(source.Files);
+        }
+    }
+
+    private MusicScene scene, outgoingScene;
     private MusicTrack? current, outgoing;
     private float fadeSeconds = FadeSeconds;
     private float callSeconds;
@@ -24,7 +33,6 @@ internal sealed partial class MusicPlayer : IDisposable
             && (yard.RallyTicks > 0 || yard.BandOccupied);
         bandMix = Math.Clamp(bandMix + (boosted ? seconds : -seconds) * 2, 0, 1);
         float volume = session.Settings.Quiet ? 0 : session.Settings.MusicVolume / 10f * (.9f + .1f * bandMix);
-        AdjustVolume(next, ref volume);
         if (callSeconds > 0)
         {
             callSeconds = Math.Max(0, callSeconds - seconds);
@@ -36,12 +44,12 @@ internal sealed partial class MusicPlayer : IDisposable
             scene = next;
         }
 
-        if (outgoing != null && (!Advance(outgoing, seconds, volume, -seconds / fadeSeconds) || outgoing.Gain <= 0))
+        if (outgoing != null && (!Advance(outgoing, seconds, volume * levels[outgoingScene], -seconds / fadeSeconds) || outgoing.Gain <= 0))
         {
             outgoing.Dispose();
             outgoing = null;
         }
-        if (current != null && !Advance(current, seconds, volume, seconds / fadeSeconds))
+        if (current != null && !Advance(current, seconds, volume * levels[scene], seconds / fadeSeconds))
         {
             current.Dispose();
             current = null;
@@ -50,6 +58,7 @@ internal sealed partial class MusicPlayer : IDisposable
         if (current != null && (outgoing != null || current.Remaining > FadeSeconds || current.Gain < .5f))
             return;
 
+        if (levels[scene] == 0) return;
         var library = libraries[scene];
         if (library.Next() is not string path) return;
         try
@@ -69,6 +78,7 @@ internal sealed partial class MusicPlayer : IDisposable
     {
         if (current == null) return;
         outgoing?.Dispose();
+        outgoingScene = scene;
         outgoing = current;
         current = null;
         fadeSeconds = Math.Clamp(outgoing.Remaining, .05f, FadeSeconds);

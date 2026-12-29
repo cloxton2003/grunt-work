@@ -18,7 +18,7 @@ internal sealed class Preview(Slot slot) : IDisposable
             track = new MusicTrack(path ?? throw new InvalidDataException("Select a track."));
             return;
         }
-        if (useDefault) effect = foley.Preview(slot.Name);
+        if (useDefault) effect = foley.Preview(slot);
         else
         {
             replacement = SoundEffect.FromFile(path ?? throw new InvalidDataException("Select a WAV."));

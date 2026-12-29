@@ -5,7 +5,8 @@ internal static class AudioManagerApp
 {
     internal static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork", "AudioManager");
-    internal static readonly string MixPath = Path.Combine(Folder, "mix.json");
+    // Do not carry pre-commercial assignments into the new editor or its test game.
+    internal static readonly string MixPath = Path.Combine(Folder, "mix-v2.json");
 
     [STAThread]
     private static void Main(string[] args)
@@ -16,7 +17,8 @@ internal static class AudioManagerApp
             var mix = LocalMix.Load(MixPath);
             if (args.Contains("--audition"))
             {
-                using var game = new Workshop([], new GruntWork.Core.SaveFile(Folder)) { Mix = mix };
+                using var game = new Workshop([], new GruntWork.Core.SaveFile(Folder)) { ResolveAudio = mix.Resolve };
+                game.Window.Title = "Grunt Work - local audio test";
                 game.Run();
                 return;
             }

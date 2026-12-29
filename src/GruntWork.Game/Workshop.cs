@@ -6,10 +6,7 @@ namespace GruntWork.Game;
 
 internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
 {
-    // Only the local audio manager supplies these hooks; normal builds erase the calls.
-    partial void PrepareAudition(Foley effects, MusicPlayer soundtrack);
-    partial void UpdateAudition(float seconds);
-    partial void EndAudition();
+    internal Func<Slot, AudioSource> ResolveAudio { get; init; } = new AudioSources(AppContext.BaseDirectory).Resolve;
     private readonly GraphicsDeviceManager display;
     internal const int YardTicksPerSecond = Siege.TickRate;
     private readonly Hardware hardware = new();
@@ -29,7 +26,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     private readonly HashSet<string> recorded = [];
     private Foley? audio;
     private readonly SupplyCalls calls = new();
-    private MusicPlayer? music;
+    private MusicPlayer? music, ambience;
     private VoicePlayer? voices;
     public Workshop(string[] args, SaveFile? saveFile = null, SteamAchievements? steam = null)
     {
@@ -68,12 +65,12 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     }
     protected override void LoadContent()
     {
-        audio = new();
+        audio = new(ResolveAudio);
         if (!capture)
         {
-            music = new();
-            voices = new();
-            PrepareAudition(audio, music);
+            music = new(ResolveAudio, Bus.Music);
+            ambience = new(ResolveAudio, Bus.Ambience);
+            voices = new(ResolveAudio);
         }
         batch = new(GraphicsDevice);
         ink = new(GraphicsDevice);
@@ -84,7 +81,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     {
         if (captureTrades) return;
         music?.Update(session, (float)gameTime.ElapsedGameTime.TotalSeconds);
-        UpdateAudition((float)gameTime.ElapsedGameTime.TotalSeconds);
+        ambience?.Update(session, (float)gameTime.ElapsedGameTime.TotalSeconds);
         if (!IsActive && !capture) { ResetElapsedTime(); return; }
         if (hardware.Poll(session, capture) && !capture)
         {
@@ -120,6 +117,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         var previousMedals = session.Settings.Medals;
         picture?.Toasts.Advance(seconds);
         session.Tick(capture && session.Page != Page.Check ? demo.Step(session) : hardware.Devices);
+        audio?.UpdateMenu(session);
         // Earned stays set through settlement and card selection. Only announce the award edge.
         var earned = session.Settings.Medals & ~previousMedals;
         if (earned != Cheat.None) picture?.Toasts.Enqueue(earned);
@@ -299,7 +297,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
 
     protected override void UnloadContent()
     {
-        EndAudition();
+        ambience?.Dispose();
         voices?.Dispose();
         music?.Dispose();
         audio?.Dispose();

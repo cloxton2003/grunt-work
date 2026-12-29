@@ -60,6 +60,8 @@ The board shows **Local** for standalone saves, **Steam** for synced medals or *
 
 ### Music
 
+The game ships without recorded audio pending commercial replacements. See the [audio production checklist](AUDIO_CHECKLIST.md) for the removed tracks and calls, optional playlists and retained code-generated effects.
+
 Drop tracks directly into any of these folders under `src/GruntWork.Game/Music/` and rebuild, or edit the same folders under `Music/` beside the executable and restart:
 
 - `menu/` — title, Hiring Hall and Controller Check
@@ -70,7 +72,9 @@ The build copies the music tree. At startup the desktop game scans each folder (
 
 ### Local audio manager (Windows development only)
 
-Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition generated sounds, rewards and supply calls and replace individual cues with WAV files. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel together. **Reset to game** restores the selected playlist or cue and its level.
+Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition and replace individual cues. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel together. **Reset to game** restores the selected playlist or cue and its level.
+
+Under **Effects → Set WAV/MP3**, choose a WAV or an MP3 download. WAVs are used directly. The manager converts MP3s to mono 16-bit PCM WAVs under `%LOCALAPPDATA%\GruntWork\AudioManager\ImportedEffects` without changing the originals. Preview, test play and export use the converted copy. To use a revised MP3, select it again.
 
 For character dialogue, select **Voices**, choose a recruit and a moment, then **Add lines**. Select one or more WAV, MP3 or OGG Vorbis files. Each playlist shuffles without replacement. Empty playlists are silent. Voices follow SFX volume and mute.
 
@@ -78,9 +82,16 @@ For character dialogue, select **Voices**, choose a recruit and a moment, then *
 - **Level up** picks one recruit receiving cards. **Victory** picks one crew member on a win, never a defeat.
 - **Field chatter** picks a crew member every 18–28 seconds during active waves. Wave and supply calls take priority; chatter waits at least five seconds after a supply call.
 
-**Launch test game** runs the local mix with separate game saves. Relaunch after edits. Ambience plays alongside music and follows the game's music volume. The manager stores file paths and levels in `%LOCALAPPDATA%\GruntWork\AudioManager\mix.json`; keep experimental files outside the game's content folders. Removing a track never deletes its file.
+**Launch test game** runs the local mix with separate game saves. Relaunch after edits. Ambience plays alongside music and follows the game's music volume. The manager stores file paths and levels in `%LOCALAPPDATA%\GruntWork\AudioManager\mix-v2.json`; keep experimental files outside the game's content folders. Removing a track never deletes its file.
 
-Normal game launches and [publish.cmd](publish.cmd) ignore the mix. To ship dialogue, put clips in `src/GruntWork.Game/Voices/<ROSTER NAME>/<moment>/` and rebuild. Use the uppercase recruit name and one of `Selection`, `LevelUp`, `Victory` or `Field`, for example `Voices/PIP/Selection/hello.wav`. The [manager project](tools/AudioManager/AudioManager.csproj) is non-publishable and compiles its own copy of the game host with the audition hooks. The game does not reference the manager. Use the music folders above only for tracks you intend to ship.
+Normal launches and [publish.cmd](publish.cmd) ignore the private mix. The editor starts with fresh assignments and a fresh take cache so it will not automatically reuse pre-switch recordings. Existing casting profiles, scripts and key are unchanged. Only generate once the intended license is active.
+
+**Export mix** writes a snapshot to an empty folder. This includes unmuted game defaults and local selections, not just changes. It copies no keys or profiles. Use unique filenames within each playlist. Review the export, then replace the corresponding audio content under `src/GruntWork.Game/` and rebuild. Do not merge in obsolete tracks. Publish to a fresh folder to avoid leftover files.
+
+- `Music/<scene>/` and `Ambience/<scene>/` use the same four lowercase scene names.
+- `Voices/<ROSTER NAME>/<moment>/` uses Selection, LevelUp, Victory or Field, e.g. `Voices/PIP/Selection/hello.wav`.
+- `Calls/WaveStart.wav` and `Calls/<item>.wav` hold spoken calls. `Effects/<cue>.wav` overrides other synthesized effects, including Reward. **Remove** clears a local WAV override; **Reset to game** also restores the level.
+- `AudioLevels.json` carries level changes, including muted built-ins. Clips at zero level are omitted from export.
 
 #### Generate dialogue with ElevenLabs
 
@@ -90,7 +101,7 @@ Normal game launches and [publish.cmd](publish.cmd) ignore the mix. To ship dial
 4. Enter one spoken take per row. Click a script line or choose it from the dropdown, then **Review one line…**. For more, choose a **Batch** entry for one moment, all moments for this recruit, or all assigned recruits. Review saves the profile and shows new requests, character count and cached takes. Only **Generate** sends selected lines for paid synthesis. Text character counts are not credit quotes.
 5. **Stop** finishes the current paid line before stopping. Completed MP3s are added to the local playlists immediately. Close the editor, select a clip and click **Play**. Review again to resume: unchanged text with the same voice ID, model, recruit and moment reuses an existing file. Removed takes may appear as **Reuse**; uncheck those you don't want restored. Changes add new takes without deleting older ones. If a request times out, check ElevenLabs history before retrying as it may have been billed.
 
-The manager stores the key encrypted for your Windows user (DPAPI) in `%LOCALAPPDATA%\GruntWork\AudioManager\elevenlabs.key`. Profiles are separate local JSON files under `Profiles\`; **Open takes folder** opens `Generated\Voices\<ROSTER NAME>\` under the same manager directory. Copy only approved clips into the game's matching folders to ship them. The game never needs an ElevenLabs key or connection.
+The manager stores the key encrypted for your Windows user (DPAPI) in `%LOCALAPPDATA%\GruntWork\AudioManager\elevenlabs.key`. Profiles are separate local JSON files under `Profiles\`; **Open takes folder** opens `Generated-v2\Voices\<ROSTER NAME>\` under the same manager directory. Export only approved clips to ship them. The game never needs an ElevenLabs key or connection.
 
 ### Hiring Hall
 
@@ -162,11 +173,11 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 
 **What counts as overstock?** Keep one of each ingredient per input bin and one item per pickup point, including returns. Extras earn 1 XP per log, ore, tar, iron bar or arrow bundle, and 2 XP per kit or oil. A log and an iron bar make two arrow bundles, so each bundle counts for half the batch. Carried goods, tower ammo, loaded oil and packed caravan supplies stay put. Each level initially costs 3 XP per player, based on the largest crew so far. Full Siege and Campaign stop at level 20 (19 picks) and then keep all remaining stock. Endless continues collecting the surplus.
 
-Each wave opens with “Enemies at the gate!” and a brief caption in the timer. Orcs call out at most two different supply shortages per wave, at least 20 seconds apart. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`.
+Each wave opens with a timer caption and a synthesized horn unless a WaveStart recording is assigned. Orcs request at most two different supplies per wave, at least 20 seconds apart. The requesting station shows a caption even on mute or without a recording. Recorded calls share the effects volume and briefly lower the music.
 
 ### Changing the voices
 
-Replace an MP3 in [Recordings](tools/Recordings) or change its mapping in [Calls.psd1](tools/Calls.psd1). Run `dotnet build -c Release` once to make the game's NLayer decoder available. The importer trims quiet edges, mixes to mono and matches peak levels without applying the synthetic growl.
+For the optional MP3 importer, supply a new commercially cleared MP3 in [Recordings](tools/Recordings) using the filename mapped in [Calls.psd1](tools/Calls.psd1). No recordings are bundled. Run `dotnet build -c Release` once to make the game's NLayer decoder available. The importer trims quiet edges, mixes to mono and matches peak levels without applying the synthetic growl.
 
 For speech synthesis instead, clear that line's `Recording` and set `Voice` or use `DefaultVoice`. Rate, pitch, growl and SAPI text only affect synthesized lines. Update shortage captions separately in [Effects.cs](src/GruntWork.Game/Effects.cs).
 

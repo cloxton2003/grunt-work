@@ -20,20 +20,21 @@ internal sealed partial class MusicLibrary
         _ => MusicScene.Menu
     };
 
-    public MusicLibrary(string directory)
+    public MusicLibrary(string directory) : this(Discover(directory)) { }
+
+    internal static List<string> Discover(string directory)
     {
         try
         {
-            tracks = Directory.Exists(directory) ? Discover(directory) : [];
+            if (!Directory.Exists(directory)) return [];
+            return Directory.GetFiles(directory)
+                .Where(path => Path.GetExtension(path).ToLowerInvariant() is ".mp3" or ".ogg" or ".wav").ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            tracks = [];
+            return [];
         }
     }
-
-    internal static List<string> Discover(string directory) => Directory.GetFiles(directory)
-        .Where(path => Path.GetExtension(path).ToLowerInvariant() is ".mp3" or ".ogg" or ".wav").ToList();
 
     public string? Next()
     {

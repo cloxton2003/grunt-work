@@ -108,6 +108,22 @@ public sealed class VoiceProjectTests : IDisposable
     }
 
     [Fact]
+    public void IdenticalPreCommercialTakesAreNotReused()
+    {
+        var project = Project;
+        project.Save(Brick, project.Load(Brick) with { Voice = Steve });
+        var take = project.Plan([Brick], VoiceMoment.Selection).First();
+        string legacyFolder = take.Cue.Folder(Path.Combine(folder.FullName, "Generated"));
+        Directory.CreateDirectory(legacyFolder);
+        string legacy = Path.Combine(legacyFolder, Path.GetFileName(take.Path));
+        File.WriteAllText(legacy, "old recording");
+
+        var planned = Assert.Single(project.Plan([Brick], VoiceMoment.Selection, take.Text));
+        Assert.False(planned.Cached);
+        Assert.NotEqual(legacy, planned.Path);
+    }
+
+    [Fact]
     public async Task NewTakesAppendToDefaultsPreserveLevelsAndResumeWithoutRebilling()
     {
         var project = Project;
@@ -234,10 +250,8 @@ public sealed class VoiceProjectTests : IDisposable
     }
 
     private static HttpResponseMessage Json(string content) => new() { Content = new StringContent(content) };
-    private static HttpResponseMessage Clip() => new()
-    {
-        Content = new ByteArrayContent(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "test-voice.mp3")))
-    };
+
+    private static HttpResponseMessage Clip() => new() { Content = new ByteArrayContent(TestAudio.Mp3()) };
 
     private sealed class SampleHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {

@@ -5,34 +5,61 @@ namespace GruntWork.Game;
 
 internal sealed partial class Foley : IDisposable
 {
-    partial void AdjustGain(SoundEffect effect, ref float gain);
+    private readonly Dictionary<SoundEffect, float> levels = [];
     private readonly Dictionary<Sound, SoundEffect> sounds = [];
     private readonly Dictionary<Item, SoundEffect> calls = [];
+    private readonly Dictionary<Slot, SoundEffect> menuClips = [];
+    private readonly MenuChant chant;
     private readonly int[] delay = new int[Enum.GetValues<Sound>().Length];
     private SoundEffect? payday;
     private bool silent;
-    public Foley()
+
+    public Foley(Func<Slot, AudioSource> resolve)
     {
         try
         {
-            payday = Chimes();
-            string warning = Path.Combine(AppContext.BaseDirectory, "Calls", "WaveStart.wav");
+            payday = Load(Slot.Reward, Chimes);
+            foreach (var slot in Slot.MenuMoves)
+            {
+                if (Load(slot) is { } clip) menuClips.Add(slot, clip);
+            }
             foreach (var cue in Enum.GetValues<Sound>())
-                sounds.Add(cue, cue switch
-                {
-                    Sound.WaveStart when File.Exists(warning) => SoundEffect.FromFile(warning),
-                    Sound.WaveStart or Sound.Horn => WarHorn(),
-                    _ => StationSounds.Create(cue) ?? Synthesize(cue)
-                });
+            {
+                if (Load(Slot.Effect(cue), () => BuiltIn(cue)) is { } effect)
+                    sounds.Add(cue, effect);
+            }
             foreach (var item in Enum.GetValues<Item>())
             {
-                string path = Path.Combine(AppContext.BaseDirectory, "Calls", item + ".wav");
-                if (File.Exists(path)) calls.Add(item, SoundEffect.FromFile(path));
+                if (item == Item.None) continue;
+                if (Load(Slot.Call(item)) is { } clip) calls.Add(item, clip);
             }
         }
         catch (Exception ex) when (ex is NoAudioHardwareException or InvalidOperationException or TypeInitializationException)
         { silent = true; }
+        chant = new(slot => menuClips.TryGetValue(slot, out var clip) && levels[clip] > 0);
+
+        SoundEffect? Load(Slot slot, Func<SoundEffect>? fallback = null)
+        {
+            var source = resolve(slot);
+            SoundEffect? effect = null;
+            if (source.Files is [var path])
+            {
+                try { effect = SoundEffect.FromFile(path); }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    // One bad override must not silence the rest of the game.
+                    System.Diagnostics.Debug.WriteLine(ex);
+                }
+            }
+            effect ??= fallback?.Invoke();
+            if (effect != null) levels.Add(effect, source.Gain);
+            return effect;
+        }
     }
+
+    private static SoundEffect BuiltIn(Sound cue) => cue is Sound.WaveStart or Sound.Horn
+        ? WarHorn() : StationSounds.Create(cue) ?? Synthesize(cue);
+
     public void Step()
     {
         for (int i = 0; i < delay.Length; i++) if (delay[i] > 0) delay[i]--;
@@ -55,7 +82,7 @@ internal sealed partial class Foley : IDisposable
 
     private bool PlayEffect(SoundEffect effect, Preferences settings, float pitch, float pan, float gain = .065f)
     {
-        AdjustGain(effect, ref gain);
+        gain *= levels[effect];
         if (gain == 0) return false;
         try { return effect.Play(settings.Volume * gain, pitch, pan); }
         catch (InstancePlayLimitException) { return false; }
@@ -64,6 +91,13 @@ internal sealed partial class Foley : IDisposable
     }
 
     private const int rate = 22050;
+
+    public void UpdateMenu(Session session)
+    {
+        var settings = session.Settings;
+        if (chant.Step(session.Page, session.Cursor) is Slot slot && !silent && !settings.Quiet && settings.Volume > 0)
+            PlayEffect(menuClips[slot], settings, 0, 0);
+    }
 
     public void Reward(Preferences settings)
     {
@@ -155,6 +189,7 @@ internal sealed partial class Foley : IDisposable
     public void Dispose()
     {
         payday?.Dispose();
+        foreach (var clip in menuClips.Values) clip.Dispose();
         foreach (var effect in sounds.Values) effect.Dispose();
         foreach (var clip in calls.Values) clip.Dispose();
     }
