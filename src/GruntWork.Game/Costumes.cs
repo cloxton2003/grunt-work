@@ -41,21 +41,24 @@ internal static class Costumes
             var pigment = Skin[skin].ToVector3();
             for (int i = 0; i < pixels.Length; i++)
             {
-                var c = pixels[i];
-                // The portrait sheet uses chartreuse skin, slightly yellower than the arms.
-                // Exclude warm gold, hair and ivory; retain the original ink and highlights.
-                float saturation = c.G * .78f - c.B;
-                // Noses and cheeks are painted warmer than the rest of the skin.
-                int x = i % source.Width % FaceSize, y = i / source.Width % FaceSize;
-                float edge = Math.Min(69 - Math.Abs(x - 96), 42 - Math.Abs(y - 100));
-                float warmth = 1.27f + .21f * Math.Clamp(edge / 18, 0, 1);
-                float strength = Math.Clamp(Math.Min(saturation, c.G * warmth - c.R) / 21, 0, 1);
-                var wash = new Color(new Vector4(pigment * (c.G / 193f), c.A / 255f));
-                dyed[i] = Color.Lerp(c, wash, strength);
+                dyed[i] = DyeFace(pixels[i], pigment, i % source.Width % FaceSize, i / source.Width % FaceSize);
             }
             sheets[skin] = ink.Sheet(source.Width, source.Height, dyed);
         }
         return sheets;
+    }
+
+    public static Color DyeFace(Color c, Vector3 pigment, int x, int y)
+    {
+        // The portrait sheet uses chartreuse skin, slightly yellower than the arms.
+        // Exclude warm gold, hair and ivory; retain the original ink and highlights.
+        float saturation = c.G * .78f - c.B;
+        // Noses and cheeks are painted warmer than the rest of the skin.
+        float edge = Math.Min(69 - Math.Abs(x - 96), 42 - Math.Abs(y - 100));
+        float warmth = 1.27f + .21f * Math.Clamp(edge / 18, 0, 1);
+        float strength = Math.Clamp(Math.Min(saturation, c.G * warmth - c.R) / 21, 0, 1);
+        var wash = new Color(new Vector4(pigment * (c.G / 193f), c.A / 255f));
+        return Color.Lerp(c, wash, strength);
     }
 
     public static Texture2D Create(Ink ink, Texture2D crew)

@@ -51,7 +51,11 @@ internal sealed class VoiceProject(string mixPath, LocalMix mix, string gameRoot
         File.Move(file.FullName + ".tmp", file.FullName, true);
     }
 
-    public List<Take> Plan(IEnumerable<Recruit> recruits, VoiceMoment? moment)
+    public static IEnumerable<string> Lines(string script) =>
+        script.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal);
+
+    public List<Take> Plan(IEnumerable<Recruit> recruits, VoiceMoment? moment, string? onlyLine = null)
     {
         var plan = new List<Take>();
         foreach (var recruit in recruits)
@@ -62,9 +66,9 @@ internal sealed class VoiceProject(string mixPath, LocalMix mix, string gameRoot
             {
                 if (moment != null && cue.Moment != moment) continue;
                 var script = profile.Scripts[cue.Moment];
-                var lines = script.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                foreach (string line in lines.Distinct(StringComparer.Ordinal))
+                foreach (string line in Lines(script))
                 {
+                    if (onlyLine != null && line != onlyLine) continue;
                     // A stable name makes a partially completed batch resumable without a second ledger.
                     string identity = $"{voice.Id}\n{profile.Model}\n{line}";
                     string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..16];

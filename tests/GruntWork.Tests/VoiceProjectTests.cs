@@ -38,6 +38,58 @@ public sealed class VoiceProjectTests : IDisposable
     }
 
     [Fact]
+    public async Task ExamplesUseAnUnauthenticatedGetAndNeverFallBackToSynthesis()
+    {
+        using var api = new HttpClient(new FakeHandler(_ => Json("""
+            {"voices":[
+              {"voice_id":"one","name":"Oak","labels":{"description":"deep, booming"},"preview_url":"https://cdn.example.com/oak.mp3"},
+              {"voice_id":"two","name":"Birch","preview_url":"http://invalid.example.com/example.mp3"},
+              {"voice_id":"three","name":"Rose","description":"sweet, playful"}
+            ]}
+            """)));
+        var voices = await new ElevenLabs(api, "test-key").ListVoices(default);
+        var oak = voices.Single(v => v.Name == "Oak");
+        Assert.Same(oak, CastingSuggestion.For(Brick, voices).Voice);
+        Assert.Same(Steve, CastingSuggestion.For(Brick, [oak, Steve]).Voice);
+        Assert.Equal("Rose", CastingSuggestion.For(Roster.All.Single(r => r.Talent == Talent.Cute), voices).Voice?.Name);
+        Assert.All(Roster.All, recruit =>
+        {
+            var offline = CastingSuggestion.For(recruit, []);
+            Assert.NotEmpty(offline.Style);
+            Assert.Null(offline.Voice);
+        });
+        Project.Save(Brick, Project.Load(Brick) with { Voice = oak });
+        Assert.Equal(new CastingVoice("one", "Oak"), Project.Load(Brick).Voice);
+
+        int requests = 0;
+        using var samples = new HttpClient(new SampleHandler(request =>
+        {
+            requests++;
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal("https://cdn.example.com/oak.mp3", request.RequestUri?.AbsoluteUri);
+            Assert.False(request.Headers.Contains("xi-api-key"));
+            return Clip();
+        }));
+        Assert.NotEmpty(await ElevenLabs.DownloadExample(samples, oak, default));
+        foreach (var voice in voices.Where(v => v != oak))
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ElevenLabs.DownloadExample(samples, voice, default));
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public void SingleLineReviewNeverIncludesOtherRowsOrMoments()
+    {
+        var profile = Project.Load(Brick) with { Voice = Steve };
+        profile.Scripts[VoiceMoment.Selection] = "First\r\n Second \nSecond";
+        profile.Scripts[VoiceMoment.Victory] = "Second";
+        Project.Save(Brick, profile);
+        var take = Assert.Single(Project.Plan([Brick], VoiceMoment.Selection, "Second"));
+        Assert.Equal("Second", take.Text);
+        Assert.Equal(VoiceMoment.Selection, take.Cue.Moment);
+        Assert.Empty(Project.Plan([Brick], VoiceMoment.Selection, "Removed"));
+    }
+
+    [Fact]
     public async Task VoiceLookupUsesAuthenticatedPagesAndPreservesDistinctIdsWithTheSameName()
     {
         int pages = 0;
@@ -186,6 +238,12 @@ public sealed class VoiceProjectTests : IDisposable
     {
         Content = new ByteArrayContent(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "test-voice.mp3")))
     };
+
+    private sealed class SampleHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(respond(request));
+    }
 
     private sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {

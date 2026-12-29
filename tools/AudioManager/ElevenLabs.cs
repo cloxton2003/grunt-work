@@ -8,6 +8,10 @@ namespace GruntWork.Game;
 
 internal sealed record CastingVoice([property: JsonPropertyName("voice_id")] string Id, string Name)
 {
+    // Account metadata is transient, not part of a saved casting assignment.
+    [JsonIgnore] public Uri? Example { get; init; }
+    [JsonIgnore] public string Traits { get; init; } = "";
+
     [JsonIgnore]
     public bool Valid => !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(Id) &&
         Id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
@@ -19,7 +23,19 @@ internal sealed class ElevenLabs(HttpClient http, string key)
 {
     private const string Api = "https://api.elevenlabs.io";
 
-    private sealed record PageResult(CastingVoice[] Voices,
+    private sealed record AccountVoice([property: JsonPropertyName("voice_id")] string Id, string Name,
+        [property: JsonPropertyName("preview_url")] string? PreviewUrl,
+        Dictionary<string, string?>? Labels, string? Description)
+    {
+        public CastingVoice ToVoice() => new(Id, Name)
+        {
+            Example = Uri.TryCreate(PreviewUrl, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
+                ? url : null,
+            Traits = Description + " " + (Labels == null ? "" : string.Join(" ", Labels.Values))
+        };
+    }
+
+    private sealed record PageResult(AccountVoice[] Voices,
         [property: JsonPropertyName("has_more")] bool HasMore,
         [property: JsonPropertyName("next_page_token")] string? NextPageToken);
 
@@ -34,15 +50,28 @@ internal sealed class ElevenLabs(HttpClient http, string key)
             using var request = new HttpRequestMessage(HttpMethod.Get, next);
             using var response = await Send(request, cancellation);
             var page = await response.Content.ReadFromJsonAsync<PageResult>(cancellation);
-            if (page?.Voices == null || page.Voices.Any(voice => voice is not { Valid: true }))
+            if (page?.Voices == null || page.Voices.Any(voice => voice == null))
                 throw new InvalidDataException("ElevenLabs returned an invalid voice list.");
-            voices.AddRange(page.Voices);
+            foreach (var entry in page.Voices)
+            {
+                var voice = entry.ToVoice();
+                if (!voice.Valid) throw new InvalidDataException("ElevenLabs returned an invalid voice.");
+                voices.Add(voice);
+            }
             if (!page.HasMore) break;
             if (string.IsNullOrWhiteSpace(page.NextPageToken) || !tokens.Add(page.NextPageToken))
                 throw new InvalidDataException("Could not finish loading the ElevenLabs voice list.");
             next = url + "&next_page_token=" + Uri.EscapeDataString(page.NextPageToken);
         }
         return voices.DistinctBy(voice => voice.Id).OrderBy(voice => voice.Name).ToArray();
+    }
+
+    public static async Task<byte[]> DownloadExample(HttpClient client, CastingVoice voice, CancellationToken cancellation)
+    {
+        if (voice.Example is not { Scheme: "https" } url)
+            throw new InvalidOperationException("No example is available for this voice.");
+        // Examples live on a public CDN. Never use the authenticated Send path here.
+        return await client.GetByteArrayAsync(url, cancellation);
     }
 
     public async Task<byte[]> Speak(CastingVoice voice, string model, string text, CancellationToken cancellation)

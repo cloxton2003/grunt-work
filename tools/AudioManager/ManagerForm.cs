@@ -13,7 +13,9 @@ internal sealed class ManagerForm : Form
     private readonly Button studio = new() { Text = "ElevenLabs…", Visible = false };
     private readonly Label profile = new() { Visible = false, AutoEllipsis = true, UseMnemonic = false };
     private readonly ComboBox buses = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Channel" };
-    private readonly ComboBox characters = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Character", Visible = false };
+    private readonly RecruitPortraits portraits = new();
+    private Recruit recruit = Roster.All[0];
+    private readonly Button characters = new() { Visible = false, TextImageRelation = TextImageRelation.ImageBeforeText };
     private readonly ListBox slots = new() { AccessibleName = "Scene or cue" };
     private readonly ListBox files = new() { HorizontalScrollbar = true, AccessibleName = "Audio files" };
     private readonly Label source = new() { AutoEllipsis = true };
@@ -45,9 +47,9 @@ internal sealed class ManagerForm : Form
         var bottom = AnchorStyles.Bottom | AnchorStyles.Left;
         Place(new Label { Text = "LOCAL MIX    /    Changes apply only to the game launched here." }, 20, 18, 810, 27, right);
         Place(buses, 20, 58, 210, 32);
-        Place(characters, 20, 100, 210, 32);
+        Place(characters, 20, 100, 210, 74).Click += (_, _) => Attempt(ChooseRecruit);
         Place(slots, 20, 100, 210, 340, stretch & ~AnchorStyles.Right);
-        Place(profile, 20, 254, 210, 186, stretch & ~AnchorStyles.Right);
+        Place(profile, 20, 282, 210, 158, stretch & ~AnchorStyles.Right);
         Place(source, 252, 60, 585, 30, right);
         Place(files, 252, 100, 585, 180, stretch);
         Place(add, 252, 285, 120, 36, bottom);
@@ -64,9 +66,6 @@ internal sealed class ManagerForm : Form
         Place(status, 20, 450, 817, 55, bottom | AnchorStyles.Right);
         status.Text = "Edits save automatically. Play one file per channel together. Relaunch the test game after edits.";
 
-        characters.DisplayMember = nameof(Recruit.Name);
-        characters.DataSource = Roster.All;
-        characters.SelectedIndexChanged += (_, _) => RefreshSlots();
         buses.SelectedIndexChanged += (_, _) => RefreshSlots();
         slots.SelectedIndexChanged += (_, _) => { if (slots.SelectedItem != null) RefreshSlot(); };
         files.SelectedIndexChanged += (_, _) => ShowSource();
@@ -107,21 +106,32 @@ internal sealed class ManagerForm : Form
         characters.Visible = studio.Visible = profile.Visible = voices;
         slots.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         if (!voices) slots.Anchor |= AnchorStyles.Bottom;
-        int top = voices ? characters.Top + (characters.Top - buses.Top) : characters.Top;
+        int top = voices ? characters.Bottom + 6 : characters.Top;
         slots.SetBounds(slots.Left, top, slots.Width, (voices ? profile.Top : status.Top) - top - 10);
-        slots.DataSource = voices && characters.SelectedItem is Recruit character
-            ? VoiceCue.For(character).Select(Slot.Voice).ToList()
+        slots.DataSource = voices
+            ? VoiceCue.For(recruit).Select(Slot.Voice).ToList()
             : Slot.All(bus).ToList();
         if (voices) ShowProfile();
     }
 
+    private void ChooseRecruit()
+    {
+        using var picker = new RecruitPicker(recruit, portraits, account.Voices);
+        if (picker.ShowDialog(this) != DialogResult.OK) return;
+        Stop(Bus.Voices);
+        recruit = picker.Selected;
+        RefreshSlots();
+    }
+
     private void ShowProfile()
     {
-        if (characters.SelectedItem is not Recruit recruit) return;
+        characters.Text = $"{recruit.Name}\nChoose recruit…";
         try
         {
+            characters.Image = portraits.For(recruit);
             var saved = voiceProject.Load(recruit);
-            profile.Text = $"ElevenLabs: {saved.Voice?.Name ?? "Not assigned"}\r\n\r\n{saved.Notes}";
+            var suggestion = CastingSuggestion.For(recruit, account.Voices);
+            profile.Text = $"Suggested: {suggestion.Label}\r\nAssigned: {saved.Voice?.Name ?? "None"}\r\n\r\n{saved.Notes}";
         }
         catch (Exception ex) { profile.Text = $"Cannot load voice profile: {ex.Message}"; }
     }
@@ -130,7 +140,7 @@ internal sealed class ManagerForm : Form
     {
         if (Selected.Cue is not VoiceCue cue) return;
         Stop(Bus.Voices);
-        using var dialog = new VoiceStudio(cue, voiceProject, account);
+        using var dialog = new VoiceStudio(cue, voiceProject, account, portraits.For(recruit));
         dialog.ShowDialog(this);
         ShowProfile();
         RefreshSlot();
@@ -267,6 +277,7 @@ internal sealed class ManagerForm : Form
         {
             StopAll();
             timer.Dispose();
+            portraits.Dispose();
             foley?.Dispose();
         }
         base.Dispose(disposing);

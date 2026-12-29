@@ -7,7 +7,7 @@ namespace GruntWork.Game;
 // Stream compressed music through the same MonoGame mixer as the effects.
 internal sealed class MusicTrack : IDisposable
 {
-    private readonly FileStream file;
+    private readonly Stream file;
     private SoundEffect? wave;
     private SoundEffectInstance voice;
     private DynamicSoundEffectInstance? stream;
@@ -22,10 +22,12 @@ internal sealed class MusicTrack : IDisposable
     public float Gain { get; private set; }
     public float Remaining => ended ? bufferedSeconds : float.PositiveInfinity;
 
-    public MusicTrack(string path)
+    public MusicTrack(string path) : this(path, File.OpenRead(path)) { }
+
+    public MusicTrack(string path, Stream file)
     {
         Path = path;
-        file = File.OpenRead(path);
+        this.file = file;
         try
         {
             switch (System.IO.Path.GetExtension(path).ToLowerInvariant())
