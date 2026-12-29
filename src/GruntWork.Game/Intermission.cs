@@ -5,16 +5,10 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
-    private void Badge(bool vote, int index, int x, int y)
+    private void PerkBadge(int index, int x, int y)
     {
         d.Oval(x, y, 30, 30, Black);
-        var item = vote ? (Fortress)index switch
-        {
-            Fortress.Gate => Item.Kit,
-            Fortress.Magazine => Item.Arrows,
-            Fortress.Chute => Item.Ore,
-            _ => Item.Iron
-        } : (Perk)index switch
+        var item = (Perk)index switch
         {
             Perk.Lumber => Item.Log,
             Perk.Vein => Item.Ore,
@@ -43,9 +37,7 @@ internal sealed partial class Picture
 
     private void Choices(Siege world)
     {
-        bool vote = game.Page == Page.Vote;
-        if (vote) d.Label("FORTRESS VOTE", 640, 29, 5, Gold);
-        else Payday(40, 1200 - game.ChoiceTicks);
+        Payday(40, 1200 - game.ChoiceTicks);
         d.Panel(42, 78, 1196, 68);
         d.Text($"NEXT  {world.Wave + 1}", 134, 102, 3);
         var next = world.PlanFor(world.Wave + 1);
@@ -75,6 +67,8 @@ internal sealed partial class Picture
             d.Mark(n, x + 28, y + 23);
             d.Text($"P{n + 1}", x + 70, y + 14, 3, color);
             if (w.Seat == game.Team.Captain) d.Text("CAPTAIN", x + 155, y + 17, 2, Gold);
+            int remaining = world.PickTarget - w.Picks;
+            if (remaining > 1 && hand != null) d.Label($"+{remaining}", x + width - 47, y + 16, 2, Lime);
             if (locked) d.Text("READY", x + width - 105, y + 14, 3, Teal);
             else Icon(KeysFor(w.Seat.Device).Confirm, x + width - 105, y + 24);
             if (hand == null) { DrawRecruit(w.Seat, x + width / 2, y + 190, 15); continue; }
@@ -82,16 +76,15 @@ internal sealed partial class Picture
             for (int j = 0; j < hand.Options.Length; j++)
             {
                 int i = hand.Options[j], u = x + 9 + cw * j + cw / 2;
-                var upgrade = vote ? Catalog.Forts[i] : Catalog.Perks[i];
+                var upgrade = Catalog.Perks[i];
                 bool active = hand.Cursor == j;
                 d.Panel(u - cw / 2, y + 43, cw - 2, 173, active ? Cream : Slate, active ? color : 0x404b47);
-                Badge(vote, i, u, y + 82);
+                PerkBadge(i, u, y + 82);
                 uint ink = active ? Black : Cream;
                 var words = upgrade.Name.Split(' ');
                 for (int k = 0; k < words.Length; k++) d.Text(words[k], u, y + 117 + 17 * k, 2, ink, true, cw - 23);
                 d.Text(upgrade.Benefit, u, y + 158, 2, ink, true, cw - 23);
                 d.Text(upgrade.Detail, u, y + 181, 2, active ? Black : Gold, true, cw - 23);
-                if (vote && active) d.Mark(n, u + 32, y + 66, 10);
             }
         }
         Prompt(Glyph.Horizontal, "PICK", 300);

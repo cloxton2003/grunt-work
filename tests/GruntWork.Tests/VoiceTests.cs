@@ -73,7 +73,7 @@ public class VoiceTests
         var game = new Session(new(), seed: 19);
         var demo = new Playback(full: true);
         var voices = new VoiceDirector(_ => true);
-        int upgrades = 0, wins = 0, chatter = 0;
+        int rounds = 0, upgrades = 0, wins = 0, chatter = 0;
         for (int tick = 0; tick < 100000 && game.Page != Page.Results; tick++)
         {
             var before = game.Page;
@@ -88,6 +88,7 @@ public class VoiceTests
                 Assert.True(clock >= 34 * Siege.TickRate);
                 chatter++;
             }
+            if (before == Page.Yard && game.Page == Page.Cards) rounds++;
             if (cue?.Moment == VoiceMoment.LevelUp)
             {
                 Assert.Equal(Page.Cards, game.Page);
@@ -101,7 +102,8 @@ public class VoiceTests
             }
         }
         Assert.True(chatter > 0);
-        Assert.Equal(19, upgrades);
+        Assert.True(rounds > 0);
+        Assert.Equal(rounds, upgrades);
         Assert.Equal(1, wins);
         Assert.Null(voices.Step(game, Page.Results, false, false));
     }

@@ -9,7 +9,7 @@ internal sealed partial class Picture
 {
     private readonly Ink d;
     private readonly Session game;
-    private readonly Texture2D backdrop, canyon, caravan, keep, stations, workshop, docks, oilLift, tools, crew, outfits;
+    private readonly Texture2D backdrop, canyon, caravan, boar, keep, stations, workshop, docks, oilLift, tools, crew, outfits;
     private readonly Texture2D tavern, tavernPanels, tankard, frostfang, bogkeep;
     private readonly Texture2D[] faces;
     private int time;
@@ -27,8 +27,9 @@ internal sealed partial class Picture
         frostfang = d.Load("frostfang");
         bogkeep = d.Load("bogkeep");
         stations = d.LoadSheet("stations");
-        canyon = d.Load("canyon");
-        caravan = d.LoadSheet("caravan");
+        canyon = d.Load("pass");
+        caravan = d.LoadSheet("expedition");
+        boar = d.LoadSheet("boar");
         workshop = d.LoadSheet("workshop");
         docks = d.LoadSheet("docks");
         oilLift = d.LoadSheet("oil-lift");
@@ -123,7 +124,7 @@ internal sealed partial class Picture
             case Page.Yard when game.World is Siege siege:
                 Yard(siege);
                 break;
-            case Page.Cards or Page.Vote when game.World is Siege world:
+            case Page.Cards when game.World is Siege world:
                 Choices(world);
                 break;
             case Page.Results when game.World is Siege result:
@@ -150,6 +151,7 @@ internal sealed partial class Picture
             d.Text(">", 228, y - 10, 3, Gold);
             Goods(r.Product, 283, y, 20);
         }
+        d.Text("EXTRA STOCK EARNS XP", 200, 533, 2, Teal, max: 266);
         d.Panel(926, 188, 309, 380);
         ConfirmPrompt("THROW", 1080, 225);
         string[] lines = ["STOP TO TAKE", "WALK TO DROP", "AUTO CRAFT", "STOP TO SWAP", "WELL > FIRE", "STOP TO FIX"];

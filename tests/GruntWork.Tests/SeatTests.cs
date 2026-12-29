@@ -237,6 +237,7 @@ public class SeatTests
         var world = Assert.IsType<Siege>(game.World);
         for (int wave = 1; wave <= 2; wave++)
         {
+            world.Reserve[(int)Item.Log] = world.ExperienceRequired + 1;
             // Isolate menu transitions from combat. The separate playthrough never stages ammo.
             while (game.Page == Page.Yard)
             {
@@ -265,8 +266,7 @@ public class SeatTests
         Assert.Equal(3, hands.Select(h => h.Cursor).Distinct().Count());
         Assert.Single(game.Hands);
         game.Tick(devices);
-        Press(5);
-        Assert.Equal(Page.Vote, game.Page);
+        Assert.Equal(Page.Cards, game.Page);
         devices = devices[..5];
         game.Tick(devices);
         game.Tick(devices);
@@ -274,7 +274,7 @@ public class SeatTests
         for (int i = 0; i < 1200; i++) game.Tick(devices);
         Assert.Equal(3, world.Wave);
         Assert.All(world.Crew, w => Assert.Equal(2, w.Picks));
-        Assert.Equal(1, world.Improvements.Sum());
+        Assert.Equal(2, world.PickTarget);
     }
     [Fact]
     public void RestartClearsPerksAndCargo()

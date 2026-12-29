@@ -22,17 +22,18 @@ Keep the **entire** `artifacts/win-x64` folder together. Open `GruntWork.exe`, o
 
 The published build runs offline. No SDK, editor, Steam account or installed font is needed. Choose **Endless** to chase a high score on one base, **Full Siege** for twenty waves on one base, or **Campaign** for the three-fortress journey.
 
-**Campaign expeditions:** Walk or throw supplies to the cart near the bottom center of the first courtyard. It holds 24 arrow bundles, six logs and six repair kits. Try eight arrow bundles for one or two players, or 14 for a larger crew. Save four logs for the next gate. After waves 5 and 10, take as long as you need to pack. Stand at the cart empty-handed and press confirm to take everyone north.
+**Campaign expeditions:** Walk or throw supplies to the cart near the bottom center of the first courtyard. It holds 24 arrow bundles, six logs and six repair kits. Try eight arrow bundles for one or two players, or 14 for a larger crew. Pack two logs for the bridge and another four for the next gate. After waves 5 and 10, take as long as you need to pack. Stand at the cart empty-handed and press confirm to take everyone north.
 
-**North Road:** Keep both lanes supplied for 40 seconds. Stop at the tail of the moving wagon for arrows, the left rail for logs or the right rail for kits. The upper right shows remaining stock. Walk arrows to an archer with two shots or fewer. Confirm at the wagon to stow unwanted cargo.
+**The Canyon Pass:** The route marker follows the wagon, not a countdown. Stop at the tail for arrows, the left rail for logs or the right rail for kits. The load shrinks as you take supplies. Walk arrows to an archer with two shots or fewer. Confirm at the wagon to stow unwanted cargo.
 
-Knights and hounds attack in packs. Crews of three or more also face shield troops, and crews of four or more get alternating flank rushes in the second half. Each raider that gets through costs the wagon 10 health.
+- **Keep moving.** On the first trip, stop by the fallen tree to chop. The crew automatically packs up to two logs. More hands chop faster. On the second trip, dodge the marked rockfalls to avoid being stunned. Enemies keep coming while you're stopped.
+- **Watch the flanks.** The guards brace against knights, hounds and, for larger crews, shield troops. A log patches one shield hit; a kit restores a whole shield. Each unblocked hit costs the wagon 10 health. Bring a kit to the center of a damaged wagon to repair it.
+- **Look for the tent.** Stop at the passing camp to scavenge up to three arrow bundles and a kit. During the cliff ambush, keep both archers firing at the lookouts.
+- **Fix the bridge.** Deliver two logs to the gap. If you've run out, stop at the scrap pile by the crossing to chop more.
 
-Logs and kits become available when there’s something to repair. A log restores one hit to a damaged barricade, a kit restores both, and even a shattered wall can be rebuilt. Watch for a ruined side section marked **+1 BLOCK** on the left after 10 seconds and the right after 20. Deliver one log or kit there to absorb the next hit in that lane before it reaches the wall or wagon. Each bonus works once.
+**Arriving at a fortress:** Survive the canyon and go straight into the new courtyard. Up to four packed logs automatically repair the gate from 40 to 100 health. If you're short, bring more logs or kits to finish the job. At 100 the gate returns to full strength. Spare supplies unload at the usual pickup stations. The cart returns when wave 10 starts so you can load it before the Troll falls.
 
-**Arriving at a fortress:** Survive the canyon and go straight into the new courtyard. Up to four packed logs automatically repair the gate from 40 to 100 health. If you're short, bring more logs or kits to finish the job. At 100 the gate returns to full strength. Spare supplies unload at the usual pickup stations. The cart returns only for packing after wave 10.
-
-**Retreat:** Losing the cart returns you to packing. Losing a forward gate sends you back one fortress to defend its last wave again. Your upgrades travel with you; replaying cleared waves doesn't grant extras. Only the starting gate's destruction ends the run in defeat.
+**Retreat:** Losing the cart returns you to packing. Losing a forward gate sends you back one fortress to defend its last wave again. Your perks and XP travel with you; replaying cleared waves doesn't grant extra XP. Only the starting gate's destruction ends the run in defeat.
 
 | Device | Move or navigate | Join or confirm | Leave or back | Ready, begin or pause |
 | --- | --- | --- | --- | --- |
@@ -58,7 +59,7 @@ Goals are checked on wave clears using the current crew's run totals. Old best w
 Drop tracks directly into any of these folders under `src/GruntWork.Game/Music/` and rebuild, or edit the same folders under `Music/` beside the executable and restart:
 
 - `menu/` — title, Hiring Hall and Controller Check
-- `gameplay/` — preparation, waves, upgrades and voting, without restarting between them
+- `gameplay/` — preparation, waves, overstock collection and perk choices, without restarting between them
 - `victory/` and `defeat/` — the corresponding results screen
 
 The build copies the music tree. At startup the desktop game scans each folder (not subfolders) for MP3, OGG Vorbis and WAV, ignoring extension case. Use mono or stereo at 44.1 or 48 kHz, preferably 16-bit PCM for WAV. MP3 and Vorbis stream; WAV loads into memory. No tracks or manifest are required. Missing or empty folders are silent; unreadable tracks are skipped. Each folder shuffles without replacement and tracks crossfade for up to 1.5 seconds. Settings saves SFX and music levels independently; Mute silences both. Phones only send input and never request browser audio playback.
@@ -132,7 +133,9 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 2. Bring logs from the chopping block to the rack. Bring ore from the minecart to the forge, then carry the blue iron bars to the rack. Stocked machines run automatically, so you can leave to collect the next load.
 3. Walk past a receiving bin to deliver. Stop briefly at a stocked pallet to take goods. A full delivery gives you a short sprint. If a destination fills, keep the excess. Settle on another stocked source to return your old stack. Reclaim returned items from their original source.
 4. From wave 2, logs and bars can also become repair kits at the right bench. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
-5. Last until the horn. Bosses have to fall even after the horn. Take a perk between waves and vote on fortress upgrades when offered. Each player picks independently. After 20 seconds the highlighted choices apply. Unassigned players can join during choices and pick missed perks. Combat upgrades reset on replay.
+5. Last until the horn. Bosses have to fall even after the horn. At the horn, spare stock flies into the crew's XP bar. Each full bar earns everyone a perk before the next wave. You can earn several picks or none. Unspent XP carries over. Each player picks independently, with the highlighted card chosen after 20 seconds. New players can join during choices and catch up. XP and perks reset on replay.
+
+**What counts as overstock?** Keep one of each ingredient per input bin and one item per pickup point, including returns. Extras earn 1 XP per log, ore, tar, iron bar or arrow bundle, and 2 XP per kit or oil. A log and an iron bar make two arrow bundles, so each bundle counts for half the batch. Carried goods, tower ammo, loaded oil and packed caravan supplies stay put. Each level costs 3 XP per player, based on the largest crew so far. At level 20, you keep all your stock.
 
 Each wave opens with “Enemies at the gate!” and a brief caption in the timer. Orcs call out at most two different supply shortages per wave, at least 20 seconds apart. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`.
 
@@ -172,11 +175,11 @@ dotnet run --project src/GruntWork.Game
 ./publish.cmd
 ```
 
-For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the first roadside repair opportunity (`grunt-Canyon.png`) and arrival in the next fortress. It also captures each secured courtyard at 2560x1440. Use `--capture --preview-cheats` for the medal board and a sample of stacked cosmetic effects. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
+For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the fallen tree (`grunt-Canyon.png`), camp, cliff ambush, bridge repair, crossing, rockslide and arrival at the next fortress. Look for `grunt-Overstock.png` and `grunt-LevelUp.png` during settlement. It also captures each secured courtyard at 2560x1440. Use `--capture --preview-cheats` for the medal board and a sample of stacked cosmetic effects. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
 
 ### Project map
 
-- `src/GruntWork.Core` contains no MonoGame dependency. Controls and Session own device snapshots, bindings and screen transitions. Siege is split between Workshop and Combat. Catalog defines waves and upgrade data. Choices handles independent picks, timeouts and ties. Preferences contains versioned data and SaveFile handles atomic replacement and backup recovery.
+- `src/GruntWork.Core` contains no MonoGame dependency. Controls and Session own device snapshots, bindings and screen transitions. Siege is split between Workshop and Combat. Catalog defines waves and upgrade data. Overstock converts spare inventory to shared XP. Choices handles independent perk picks, catch-up and timeouts. Preferences contains versioned data and SaveFile handles atomic replacement and backup recovery.
 - `src/GruntWork.Game` owns the host (54 Hz in the yard and 60 Hz in menus), hardware polling, save location and aspect-preserving 1280 by 720 layout. Ink renders to a 2560 by 1440 surface and filters the drawings at smaller sizes. Picture and its partial files draw the menus, terrain, characters, machines and effects. Costumes builds the skin and coat palettes at load time. Foley creates PCM sounds locally.
 - `src/GruntWork.Game/Art` ships beside the executable. Keep this folder intact. See [illustration sources](tools/Illustrations.md) for the scene and sprite sheets. Lettering uses bundled glyph atlases from [Alegreya SC Black](https://github.com/google/fonts/tree/main/ofl/alegreyasc) and [Alegreya Sans ExtraBold](https://github.com/google/fonts/tree/main/ofl/alegreyasans). To regenerate them, place the two TTFs listed in `tools/Lettering.ps1` in `artifacts` and run the script in Windows PowerShell. Normal builds use the checked-in atlases.
 - `tests/GruntWork.Tests` exercises the real core without graphics. The graphical capture and tests share the Playback input script. SoloTests runs another route with a single keyboard seat. See PROGRESS.md for evidence and limitations.

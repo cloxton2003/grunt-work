@@ -47,13 +47,6 @@ internal sealed partial class Picture
             for (int i = -2; i <= 2; i++)
                 d.Oval(x + i * 27, y + i * i * 9 - 20, 14, 10, Slate);
         }
-        for (int i = 0; i < world.Fort(Fortress.Gate); i++)
-        {
-            int y = 149 + i * 17;
-            d.Rod(586, y, 694, y, 7, Slate);
-            d.Oval(591, y, 3, 3, Gold);
-            d.Oval(689, y, 3, 3, Gold);
-        }
         GateSplinters(world);
         YardBand(world);
         DrawWell(world);
@@ -93,18 +86,6 @@ internal sealed partial class Picture
         foreach (var (tick, unit) in world.Approaching)
             EnemyArt(world.Map, unit, (tick - world.Clock) / (float)Siege.TickRate);
         foreach (var enemy in world.Enemies.OrderBy(e => e.Distance)) EnemyArt(world.Map, enemy);
-        if (world.Fort(Fortress.Chute) > 0)
-        {
-            var mine = world.Pads.First(p => p.Job == Job.Gather && p.Item == Item.Ore);
-            var bin = world.Pads.First(p => p.Job == Job.Input && p.Item == Item.Ore);
-            int source = (int)mine.At.X + mine.Inward * 60;
-            int destination = (int)bin.At.X - mine.Inward * 32;
-            int y = (int)bin.At.Y - 6;
-            d.YardAnchor(source, y, 1);
-            d.Rod(source, y, destination, y, 16, 0x57352b);
-            int travel = Math.Max(0, world.ChuteTimer - 480) * (destination - source) / 120;
-            Goods(Item.Ore, source + travel, y, 14);
-        }
         if (!world.Rebuilding && world.Wave == 1 && world.Clock < 0 && world.Crew.All(w => w.Delivered == 0))
         {
             int frame = game.Settings.ReducedMotion ? 56 : (world.Clock + 600) % 172;
@@ -130,6 +111,18 @@ internal sealed partial class Picture
         d.End();
         d.Begin();
         DrawEffects();
+        if (game.Tally is { } tally)
+        {
+            CollectStock(world, tally);
+            return;
+        }
+        if (!world.Practice && !world.Packing && !world.Rebuilding && world.RetreatDestination == null)
+        {
+            if (world.Endless && world.Clock < 0 && world.Wave > world.LastWave && game.Earned != Cheat.None)
+                d.Label(EarnedText(), 640, 34, 3, Lime, 620);
+            else if (!world.Cheats.HasFlag(Cheat.SuperGrunts))
+                ExperienceBar(HudBarY, world.PickTarget + 1, world.Experience, world.ExperienceRequired, world.MaxLevel, HudBarWidth);
+        }
         DrawBombardment(world);
         DrawCall();
         foreach (var flight in world.Throws)
@@ -163,7 +156,7 @@ internal sealed partial class Picture
         else if (world.Packing)
         {
             d.Panel(415, 96, 450, 50);
-            d.Text($"STOCK CART / {Siege.RebuildLogs} LOGS REPAIR THE GATE", 640, 112, 3, Gold, max: 424);
+            d.Text($"PACK {Expedition.BridgeCost} LOGS FOR BRIDGE / {Siege.RebuildLogs} FOR GATE", 640, 112, 3, Gold, max: 424);
         }
         else if (world.Practice && world.TutorialHint is string hint)
         {
@@ -201,8 +194,6 @@ internal sealed partial class Picture
         {
             heading = $"WAVE {world.Wave}";
             detail = $"SCORE {world.Score} / " + (game.Ranked ? $"BEST {game.Settings.Record(world.Relaxed)}" : "UNRANKED");
-            if (world.Clock < 0 && world.Wave > Catalog.Waves.Length && game.Earned != Cheat.None)
-                d.Label(EarnedText(), 640, 34, 3, Lime, 620);
         }
         if (world.Campaign)
         {
@@ -217,7 +208,7 @@ internal sealed partial class Picture
         string title = world.Clock < 0 ? "PREP" : left > 0 ? "HOLD" : "FURY";
         const int rate = Workshop.YardTicksPerSecond;
         bool warning = world.Clock is >= 0 and < 2 * rate;
-        string timer = world.Rebuilding ? $"REBUILD {world.Health}/{Siege.RebuildTarget}" :
+        string timer = world.Cleared ? "CLEAR!" : world.Rebuilding ? $"REBUILD {world.Health}/{Siege.RebuildTarget}" :
             $"{title} {Math.Max(0, (left + rate - 1) / rate)}";
         if (world.Packing) timer = $"TO {world.Destination}".ToUpperInvariant();
         d.Text(timer, 1122, warning ? 34 : 44, 3, left < 10 * rate ? Gold : Cream, max: 218);
@@ -237,8 +228,6 @@ internal sealed partial class Picture
         int recoil = game.Settings.ReducedMotion ? 0 : tower.Recoil;
         int archer = x + tower.Side * recoil / 2;
         if (!tower.Building.Damaged && tower.Ammo == 0 && tower.Charge == 0) d.Label("AMMO!", x, 62 + Wave(3, 7), 2, Gold);
-        for (int i = 0; i < world.Fort(Fortress.Magazine); i++)
-            d.Box(x - 42 + 18 * i, 229, 13, 5, Gold);
         Shadow(archer, y, 36, 10);
         Orc(Outfit.Default(tower.Side > 0 ? 1 : 0), archer, y, 9, 0, 18, -tower.Side);
         int bow = archer - tower.Side * 26;
@@ -291,8 +280,6 @@ internal sealed partial class Picture
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
                 break;
         }
-        for (int i = 0; i < world.Fort(Fortress.Gears); i++)
-            d.Oval(x - 24 + i * 12, y + 12, 4, 4, Gold);
         StationSign(world.Map, r);
         if (m.Building.NeedsKit)
         {

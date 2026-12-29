@@ -288,15 +288,6 @@ public class RulesTests
         Assert.Equal(1, siege.Wave);
     }
     [Fact]
-    public void CaptainAndSeededTies()
-    {
-        int[] votes = [1, 1, 2, 2, 0];
-        Assert.Equal(2, Session.Winner(votes, 2, new(1)));
-        int tie = Session.Winner(votes, 0, new(22));
-        Assert.InRange(tie, 1, 2);
-        Assert.Equal(tie, Session.Winner(votes, 0, new(22)));
-    }
-    [Fact]
     public void SaveBackupAndRewards()
     {
         string root = Directory.CreateTempSubdirectory("grunt-test").FullName;

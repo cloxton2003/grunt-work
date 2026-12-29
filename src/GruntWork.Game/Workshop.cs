@@ -86,11 +86,13 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
             session.Input.Guard();
         }
         int ticks = capture && session.Page == Page.Yard && (session.World?.Wave != 4 || session.World.Clock < 600 || measured >= 361) ? 24 : 1;
-        if (capture && session.Page == Page.Yard && session.World?.Campaign == true) ticks = 120;
+        if (capture && session.Page == Page.Yard && session.World?.Campaign == true)
+            ticks = session.World.Road != null ? 16 : 120;
         for (int i = 0; i < ticks; i++)
         {
             Step();
             if (session.Page != Page.Yard) break;
+            if (capture && TallyFrame() != null) break;
         }
         TargetElapsedTime = TimeSpan.FromSeconds(1.0 / (session.Page == Page.Yard ? YardTicksPerSecond : 60));
         if (session.Settings.Windowed != windowed) Resize();
@@ -112,6 +114,12 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         {
             if (previousWorld != world) picture?.ResetEffects();
             picture?.Animate(world);
+            if (session.Tally is { } tally && !session.Settings.ReducedMotion)
+            {
+                for (int i = 0; i < tally.Pickups.Count; i++)
+                    if (tally.Age == CollectionTiming.Arrival(tally, i))
+                        audio?.Play(Sound.Pickup, session.Settings);
+            }
             if (world.Road == null && world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
             foreach (var fx in world.Events)
             {
@@ -151,6 +159,13 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         batch.End();
 
     }
+    private string? TallyFrame() => session.Tally switch
+    {
+        { Age: 45, TotalXp: > 0 } when !recorded.Contains("Overstock") => "Overstock",
+        { Age: 90 } tally when session.World?.PickTarget > tally.StartingLevel && !recorded.Contains("LevelUp") => "LevelUp",
+        _ => null
+    };
+
     private void Record(RenderTarget2D texture, SpriteBatch renderer)
     {
         frames++;
@@ -159,14 +174,30 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         if (session.Page == Page.Tavern && session.Team.Members.Count > 0) name = "TavernCrew";
         if (session.Page == Page.Yard && session.World is Siege yard)
         {
+            if (session.Tally != null)
+            {
+                if (TallyFrame() is string frame && recorded.Add(frame)) SaveFrame(texture, renderer, frame, 720);
+                return;
+            }
             if (yard.Campaign)
             {
                 if (!yard.Rebuilding && !yard.Packing && yard.Road == null && yard.Clock >= 120 &&
                     recorded.Add(yard.Map.ToString()))
                     SaveFrame(texture, renderer, yard.Map.ToString(), 1440);
-                if (yard.Road is { } road && road.Elapsed > Expedition.Duration / 4 &&
-                    road.Escorts.All(e => e.Raiders.Count >= 2) && recorded.Add("Canyon"))
-                    SaveFrame(texture, renderer, "Canyon", 1440);
+                if (yard.Road is { } road)
+                {
+                    string? scene = road.Stop switch
+                    {
+                        RoadStop.Tree when road.Work >= 2 => "Canyon",
+                        RoadStop.Bridge when road.Planks == 1 => "Bridge",
+                        _ when road.FallingRock is { Progress: > .45f } => "Rockslide",
+                        _ when road.Bridge.Y is > 550 and < 620 => "Crossing",
+                        _ when road.Distance > Expedition.Ambush + 28 && road.Escorts.All(e => e.SniperLife > 0) => "Ambush",
+                        _ when road.CampInReach && road.Camp.Y > 273 => "Camp",
+                        _ => null
+                    };
+                    if (scene != null && recorded.Add(scene)) SaveFrame(texture, renderer, scene, 1440);
+                }
                 if (yard.Rebuilding && recorded.Add("Rebuild"))
                     SaveFrame(texture, renderer, "Rebuild", 720);
                 if (yard.BaseNumber > 1 && !yard.Rebuilding && recorded.Add("Secured"))

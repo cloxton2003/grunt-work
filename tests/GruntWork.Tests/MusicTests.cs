@@ -35,7 +35,7 @@ public class MusicTests
     public void GameplayContinuesThroughIntermissionsAndOverlays()
     {
         var scene = MusicScene.Menu;
-        foreach (var page in new[] { Page.Yard, Page.Cards, Page.Vote, Page.Yard, Page.Pause, Page.Settings, Page.Recovery })
+        foreach (var page in new[] { Page.Yard, Page.Cards, Page.Yard, Page.Pause, Page.Settings, Page.Recovery })
         {
             scene = MusicLibrary.Scene(page, true, scene);
             Assert.Equal(MusicScene.Gameplay, scene);

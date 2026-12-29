@@ -115,7 +115,6 @@ public sealed partial class Siege
     public int Capacity => 6 + 2 * Math.Max(0, PeakCrew - 2);
     private int PeakCrew;
     private int turn;
-    public int ChuteTimer { get; private set; }
     private void Setup()
     {
         const int dockOffset = 66;
@@ -157,7 +156,7 @@ public sealed partial class Siege
     }
 
     public bool Active(Pad pad) => pad.Job == Job.Caravan
-        ? HasCaravan && !FinalBase && (BaseNumber == 1 || Packing)
+        ? HasCaravan && !FinalBase && (BaseNumber == 1 || EndsLeg)
         : Wave >= pad.Unlock || HasCaravan;
     public int Available(Pad pad) => Reserve[(int)pad.Item] + (pad.Machine?.Stock[(int)pad.Item] ?? 0);
     public bool Accepts(Pad pad, Item item) => Active(pad) && pad.Job switch
@@ -349,7 +348,7 @@ public sealed partial class Siege
             return;
         }
         if ((!HasCaravan && r.Wave > Wave) || m.Building.Disabled || !m.Ready || !m.Fits(Capacity)) return;
-        float rate = (Crew.Count <= 2 ? 1.55f : 1) * (1 + .32f * Fort(Fortress.Gears));
+        float rate = Crew.Count <= 2 ? 1.55f : 1;
         rate *= m.Building.Integrity / (float)Building.Full;
         if (OvertimeTicks > 0) rate *= 2;
         if (RallyTicks > 0) rate *= 1.5f;
@@ -381,11 +380,6 @@ public sealed partial class Siege
         RallyBand();
         for (int i = 0; i < Crew.Count; i++) Transfer(Crew[(i + turn) % Crew.Count]);
         turn = (turn + 1) % Crew.Count;
-        if (Fort(Fortress.Chute) > 0 && ++ChuteTimer >= 600)
-        {
-            ChuteTimer = 0;
-            if (Machines[0].Stock[(int)Item.Ore] < Capacity) Machines[0].Stock[(int)Item.Ore]++;
-        }
         foreach (var machine in Machines) Process(machine);
     }
 }

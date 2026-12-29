@@ -20,11 +20,13 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
         var input = At(Job.Input, Item.Log);
         var arrows = At(Job.Output, Item.Arrows);
         int near = arrows.X > 640 ? 1 : -1;
+        // Cross inside the near tower's drop radius only on its own supply route.
+        var crossing = new Vector2(world.Map == Keep.Bogkeep ? 800 : arrows.X, 308);
         return [
             [At(Job.Gather, Item.Log), input],
             [At(Job.Gather, Item.Ore), At(Job.Input, Item.Ore)],
             [At(Job.Output, Item.Iron), new(input.X,510), input, new(input.X,510)],
-            [arrows, new(arrows.X,308), Archer.Dock(-near), new(arrows.X,308)],
+            [arrows, crossing, Archer.Dock(-near), crossing],
             [arrows, Archer.Dock(near)]
         ];
     }
@@ -86,9 +88,39 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
         var cart = site.Pads.Single(p => p.Job == Job.Caravan).At;
         if (site.Road is { } road)
         {
-            if (worker.Count > 0 && worker.Cargo != Item.Arrows)
-                return Vector2.Distance(worker.Position, road.Cart) <= 45
-                    ? new(id, id, default, true) : Walk(road.Cart);
+            if (worker.Count > 0 && !Siege.CaravanGoods.Contains(worker.Cargo))
+                return road.AtWagon(worker.Position) ? new(id, id, default, true) : Walk(road.Cart);
+            if (seat == 2)
+            {
+                if (road.Stop == RoadStop.Tree) return Walk(road.Tree + new Vector2(78, 55));
+                if (road.Integrity < 100)
+                {
+                    if (worker.Cargo == Item.Kit) return Walk(road.Cart);
+                    if (worker.Count == 0 && site.CaravanStock(Item.Kit) > 0) return Walk(road.Supply(Item.Kit));
+                }
+                return road.Stop == RoadStop.Bridge ? new(id, id, default) : Walk(road.Cart + new Vector2(214, -12));
+            }
+            bool builder = site.Crew.Count == 1 || seat == 1;
+            if (builder && road.Stop == RoadStop.Tree) return Walk(road.Tree + new Vector2(-70, 52));
+            if (builder && road.Stop == RoadStop.Bridge)
+            {
+                if (worker.Cargo == Item.Log) return Walk(road.Bridge);
+                if (worker.Count == 0)
+                    return Walk(site.CaravanStock(Item.Log) == 0 ? road.Salvage : road.Supply(Item.Log));
+            }
+            else if (seat == 1 && road.CampInReach)
+            {
+                // Meet the passing tent a little ahead of it, then stop to search.
+                var offset = worker.Position - road.Camp;
+                if (worker.Progress > 0 || offset.Y >= 0 && offset.Length() < 55)
+                    return new(id, id, default);
+                return Walk(road.Camp + new Vector2(road.SecondLeg ? -28 : 28, 42));
+            }
+            else if (seat == 1) return Walk(road.Cart + new Vector2(-135, 12));
+
+            if (worker.Count > 0 && (worker.Cargo != Item.Arrows || builder && road.Stop == RoadStop.Bridge))
+                return road.AtWagon(worker.Position)
+                    ? new(id, id, default, road.Elapsed % 2 == 0) : Walk(road.Cart);
             var archer = road.Escorts[seat == 0 ? 0 : 1];
             if (site.Crew.Count == 1 && road.Escorts[1].Ammo < archer.Ammo)
                 archer = road.Escorts[1];
@@ -118,7 +150,7 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
             site.Pads.FirstOrDefault(p => p.Job == Job.Input && site.Accepts(p, Item.Log)) is Pad input)
             return Walk(input.At);
         if (worker.Count > 0) return Walk(cart);
-        if (site.CaravanStock(Item.Log) < Siege.RebuildLogs) return Walk(logs);
+        if (site.CaravanStock(Item.Log) < Siege.RebuildLogs + Expedition.BridgeCost) return Walk(logs);
         if (site.CaravanStock(Item.Arrows) < 14) return Walk(cart);
         return site.AtDeparture(worker) ? new(id, id, default, true) : Walk(cart);
     }
@@ -151,7 +183,7 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
             if (site.Rebuilding || site.Road != null)
             {
                 routesBySeat = null;
-                return i == 0 || site.Road != null && i == 3
+                return i == 0 || site.Road != null && i is 1 or 2 or 3
                     ? CampaignInput(site, id, i) : new(id, id, default);
             }
             if (site.Packing && i is 0 or 3) return CampaignInput(site, id, i);
@@ -185,13 +217,11 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
             checkedPause = true;
             return new(id, id, default, Start: true);
         }
-        if (session.Page is Page.Cards or Page.Vote)
+        if (session.Page == Page.Cards && session.Hands.TryGetValue(i, out var hand))
         {
-            var hand = session.Hands[i];
-            int best = session.Page == Page.Vote ? (int)Fortress.Gears : i >= 3 ? (int)Perk.Heads : (int)Perk.Boots;
-            if (seats == 1) best = session.Page == Page.Vote ? (int)Fortress.Gate : (int)Perk.Heads;
+            int best = seats == 1 || i >= 3 ? (int)Perk.Heads : (int)Perk.Boots;
             int slot = Array.IndexOf(hand.Options, best);
-            return new(id, id, frame == 8 && slot > 0 ? (slot == 1 ? Vector2.UnitX : -Vector2.UnitX) : default, frame == 24);
+            return new(id, id, frame % 24 == 8 && slot > 0 ? (slot == 1 ? Vector2.UnitX : -Vector2.UnitX) : default, frame % 24 == 0);
         }
         if (session.Page != Page.Yard || session.World == null || frame < 3) return new(id, id, default);
         var worker = session.World.Crew[i];
@@ -211,12 +241,26 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
         int role = session.World.Packing && i == 4 ? 0 : i;
         var stops = routesBySeat[role];
         int index = routes[i] % stops.Length;
-        // Gatherers can turn back as soon as the bin accepts their load.
-        if (role is 0 or 1 && index == 1 && worker.Count == 0)
+        // Hot Pocket can turn ore into iron while the miner waits at a full bin.
+        bool smelted = role == 1 && worker.Cargo == Item.Iron;
+        if (role is 0 or 1 && index == 1 && (worker.Count == 0 || smelted))
         {
             routes[i]++;
             index = 0;
         }
+        // When both couriers are waiting for the same batch, feed the emptier tower first.
+        if (role >= 3 && index == 0 && worker.Count == 0 && !session.World.Packing)
+        {
+            int side = stops[role == 3 ? 2 : 1].X < 640 ? -1 : 1;
+            if (session.World.Tower(side).Ammo > session.World.Tower(-side).Ammo + 6)
+            {
+                var wait = stops[0] + new Vector2(0, 60) - worker.Position;
+                return new(id, id, wait.Length() < 9 ? default : Vector2.Normalize(wait));
+            }
+        }
+        // Avoid unloading the fletcher's logs at the central kit bench.
+        if (role == 0 && index == 1 && session.World.Map == Keep.Bogkeep && worker.Position.X < 850)
+            return new(id, id, Vector2.Normalize(new Vector2(880, 510) - worker.Position));
         var delta = stops[index] - worker.Position;
         if (delta.Length() < 9)
         {

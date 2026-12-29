@@ -40,7 +40,7 @@ These are our playability checks, not additional Valve forms. Record the BuildID
 - [ ] Run `--capture` and `--capture --campaign` separately. Check the frames and FPS log, then play at normal speed. Scripted wins don't establish couch pacing or hardware support.
 - [ ] Have a new player learn in Practice without coaching. Finish a solo and a group Campaign through wave 20. Test both expeditions, retreat, defeat, replay, Full Siege and Endless on Standard and Relaxed.
 - [ ] Test 1, 2, 4, 5 and 6 seats. Use real pads and mixed keyboards/phones. Compare Steam Input on and off. Run the [TV and Steam Link checks](README.md#owner-checklist-for-the-tv) with the Steam install and document any four-pad limit.
-- [ ] Unplug a loaded player's controller, reclaim the seat, transfer captain, join late and vote simultaneously. Verify no stuck input, duplicated seats or lost shared supplies.
+- [ ] Unplug a loaded player's controller, reclaim the seat, transfer captain, join late and pick perks simultaneously. Verify no stuck input, duplicated seats or lost shared supplies.
 - [ ] Pair iOS and Android phones on private Wi-Fi. Test QR expiry, sleep, reconnect and firewall denial. Confirm local play still works without networking. Explain private-network access in support instructions.
 - [ ] Check TV margins, text, audio balance, muted captions, reduced motion, missing audio devices, Alt+Tab, Steam overlay, pause and return to desktop.
 - [ ] Test a fresh profile and an existing save across updates. Verify settings, unlocks, records, cheat restrictions and backup recovery using a disposable copy of [the local save](README.md#troubleshooting).

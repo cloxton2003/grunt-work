@@ -9,7 +9,8 @@ internal sealed partial class Picture
     {
         var names = Roster.Unlocks(game.RewardWave).Select(r => r.Name);
         string reward = string.Join(" + ", names);
-        string title = reward.Length > 0 ? "UNLOCKED   " + reward : "PAY DAY!";
+        string title = game.Page == Page.Cards ? "LEVEL UP!" : "PAY DAY!";
+        if (reward.Length > 0) title = "UNLOCKED   " + reward;
         if (game.Earned == Cheat.None) d.Label(title, 640, y - 16, 5, Gold, 760);
         else
         {

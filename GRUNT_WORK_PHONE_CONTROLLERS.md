@@ -17,7 +17,7 @@ One touch layout
 - Large floating stick with positive Y down, plus A, B, Start, Y (Customize), and X (Setup). Match the TV prompts. Show player number and connection status.
 - In Page.Yard, emphasize A · Throw. Support steering and tapping Throw simultaneously with separate fingers. The host already calls Toss(worker, input.Move). Never throw on stick release.
 - Refresh held input around 30 Hz. Clear on release, cancellation, or backgrounding. Neutralize stale input after 250 ms. On brief reconnect retain the device ID and require fresh input. On sustained loss remove its reading and use the existing drop or Recovery flow. Never reclaim a reassigned seat automatically.
-Keep character selection, customization, perk cards, votes and results on the TV. No mirrored mobile menus, new lobby design, public networking, or changes to game rules.
+Keep character selection, customization, perk cards and results on the TV. No mirrored mobile menus, new lobby design, public networking, or changes to game rules.
 Finish and stop
 Add focused tests for independent seats, quick taps, held movement plus one throw, stale input, and reconnect without duplicate joins. Use tests/GruntWork.Tests/SeatTests.cs as a reference. Exercise the real WebSocket path with browser or simulated clients. Check mixed play through ready, movement, throw, a perk choice, and recovery.
 dotnet test -c Release

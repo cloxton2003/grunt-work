@@ -63,6 +63,11 @@ public sealed partial class Siege
         if (shot.Kind != Missile.Boulder) return;
         Impact = site;
         ImpactTicks = TickRate * 5;
+        StunNearbyCrew(site);
+    }
+
+    private void StunNearbyCrew(Vector2 site)
+    {
         foreach (var worker in Crew)
             if (Vector2.DistanceSquared(worker.Position, site) < BlastRadius * BlastRadius)
             {

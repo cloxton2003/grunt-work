@@ -16,7 +16,6 @@ public class PlayTests(ITestOutputHelper output)
         var demo = new Playback(full, relaxed);
         HashSet<Foe> bosses = [];
         int wave = 0;
-        int votes = 0;
         for (int tick = 0; tick < 100000; tick++)
         {
             var last = game.Page;
@@ -34,14 +33,13 @@ public class PlayTests(ITestOutputHelper output)
                     }
                 }
             }
-            if (last != Page.Vote && game.Page == Page.Vote) votes++;
             foreach (var enemy in world.Enemies) if (enemy.Boss) bosses.Add(enemy.Type);
             if (world.Machines.Any(m => m.Stock.Any(n => n < 0 || n > world.Capacity)) || world.Crew.Any(w => w.Count < 0 || w.Count > w.Capacity) ||
                 world.Reserve.Any(n => n < 0)) Assert.Fail("Invalid inventory");
             if (wave != world.Wave || game.Page == Page.Results)
             {
                 wave = world.Wave;
-                output.WriteLine($"Wave {wave} gate {world.Health}, clock {world.Clock}, deliveries {string.Join(',', world.Crew.Select(w => w.Delivered))}, cargo {string.Join(',', world.Crew.Select(w => w.Cargo))}, towers {world.Towers[0].Ammo} {world.Towers[1].Ammo}");
+                output.WriteLine($"Wave {wave} gate {world.Health}, level {world.PickTarget} + {world.Experience}, clock {world.Clock}, deliveries {string.Join(',', world.Crew.Select(w => w.Delivered))}, cargo {string.Join(',', world.Crew.Select(w => w.Cargo))}, towers {world.Towers[0].Ammo} {world.Towers[1].Ammo}");
             }
             if (game.Page == Page.Results || !full && wave == 22) break;
         }
@@ -50,9 +48,9 @@ public class PlayTests(ITestOutputHelper output)
         Assert.Equal(full ? 20 : 22, wave);
         Assert.True(game.World?.Health > 0);
         Assert.Equal(4, bosses.Count);
-        Assert.Equal(6, votes);
         Assert.Equal(20, game.Settings.Best);
-        Assert.All(game.World.Crew, w => Assert.Equal(19, w.Picks));
+        Assert.InRange(game.World.Crew[0].Picks, 1, 19);
+        Assert.All(game.World.Crew, w => Assert.Equal(game.World.Crew[0].Picks, w.Picks));
         if (full) Assert.True(game.Settings.Medals.HasFlag(Cheat.SuperGrunts));
         else
         {

@@ -57,7 +57,7 @@ internal sealed class Hardware
             if (index >= 0)
             {
                 var reading = Devices[index];
-                Devices[index] = session.Page is Page.Yard or Page.Cards or Page.Vote or Page.Check
+                Devices[index] = session.Page is Page.Yard or Page.Cards or Page.Check
                     ? reading with { Start = true } : reading with { B = true };
             }
         }

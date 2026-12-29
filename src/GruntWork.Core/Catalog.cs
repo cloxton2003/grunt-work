@@ -1,7 +1,6 @@
 namespace GruntWork.Core;
 
 public enum Perk { Back, Boots, Lumber, Vein, Reach, Sprint, Patch, Fire, Heads, Toss, Smelt, Luck, Thorns }
-public enum Fortress { Gate, Magazine, Gears, Chute }
 public enum Foe { Knight, Hound, Shield, Ogre, Sapper, Ram, Troll, Captain, King }
 public record Upgrade(string Name, int Cap, string Benefit, int Step, int Wave = 1, string Detail = "");
 public record Assault(int Groups, string Pack, Foe? Boss = null, int Interval = 0);
@@ -17,11 +16,6 @@ public static class Catalog
         new("LONG TOSS",1,"THROW TWICE",2, Detail: "AS FAR"), new("HOT POCKET",1,"CARRY ORE",1, Detail: "5S FOR IRON"),
         new("LUCKY FIND",1,"1 IN 3 HAULS",1, Detail: "DOUBLED"),
         new("SPIKED KIT",1,"KITS SPIKE",1,2, Detail: "3 ATTACKERS")
-    ];
-    public static readonly Upgrade[] Forts =
-    [
-        new("IRON GATE",5,"GATE HOLDS",60, Detail: "60 MORE HP"), new("DEEP QUIVER",5,"STORE 12",12, Detail: "MORE SHOTS"),
-        new("GEARS",5,"ALL SHOPS",32, Detail: "32% FASTER"), new("ORE CHUTE",1,"FREE ORE",1, Detail: "TO FORGE")
     ];
     // Each pair is a group. Positive gaps bunch attackers into flurries of three groups.
     public static readonly Assault[] Waves =

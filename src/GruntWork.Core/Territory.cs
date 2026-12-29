@@ -41,7 +41,7 @@ public sealed partial class Siege
             fallback.Announce("BASE LOST! FALL BACK");
             return fallback;
         }
-        if (Road is not { Elapsed: >= Expedition.Duration, Integrity: > 0 }) return this;
+        if (Road is not { Arrived: true }) return this;
 
         Road = null;
         departurePositions.Clear();
@@ -78,8 +78,9 @@ public sealed partial class Siege
             destination.Crew.Add(worker);
         }
         Crew.Clear();
-        destination.PeakCrew = Math.Max(destination.PeakCrew, destination.Crew.Count);
-        Improvements.CopyTo(destination.Improvements, 0);
+        destination.PickTarget = PickTarget;
+        destination.Experience = Experience;
+        destination.PeakCrew = Math.Max(destination.PeakCrew, PeakCrew);
         foreach (var item in CaravanGoods)
         {
             // Unload on arrival. Retreats take any packed supplies back to the launch site.

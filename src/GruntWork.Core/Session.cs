@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace GruntWork.Core;
 
-public enum Page { Title, Lobby, Check, Yard, Settings, Pause, Recovery, Results, Cards, Vote, Tavern, Achievements }
+public enum Page { Title, Lobby, Check, Yard, Settings, Pause, Recovery, Results, Cards, Tavern, Achievements }
 public enum Mode { Endless, Full, Campaign, Practice }
 
 public sealed partial class Session(Preferences preferences, bool diagnostic = false, int seed = 37, bool preview = false)
@@ -58,7 +58,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     public void Blur()
     {
         Input.Guard();
-        if (Page is Page.Yard or Page.Cards or Page.Vote)
+        if (Page is Page.Yard or Page.Cards)
         {
             previous = Page;
             Go(Page.Pause);
@@ -339,12 +339,13 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
 
     public int RewardWave { get; private set; }
     public bool NewRecord { get; private set; }
+    public WaveTally? Tally { get; private set; }
     public Siege? World { get; private set; }
     private int campaignClears;
     private void Begin()
     {
         Hands.Clear();
-        ballot = [];
+        Tally = null;
         RewardWave = 0;
         campaignClears = 0;
         Earned = Cheat.None;
@@ -377,7 +378,17 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             return;
         }
         if (World == null) return;
-        if (Page is Page.Cards or Page.Vote) { Choose(World); return; }
+        if (Page == Page.Cards) { Choose(World); return; }
+        if (Tally != null)
+        {
+            World.Events.Clear();
+            if (++Tally.Age >= WaveTally.Duration)
+            {
+                Tally = null;
+                FinishWave(World);
+            }
+            return;
+        }
         World.Tick(For);
         if (World.Endless && Ranked && (World.Cleared || World.Health == 0) && World.Score > Settings.Record(Relaxed))
         {
@@ -391,14 +402,23 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         if (!World.Cleared) return;
         if (World.Campaign)
         {
-            // Retaking lost territory must not grant duplicate cards or fortress votes.
+            // Retaking lost territory must not grant duplicate XP.
             if (World.Wave <= campaignClears) { World.Next(); return; }
             campaignClears = World.Wave;
         }
         RecordClear(World);
-        if (!World.Endless && World.Wave == World.LastWave) Go(Page.Results);
-        else if (World.NeedsCards) Cards(World);
-        else if (Votes.Contains(World.Wave)) Vote(World);
-        else World.Next();
+        if (!World.MaxLevel)
+        {
+            World.Throws.Clear();
+            Tally = World.CollectOverstock();
+        }
+        else FinishWave(World);
+    }
+
+    private void FinishWave(Siege world)
+    {
+        if (world.FinalWave) Go(Page.Results);
+        else if (world.NeedsCards) Cards(world);
+        else world.Next();
     }
 }

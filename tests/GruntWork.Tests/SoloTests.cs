@@ -43,7 +43,7 @@ public class SoloTests(ITestOutputHelper output)
         int current = 0, wait = 0;
         for (int frame = 0; frame < 24000 && game.Page != Page.Results && siege.Wave <= 5; frame++)
         {
-            if (game.Page is Page.Vote or Page.Cards) { Send(); Tap(); continue; }
+            if (game.Page == Page.Cards) { Send(); Tap(); continue; }
             if (Playback.FightFire(siege, player) is Vector2 rescue)
             {
                 Send(rescue);

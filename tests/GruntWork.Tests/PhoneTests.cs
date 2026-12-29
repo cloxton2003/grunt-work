@@ -214,6 +214,7 @@ public class PhoneTests
         Assert.Equal(2, target.Count);
         await Send(refreshed);
         Tick();
+        world.Reserve[(int)Item.Log] = world.ExperienceRequired + 1;
         for (int i = 0; i < 6000 && game.Page == Page.Yard; i++)
         {
             foreach (var tower in world.Towers) if (tower.Ammo == 0) tower.Load(24, 0);

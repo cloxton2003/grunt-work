@@ -38,7 +38,7 @@ internal sealed class VoiceDirector(Func<VoiceCue, bool> available)
             return busy ? null : NextPick();
         picks.Clear();
 
-        if (session.Page == Page.Cards && before is Page.Yard or Page.Vote)
+        if (session.Page == Page.Cards && before == Page.Yard)
             return Choose(members.Where(s => session.Hands.ContainsKey(s.Number)), VoiceMoment.LevelUp);
         if (session.Page == Page.Results && before == Page.Yard && session.World?.Health > 0)
             return Choose(members, VoiceMoment.Victory);

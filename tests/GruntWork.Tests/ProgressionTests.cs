@@ -29,6 +29,146 @@ public class ProgressionTests
         return Assert.IsType<Siege>(game.World);
     }
 
+    private static readonly Reading[] Idle = [new("pad", "pad", default)];
+
+    private static void ReachHorn(Session game, Siege world)
+    {
+        // Isolate settlement from enemy damage, then stage inventory on the final tick.
+        for (int i = 0; i < 4000 && world.Clock < Siege.Duration - 1; i++)
+        {
+            world.Enemies.Clear();
+            game.Tick(Idle);
+        }
+        Assert.Equal(Siege.Duration - 1, world.Clock);
+        foreach (var machine in world.Machines) Array.Clear(machine.Stock);
+        Array.Clear(world.Reserve);
+    }
+
+    [Theory]
+    [InlineData(Item.None, 0)]
+    [InlineData(Item.Log, 1)]
+    [InlineData(Item.Ore, 1)]
+    [InlineData(Item.Tar, 1)]
+    [InlineData(Item.Iron, 1)]
+    [InlineData(Item.Arrows, 1)] // One log and one smelted ore yield two bundles.
+    [InlineData(Item.Kit, 2)]
+    [InlineData(Item.Oil, 2)]
+    public void ExperienceCountsRawResourcesPerUnit(Item item, int cost) =>
+        Assert.Equal(cost, Siege.ResourceCost(item));
+
+    [Fact]
+    public void OnlyExcessIsCollectedOnceAndTheYardWaitsForTheLastPickup()
+    {
+        var game = new Session(new());
+        var world = StartEndless(game);
+        ReachHorn(game, world);
+        var rack = world.Machines.Single(m => m.Recipe.Product == Item.Arrows);
+        rack.Stock[(int)Item.Log] = 3;
+        rack.Stock[(int)Item.Iron] = 2;
+        rack.Stock[(int)Item.Arrows] = 2;
+        world.Reserve[(int)Item.Arrows] = 2;
+        world.Reserve[(int)Item.Ore] = 2;
+        var worker = world.Crew[0];
+        worker.Cargo = Item.Log;
+        worker.Count = 2;
+        world.Towers[0].Ammo = 11;
+        world.Traps.Enqueue(0);
+        game.Tick(Idle);
+
+        var tally = Assert.IsType<WaveTally>(game.Tally);
+        Assert.Equal(7, tally.TotalXp);
+        Assert.Equal(4, tally.Pickups.Count);
+        var arrows = Assert.Single(tally.Pickups, p => p.Item == Item.Arrows);
+        Assert.Equal(3, arrows.Count);
+        Assert.Equal(world.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Arrows).At, arrows.Origin);
+        Assert.Equal(1, rack.Stock[(int)Item.Arrows]);
+        Assert.Equal(0, world.Reserve[(int)Item.Arrows]);
+        Assert.Equal(1, rack.Stock[(int)Item.Iron]);
+        Assert.Equal(1, rack.Stock[(int)Item.Log]);
+        Assert.Equal(1, world.Reserve[(int)Item.Ore]);
+        Assert.Equal(2, worker.Count);
+        Assert.Single(world.Traps);
+        Assert.Equal(11, world.Towers[0].Ammo);
+        Assert.Equal(2, world.PickTarget);
+        Assert.Equal(1, world.Experience);
+        float progress = rack.Progress;
+        int score = world.Score;
+        Tap(game, start: true);
+        Assert.Equal(Page.Pause, game.Page);
+        Assert.Equal(0, tally.Age);
+        Tap(game, start: true);
+        for (int i = tally.Age; i < WaveTally.Duration - 1; i++) game.Tick(Idle);
+        Assert.Equal(Page.Yard, game.Page);
+        Assert.Empty(game.Hands);
+        Assert.Equal(Siege.Duration, world.Clock);
+        Assert.Equal(progress, rack.Progress);
+        Assert.Equal(score, world.Score);
+        Assert.Empty(world.Events);
+        game.Tick(Idle);
+        Assert.Null(game.Tally);
+        Assert.Equal(Page.Cards, game.Page);
+        game.Tick(Idle);
+        Tap(game, confirm: true);
+        Assert.Equal(Page.Cards, game.Page);
+        Tap(game, confirm: true);
+        Assert.Equal(2, worker.Picks);
+        Assert.Equal(Page.Yard, game.Page);
+        Assert.Equal(2, world.Wave);
+        Assert.Equal(1, world.Experience);
+    }
+
+    [Fact]
+    public void PartialAndEmptyHaulsSkipCardsAndCarryXpToTheNextClear()
+    {
+        var game = new Session(new() { ReducedMotion = true });
+        var world = StartEndless(game);
+        for (int wave = 1; wave <= 3; wave++)
+        {
+            ReachHorn(game, world);
+            if (wave == 1) world.Reserve[(int)Item.Log] = 2;
+            if (wave == 3) world.Reserve[(int)Item.Kit] = 2;
+            game.Tick(Idle);
+            var tally = Assert.IsType<WaveTally>(game.Tally);
+            Assert.Equal(wave switch { 1 => 1, 2 => 0, _ => 2 }, tally.TotalXp);
+            for (int i = 0; i < WaveTally.Duration; i++) game.Tick(Idle);
+            if (wave == 3) break;
+            Assert.Equal(Page.Yard, game.Page);
+            Assert.Equal(wave + 1, world.Wave);
+            Assert.Equal(1, world.Experience);
+            Assert.Equal(0, world.PickTarget);
+        }
+        Assert.Equal(Page.Cards, game.Page);
+        Assert.Equal(1, world.PickTarget);
+        Assert.Equal(0, world.Experience);
+    }
+
+    [Fact]
+    public void EndlessCapsPicksAndStopsTakingStockAtMaxLevel()
+    {
+        var game = new Session(new());
+        var world = StartEndless(game);
+        ReachHorn(game, world);
+        world.Reserve[(int)Item.Log] = world.ExperienceRequired * 20 + 1;
+        game.Tick(Idle);
+        Assert.True(world.MaxLevel);
+        Assert.Equal(19, world.PickTarget);
+        Assert.Equal(0, world.Experience);
+        for (int i = 0; i <= WaveTally.Duration; i++) game.Tick(Idle);
+        for (int i = 0; i < 19; i++)
+        {
+            Assert.Equal(Page.Cards, game.Page);
+            Tap(game, confirm: true);
+        }
+        Assert.Equal(19, world.Crew[0].Picks);
+        Assert.Equal(2, world.Wave);
+        ReachHorn(game, world);
+        world.Reserve[(int)Item.Log] = 5;
+        game.Tick(Idle);
+        Assert.Null(game.Tally);
+        Assert.Equal(5, world.Reserve[(int)Item.Log]);
+        Assert.Equal(3, world.Wave);
+    }
+
     [Fact]
     public void LockedRewardsCannotBeEnabledAndExistingBestUnlocksMilestones()
     {

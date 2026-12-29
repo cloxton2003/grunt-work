@@ -40,16 +40,14 @@ public sealed partial class Siege
     public const int TickRate = 54;
     public const int ArrowFlight = 14;
     public const int Armor = 60, Duration = 50 * 60;
-    public int MaxHealth => Cheats.HasFlag(Cheat.GlassFortress) ? 1 : 160 + 60 * Fort(Fortress.Gate);
+    public int MaxHealth => Cheats.HasFlag(Cheat.GlassFortress) ? 1 : 160;
     public int Health;
-    public int Magazine => 24 + 12 * Fort(Fortress.Magazine);
+    public int Magazine => 24;
     public Queue<int> Traps { get; } = new();
     public List<Enemy> Enemies { get; } = [];
     public Archer[] Towers { get; } = [new(-1), new(1)];
     public Archer Tower(int side) => Towers[side < 0 ? 0 : 1];
     public List<Effect> Events { get; } = [];
-    public int[] Improvements { get; } = new int[4];
-    public int Fort(Fortress fort) => Improvements[(int)fort];
     public int Wave { get; private set; } = 1;
     public int Clock { get; private set; } = -600;
     public int FireTicks, FireLevel;
@@ -58,11 +56,9 @@ public sealed partial class Siege
     public bool Cleared { get; private set; }
     public int LastWave => Catalog.Waves.Length;
     public bool Endless { get; }
+    public bool FinalWave => !Endless && Wave == LastWave;
     public int Score { get; private set; }
     public Cheat Cheats { get; }
-    // Endless keeps the same personal upgrade budget as a complete Full Siege.
-    public int PickTarget => Math.Min(Wave, LastWave - 1);
-    public bool NeedsCards => !Cheats.HasFlag(Cheat.SuperGrunts) && Crew.Any(w => w.Picks < PickTarget);
     public Assault Plan { get; private set; }
     public Assault PlanFor(int wave)
     {

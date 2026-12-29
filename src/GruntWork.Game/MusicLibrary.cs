@@ -14,7 +14,7 @@ internal sealed partial class MusicLibrary
 
     public static MusicScene Scene(Page page, bool won, MusicScene current) => page switch
     {
-        Page.Yard or Page.Cards or Page.Vote or Page.Pause => MusicScene.Gameplay,
+        Page.Yard or Page.Cards or Page.Pause => MusicScene.Gameplay,
         Page.Results => won ? MusicScene.Victory : MusicScene.Defeat,
         Page.Settings or Page.Recovery => current,
         _ => MusicScene.Menu

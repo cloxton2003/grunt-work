@@ -131,8 +131,10 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
         var home = Assert.IsType<Siege>(game.World);
         var leader = home.Crew[0];
         Assert.Equal(5, home.Wave);
+        var progress = (leader.Picks, home.Experience);
         PlayUntil(() => game.World is { BaseNumber: 2, Rebuilding: false });
         var forward = Assert.IsType<Siege>(game.World);
+        Assert.Equal(progress, (forward.PickTarget, forward.Experience));
         var idle = demo.Step(game).Select(r => new Reading(r.Id, r.Name, default)).ToArray();
         void AbandonDefense(Siege site)
         {
@@ -143,15 +145,63 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Same(home, game.World);
         Assert.Same(leader, home.Crew[0]);
         Assert.False(home.CanDepart);
-        var upgrades = home.Improvements.ToArray();
+        Assert.Equal(progress, (home.PickTarget, home.Experience));
         PlayUntil(() => home.Packing);
-        Assert.Equal(5, leader.Picks);
-        Assert.Equal(upgrades, home.Improvements);
+        Assert.Equal(progress, (leader.Picks, home.Experience));
         PlayUntil(() => game.World is { BaseNumber: 2, Rebuilding: false });
         Assert.NotSame(forward, game.World);
         AbandonDefense(Assert.IsType<Siege>(game.World));
         AbandonDefense(home);
         Assert.Equal(Page.Results, game.Page);
+    }
+
+    [Fact]
+    public void SecondCartReturnsForTheTrollWaveButCannotDepartDuringCombat()
+    {
+        var game = new Session(new(), seed: 19);
+        var demo = new Playback(campaign: true);
+        for (int tick = 0; tick < 60000 && game.World?.Wave != 10; tick++)
+            game.Tick(demo.Step(game));
+        var yard = Assert.IsType<Siege>(game.World);
+        Assert.Equal(2, yard.BaseNumber);
+        Assert.Equal(10, yard.Wave);
+        var dock = yard.Pads.Single(p => p.Job == Job.Caravan);
+        Assert.True(yard.Accepts(dock, Item.Arrows));
+        Assert.False(yard.CanDepart);
+    }
+
+    [Fact]
+    public void SecondTripPassesFirstStopAndWarnsBeforeRocksStrike()
+    {
+        var game = new Session(new(), seed: 19);
+        var demo = new Playback(campaign: true);
+        for (int i = 0; i < 60000 && game.World?.Road is not { SecondLeg: true, Distance: Expedition.FirstStop }; i++)
+            game.Tick(demo.Step(game));
+
+        var yard = Assert.IsType<Siege>(game.World);
+        var road = Assert.IsType<Expedition>(yard.Road);
+        Assert.True(road.SecondLeg);
+        var idle = demo.Step(game).Select(r => new Reading(r.Id, r.Name, default)).ToArray();
+        for (int i = 0; i < Siege.TickRate; i++) game.Tick(idle);
+        Assert.Equal(0, road.Work);
+        Assert.Equal(RoadStop.None, road.Stop);
+        Assert.Equal(Expedition.FirstStop + Siege.TickRate, road.Distance);
+
+        for (int i = 0; i < 1400 && road.FallingRock == null; i++) game.Tick(demo.Step(game));
+        var strike = Assert.IsType<Rockfall>(road.FallingRock);
+        Assert.Equal(Rockfall.Warning, strike.Remaining);
+        var hit = yard.Crew[1];
+        var safe = yard.Crew[2];
+        hit.Position = strike.Position;
+        safe.Position = strike.Position + new Vector2(Siege.BlastRadius + 10, 0);
+        for (int i = 1; i < Rockfall.Warning; i++) game.Tick(idle);
+        Assert.Equal(0, hit.Stumble);
+        game.Tick(idle);
+        Assert.True(hit.Stumble > 0);
+        Assert.Equal(0, safe.Stumble);
+        Assert.NotEqual(strike.Position, Assert.IsType<Rockfall>(road.FallingRock).Position);
+        game.Tick(demo.Step(game));
+        Assert.Equal(strike.Position, hit.Position);
     }
 
     [Fact]
@@ -165,7 +215,7 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
         var road = Assert.IsType<Expedition>(home.Road);
         var idle = demo.Step(game).Select(r => new Reading(r.Id, r.Name, default)).ToArray();
         int logs = home.CaravanStock(Item.Log);
-        for (int i = 0; i < Expedition.Duration && home.Road != null; i++) game.Tick(idle);
+        for (int i = 0; i < 60 * Siege.TickRate && home.Road != null; i++) game.Tick(idle);
         Assert.Equal(0, road.Integrity);
         Assert.Same(home, game.World);
         Assert.Null(home.Road);
@@ -179,12 +229,12 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var game = new Session(new(), seed: 19);
         var demo = new Playback(campaign: true);
-        for (int tick = 0; tick < 28000 && game.World?.Road?.Elapsed != 2 * Expedition.Interval; tick++)
+        for (int tick = 0; tick < 28000 && game.World?.Road?.Stop != RoadStop.Bridge; tick++)
             game.Tick(demo.Step(game));
         var home = Assert.IsType<Siege>(game.World);
         var road = Assert.IsType<Expedition>(home.Road);
-        // The two couriers keep running arrows; the other grunts take lumber for the outworks.
-        foreach (int seat in new[] { 1, 2, 4 })
+        // Two workers hold spare timber as the builder completes the crossing.
+        foreach (int seat in new[] { 2, 4 })
         {
             var worker = home.Crew[seat];
             worker.Cargo = Item.None;
@@ -192,10 +242,9 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
             worker.Position = road.Supply(Item.Log);
         }
         for (int i = 0; i < 14; i++) game.Tick(demo.Step(game));
-        int logs = home.CaravanStock(Item.Log);
+        int logs = home.CaravanStock(Item.Log) - Expedition.BridgeCost;
         Assert.InRange(logs, 1, 3);
-        home.Crew[1].Position = road.Escorts[0].RoadsideAt;
-        for (int i = road.Elapsed; i < Expedition.Duration; i++) game.Tick(demo.Step(game));
+        for (int i = 0; i < 2000 && home.Road != null; i++) game.Tick(demo.Step(game));
 
         var next = Assert.IsType<Siege>(game.World);
         Assert.True(next.Rebuilding);
@@ -216,7 +265,7 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var game = new Session(new(), seed: 19);
         var demo = new Playback(campaign: true);
-        for (int tick = 0; tick < 30000 && game.World?.Road?.Elapsed != Expedition.Duration - 1; tick++)
+        for (int tick = 0; tick < 30000 && game.World?.Road?.Distance != Expedition.Length - 1; tick++)
             game.Tick(demo.Step(game));
         var home = Assert.IsType<Siege>(game.World);
         var road = Assert.IsType<Expedition>(home.Road);
@@ -225,7 +274,8 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(logs >= 4);
         game.Tick(demo.Step(game));
         var next = Assert.IsType<Siege>(game.World);
-        Assert.Equal(Expedition.Duration, road.Elapsed);
+        Assert.True(road.Arrived);
+        Assert.True(road.Elapsed > Expedition.Length);
         Assert.Null(home.Road);
         Assert.Equal(2, next.BaseNumber);
         Assert.Equal(6, next.Wave);
@@ -289,6 +339,7 @@ public class CampaignTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(20, game.Settings.Best);
         Assert.True(game.Settings.Medals.HasFlag(Cheat.InvincibleGate));
         Assert.Equal(0, game.Settings.EndlessBest);
-        Assert.All(end.Crew, worker => Assert.Equal(19, worker.Picks));
+        Assert.InRange(end.Crew[0].Picks, 1, 19);
+        Assert.All(end.Crew, worker => Assert.Equal(end.Crew[0].Picks, worker.Picks));
     }
 }
