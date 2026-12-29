@@ -49,7 +49,7 @@ public class PlayTests(ITestOutputHelper output)
         Assert.True(game.World?.Health > 0);
         Assert.Equal(4, bosses.Count);
         Assert.Equal(20, game.Settings.Best);
-        Assert.InRange(game.World.Crew[0].Picks, 1, 19);
+        Assert.InRange(game.World.Crew[0].Picks, 1, game.World.PickLimit);
         Assert.All(game.World.Crew, w => Assert.Equal(game.World.Crew[0].Picks, w.Picks));
         if (full) Assert.True(game.Settings.Medals.HasFlag(Cheat.SuperGrunts));
         else

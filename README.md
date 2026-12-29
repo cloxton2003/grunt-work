@@ -46,11 +46,15 @@ Escape pauses or backs out of menus. In the lobby it closes the captain's editor
 
 ### Endless and achievements
 
-Endless awards 10 points per ordinary enemy defeated, 250 per boss and 1,000 per wave cleared. Surviving enemies that withdraw score nothing. The 20-wave roster repeats with increasing pressure (up to 5×), retaining your upgrades. Personal picks stop at 19. Standard and Relaxed have separate local team records, saved on wave clears and defeat. There is no online submission.
+Endless awards 10 points per ordinary enemy defeated, 250 per boss and 1,000 per wave cleared. Surviving enemies that withdraw score nothing. The 20-wave roster repeats with increasing pressure (up to 5×), retaining your upgrades. Overtime keeps XP and personal picks going after level 20. Standard and Relaxed have separate local team records, saved on wave clears and defeat. There is no online submission.
 
-Open **Achievements** from the title screen. Each medal unlocks one cheat. Highlight it to see the goal and effect. Confirm toggles it, Start clears all, and Back returns to mode selection. You can combine effects; selecting a conflicting rule replaces the old one. Earned medals persist, but active cheats reset when you close the game.
+Open **Achievements** from the title screen to see all 20 medals, their cheat rewards and which cheats are on. Move up/down to browse and left/right to switch columns. Highlight a medal to see its goal and effect. Confirm toggles an unlocked cheat, Start clears all, and Back returns to mode selection. You can combine effects; selecting a conflicting rule replaces the old one. Earned medals persist, but active cheats reset when you close the game.
 
-Goals are checked on wave clears using the current crew's run totals. Old best waves count toward wave milestones. Cosmetics allow normal progression. Gameplay cheats make the run unranked: no records, medals, hats or recruits.
+Goals are checked on wave clears using the current crew's run totals. Old best waves count toward wave milestones. Each new medal gets its own notification showing the achievement and unlocked cheat. Reduced Motion removes the slide animation.
+
+**Any active cheat disables high scores**, including cosmetics, on both Standard and Relaxed. Your run score is still visible. Cosmetic-only runs can still unlock medals, hats and recruits. Gameplay cheats disable those rewards as well. Clear all cheats before starting a ranked run.
+
+The board shows **Local** for standalone saves, **Steam** for synced medals or **Sync pending** while the game waits to sync. Steam builds use separate saves per Steam account. Scores stay local. See [Steam setup and verification](STEAM_RELEASE.md#steam-achievements).
 
 **Try everything now:** Double-click [preview-cheats.cmd](preview-cheats.cmd) with the .NET 10 SDK installed, or launch the executable with `--preview-cheats`. Open Achievements and toggle any modifiers. Preview never writes to your save.
 
@@ -102,14 +106,35 @@ If the connection fails without a sleep notification, controls go neutral after 
 
 Everyone browses the same three-row roster of 30 orcs independently. Your player badge follows your selection. Locked portraits show the required wave on your card. Confirm to ready up, or open Customize to change skin and coat colours. Up/down selects a row, left/right changes it. Choose a profile first to save colours, or stay a guest. Confirm saves; Back cancels. Each recruit keeps their signature gear.
 
-| Layout | Customize | Captain setup |
-| --- | --- | --- |
-| Gamepad | Y / north | X / west |
-| WASD | C | R |
-| Arrows | Delete | End |
-| IJKL | M | N |
+| Layout | Customize | Captain setup | More info |
+| --- | --- | --- | --- |
+| Gamepad / phone | Y / north | X / west | LB / Info |
+| WASD | C | R | V |
+| Arrows | Delete | End | Insert |
+| IJKL | M | N | H |
+
+Toggle **More info** to inspect a recruit (even a locked one) or the highlighted upgrade. Keep browsing with details open. Only your own panel changes; the card timer keeps running. Use the same button from pause for **My Build**. Browse skills, trade progress and crew upgrades. Back closes the sheet. Y / Customize also opens details on cards and pause, but still edits colours on character selection.
 
 Four recruits start unlocked. Pip adds one free item to the supply at its source every 15 seconds. Zip moves 18% faster and has a one-in-three chance of stumbling every six seconds of movement. Brick carries an extra item at a slower pace. Grunt has standard handling. Clearing waves unlocks another 26 recruits through wave 20. Your saved best wave counts automatically. The gold chests show earned rewards without an extra confirmation.
+
+### Trades and Masteries
+
+Learn all four skills in a trade to see its Mastery on the next hand. A recruit's free trade skill counts without spending a level. Special talents like Coal's five-second smelt are weaker starting abilities, not free Masteries. Passing on a Mastery keeps it eligible. Each grunt can master two trades and still learn other skills. Hands favour a trade already in progress, another path and a wildcard where possible.
+
+| Trade | Skills | Mastery | Endless evolution |
+| --- | --- | --- | --- |
+| Runner | Quick Boots, Long Reach, Hot Feet, Light Load | Long Toss: double throw range and sprint on passes | Cannon Arm |
+| Blacksmith | Deep Vein, Pickaxe, Bellows, Iron Grip | Hot Pocket: carried ore becomes iron in 3 seconds | Living Furnace |
+| Lumberjack | Lumberjack, Sharp Axe, Timber Arms, Resourceful | Lucky Find: doubled harvests can overflow into reserve | Mother Lode |
+| Quartermaster | Strong Back, Busy Hands, Well Stocked, Double Stitch | Bottomless Bag: two slots and instant pallet pickup | Warehouse |
+| Defender | Patch Expert, Broadheads, Firestarter, Reinforced | Spiked Kit: six retaliation charges per gate repair | Iron Fortress |
+| Foreman | Helping Hand, Relay, Motivator, Second Wind | War Chief: rally also boosts crew movement and gathering | Warlord |
+
+Broadheads adds one piercing volley shot per bundle, rising to two and three at two and four Defender skills. Workshop bonuses travel with supplied ingredients; the highest speed bonus applies once per batch. Solo players receive their own nearby-ally boosts and trigger Relay by throwing to a bin.
+
+**Endless Overtime:** From level 21, improve veteran stats or finish a trade you started. The XP price rises by one per peak player every five additional levels, beginning at level 25. At levels 25, 30, 35 and every fifth level thereafter, look for evolutions of your own Masteries and legendary choices: Chain Fire supplies both towers, Echo Forge doubles iron, Phoenix rescues a falling gate and Night Shift banks a wave of double production. After permanent upgrades run out, supplies and temporary bonuses keep appearing.
+
+**Fortress votes** are separate from levels. After wave 25 and every fifth wave thereafter, vote on shared defenses, storage, repairs or supplies until all fortress ranks are earned. The most votes wins, with the captain's choice breaking ties among leaders. The winning upgrade starts next wave. Nothing carries to a new run.
 
 ### Courtyards and teamwork
 
@@ -135,7 +160,7 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 4. From wave 2, logs and bars can also become repair kits at the right bench. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
 5. Last until the horn. Bosses have to fall even after the horn. At the horn, spare stock flies into the crew's XP bar. Each full bar earns everyone a perk before the next wave. You can earn several picks or none. Unspent XP carries over. Each player picks independently, with the highlighted card chosen after 20 seconds. New players can join during choices and catch up. XP and perks reset on replay.
 
-**What counts as overstock?** Keep one of each ingredient per input bin and one item per pickup point, including returns. Extras earn 1 XP per log, ore, tar, iron bar or arrow bundle, and 2 XP per kit or oil. A log and an iron bar make two arrow bundles, so each bundle counts for half the batch. Carried goods, tower ammo, loaded oil and packed caravan supplies stay put. Each level costs 3 XP per player, based on the largest crew so far. At level 20, you keep all your stock.
+**What counts as overstock?** Keep one of each ingredient per input bin and one item per pickup point, including returns. Extras earn 1 XP per log, ore, tar, iron bar or arrow bundle, and 2 XP per kit or oil. A log and an iron bar make two arrow bundles, so each bundle counts for half the batch. Carried goods, tower ammo, loaded oil and packed caravan supplies stay put. Each level initially costs 3 XP per player, based on the largest crew so far. Full Siege and Campaign stop at level 20 (19 picks) and then keep all remaining stock. Endless continues collecting the surplus.
 
 Each wave opens with “Enemies at the gate!” and a brief caption in the timer. Orcs call out at most two different supply shortages per wave, at least 20 seconds apart. The requesting station also shows a short caption, even on mute. Calls share the effects volume and briefly lower the music. The processed English voice clips ship offline in `Calls/`.
 
@@ -175,6 +200,8 @@ dotnet run --project src/GruntWork.Game
 ./publish.cmd
 ```
 
+Use `--capture --trades` for staged solo and six-player trade screens, including level 25 and the wave 25 vote. It writes `grunt-Trade-*.png` in Windows Temp without loading a save or connecting to Steam.
+
 For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the fallen tree (`grunt-Canyon.png`), camp, cliff ambush, bridge repair, crossing, rockslide and arrival at the next fortress. Look for `grunt-Overstock.png` and `grunt-LevelUp.png` during settlement. It also captures each secured courtyard at 2560x1440. Use `--capture --preview-cheats` for the medal board and a sample of stacked cosmetic effects. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
 
 ### Project map
@@ -185,7 +212,7 @@ For a repeatable rendering check, pass `--capture` to the executable. It plays a
 - `tests/GruntWork.Tests` exercises the real core without graphics. The graphical capture and tests share the Playback input script. SoloTests runs another route with a single keyboard seat. See PROGRESS.md for evidence and limitations.
 - `notices` contains redistribution notices. The publish task adds the .NET notices.
 
-To add a recipe, update the typed Siege.Recipes table in Workshop.cs. Pick an unlock wave and center with room for two side docks and a front work tool. The machine loop handles one or two ingredients. For a new item, extend Item, its stock storage, the delivery sink and Goods artwork together. Add a reachability and conservation test. To add a perk, append a Perk and its matching Catalog.Perks entry, set the cap and earliest wave, apply the effect where the relevant work or delivery happens, and update the card badge, baseline and tests.
+To add a recipe, update the typed Siege.Recipes table in Workshop.cs. Pick an unlock wave and center with room for two side docks and a front work tool. The machine loop handles one or two ingredients. For a new item, extend Item, its stock storage, the delivery sink and Goods artwork together. Add a reachability and conservation test. To add a perk, append a Perk and define its card in [Trades.cs](src/GruntWork.Core/Trades.cs). Set its trade, tier, effect, cap and earliest wave. Apply the effect at the relevant action and update the card emblem, preview and tests.
 
 ### Troubleshooting
 

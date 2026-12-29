@@ -14,13 +14,14 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     internal const int YardTicksPerSecond = Siege.TickRate;
     private readonly Hardware hardware = new();
     private readonly SaveFile save;
+    private readonly SteamAchievements? steam;
     private readonly Session session;
     private Ink? ink;
     private Picture? picture;
     private SpriteBatch? batch;
     private RenderTarget2D? stage;
     private bool windowed, saveFailed;
-    private readonly bool capture;
+    private readonly bool capture, captureTrades;
     private int frames;
     private readonly System.Diagnostics.Stopwatch watch = new();
     private int measured;
@@ -30,11 +31,16 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     private readonly SupplyCalls calls = new();
     private MusicPlayer? music;
     private VoicePlayer? voices;
-    public Workshop(string[] args, SaveFile? saveFile = null)
+    public Workshop(string[] args, SaveFile? saveFile = null, SteamAchievements? steam = null)
     {
-        save = saveFile ?? new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork"));
+        this.steam = steam;
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GruntWork");
+        // Never award another Steam account the previous player's local medals on a shared PC.
+        if (steam != null) folder = Path.Combine(folder, "Steam", steam.Account);
+        save = saveFile ?? new(folder);
         display = new(this) { HardwareModeSwitch = false, SynchronizeWithVerticalRetrace = true };
         capture = args.Contains("--capture");
+        captureTrades = capture && args.Contains("--trades");
         bool preview = args.Contains("--preview-cheats");
         demo = new(full: !preview, campaign: args.Contains("--campaign") || args.Contains("--expedition"));
         session = new(capture ? new() : save.Load(), args.Contains("--input-test"), capture ? 19 : Environment.TickCount,
@@ -76,6 +82,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     }
     protected override void Update(GameTime gameTime)
     {
+        if (captureTrades) return;
         music?.Update(session, (float)gameTime.ElapsedGameTime.TotalSeconds);
         UpdateAudition((float)gameTime.ElapsedGameTime.TotalSeconds);
         if (!IsActive && !capture) { ResetElapsedTime(); return; }
@@ -90,12 +97,13 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
             ticks = session.World.Road != null ? 16 : 120;
         for (int i = 0; i < ticks; i++)
         {
-            Step();
+            Step((float)gameTime.ElapsedGameTime.TotalSeconds);
             if (session.Page != Page.Yard) break;
             if (capture && TallyFrame() != null) break;
         }
         TargetElapsedTime = TimeSpan.FromSeconds(1.0 / (session.Page == Page.Yard ? YardTicksPerSecond : 60));
         if (session.Settings.Windowed != windowed) Resize();
+        steam?.Update(session, gameTime.TotalGameTime);
         if (session.Dirty && !capture && !session.Preview)
         {
             saveFailed = !save.Write(session.Settings);
@@ -103,13 +111,18 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         }
         if (session.Exit) Exit();
     }
-    private void Step()
+    private void Step(float seconds)
     {
         audio?.Step();
         var before = session.Page;
         bool callPlayed = false;
         var previousWorld = session.World;
+        var previousMedals = session.Settings.Medals;
+        picture?.Toasts.Advance(seconds);
         session.Tick(capture && session.Page != Page.Check ? demo.Step(session) : hardware.Devices);
+        // Earned stays set through settlement and card selection. Only announce the award edge.
+        var earned = session.Settings.Medals & ~previousMedals;
+        if (earned != Cheat.None) picture?.Toasts.Enqueue(earned);
         if (before == Page.Yard && session.World is Siege world && session.Page != Page.Pause && session.Page != Page.Recovery)
         {
             if (previousWorld != world) picture?.ResetEffects();
@@ -134,20 +147,28 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         }
         if (voices?.Step(session, before, callPlayed) == true || callPlayed) music?.DuckForCall();
         if (before != Page.Yard && session.Page == Page.Yard) picture?.ResetEffects();
-        if (before == Page.Yard && session.Page is Page.Cards or Page.Results && session.World?.Health > 0)
+        if (session.SpecialPicked || before == Page.Yard && session.Page is Page.Cards or Page.Results && session.World?.Health > 0)
             audio?.Reward(session.Settings);
-        else if (before != session.Page || before != Page.Yard && session.Input.Frame.Values.Any(c => c.A || c.Customize || c.Setup)) audio?.Play(Sound.Lock, session.Settings);
+        else if (before != session.Page || before != Page.Yard && session.Input.Frame.Values.Any(c => c.A || c.Customize || c.Setup || c.Info)) audio?.Play(Sound.Lock, session.Settings);
     }
     protected override void Draw(GameTime gameTime)
     {
         if (stage == null || batch == null || picture == null || ink == null) return;
+        if (captureTrades)
+        {
+            CaptureTrades(ink, stage, batch);
+            Exit();
+            return;
+        }
         GraphicsDevice.SetRenderTarget(stage);
         ink.Begin();
-        picture.Draw(hardware.Devices);
+        picture.Draw(hardware.Devices, steam?.Synced);
         hardware.Phones.Draw(ink, session.Page);
         if (saveFailed && session.Page != Page.Yard) ink.Label("SAVE FAILED", 640, 7, 2, Ink.Red);
         ink.End();
         GraphicsDevice.SetRenderTarget(null);
+        if (capture && session.Preview && frames == 0)
+            SteamMedalExport.Write(GraphicsDevice, ink, picture);
         if (capture) Record(stage, batch);
         GraphicsDevice.Clear(Color.Black);
         var vp = GraphicsDevice.Viewport;

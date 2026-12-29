@@ -36,8 +36,8 @@ internal sealed class Ink : IDisposable
         caption = new(this, "caption");
     }
 
-    public void Begin() => batch.Begin(samplerState: SamplerState.LinearClamp,
-        transformMatrix: Matrix.CreateScale(Resolution, Resolution, 1));
+    public void Begin(int resolution = Resolution) => batch.Begin(samplerState: SamplerState.LinearClamp,
+        transformMatrix: Matrix.CreateScale(resolution, resolution, 1));
     public void End() => batch.End();
 
     // Keep each object's board anchor fixed while scaling its art and labels together.

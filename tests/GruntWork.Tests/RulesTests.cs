@@ -205,7 +205,8 @@ public class RulesTests
     {
         var siege = Solo();
         var w = siege.Crew[0];
-        w.Skills[(int)Perk.Fire] = 2;
+        w.Skills[(int)Perk.Fire] = 1;
+        w.Skills[(int)Perk.Pyro] = 1;
         w.Position = siege.Pads.First(p => p.Job == Job.Trap).At;
         w.Cargo = Item.Oil;
         w.Count = 2;
@@ -254,11 +255,14 @@ public class RulesTests
     {
         var siege = Solo();
         var w = siege.Crew[0];
-        w.Skills[(int)Perk.Back] = 3;
-        w.Skills[(int)Perk.Lumber] = 2;
+        w.Skills[(int)Perk.Back] = 1;
+        w.Skills[(int)Perk.Timber] = 1;
+        w.Skills[(int)Perk.Lumber] = 1;
         w.Position = siege.Pads.First(p => p.Item == Item.Log).At;
         Wait(siege, 38);
-        Assert.Equal(3, w.Count);
+        Assert.Equal(2, w.Count);
+        Wait(siege, 38);
+        Assert.Equal(4, w.Count);
         Wait(siege, 38);
         Assert.Equal(5, w.Count);
     }

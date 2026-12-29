@@ -39,7 +39,7 @@ internal sealed partial class Picture
         faces = Costumes.CreateFaces(d);
     }
 
-    public void Draw(IReadOnlyList<Reading> readings)
+    public void Draw(IReadOnlyList<Reading> readings, bool? steamSynced)
     {
         time++;
         if (game.Page is not (Page.Yard or Page.Tavern)) d.Scene(backdrop);
@@ -59,11 +59,10 @@ internal sealed partial class Picture
                 d.Panel(227, 621, 826, 83);
                 d.Text(game.TitleDescription, 640, 635, 2, Cream, max: 782);
                 ConfirmPrompt("SELECT", 565, 677);
-                string status = game.Preview ? "PREVIEW / NO SAVE" : !game.Ranked ? "UNRANKED" :
-                    game.ActiveCheats != Cheat.None ? "COSMETICS ON" : "1 - 6 GRUNTS";
+                string status = game.Preview ? "PREVIEW / NO SAVE" : game.Ranked ? "1 - 6 GRUNTS" : "CHEATS / UNRANKED";
                 d.Text(status, 789, 669, 2, Gold);
                 break;
-            case Page.Achievements: MedalBoard(); break;
+            case Page.Achievements: MedalBoard(steamSynced); break;
             case Page.Tavern: Tavern(); break;
             case Page.Lobby: Lobby(); break;
             case Page.Check: Check(readings); break;
@@ -80,6 +79,11 @@ internal sealed partial class Picture
                 Prompt(Glyph.Enter, "WINDOW", 760);
                 break;
             case Page.Pause:
+                if (game.InspectingBuild is Seat owner && game.World is Siege paused)
+                {
+                    BuildSheet(paused, owner);
+                    break;
+                }
                 d.Label("ON BREAK", 640, 80, 8, Gold);
                 Guide();
                 if (game.Leaving is Seat seatLeaving)
@@ -105,6 +109,7 @@ internal sealed partial class Picture
                         x += 96;
                     }
                 }
+                Prompt(InfoKey(game.Team.Captain?.Device), "MY BUILD", 224);
                 d.Label($"CAPTAIN  {game.Team.Captain?.Number + 1}", 535, 661, 2, Gold);
                 Icon(Glyph.Esc, 660, 668);
                 Prompt(KeysFor(game.Team.Captain?.Device).Back, "RESUME", 704);
@@ -131,6 +136,7 @@ internal sealed partial class Picture
                 Celebrate(result);
                 break;
         }
+        DrawMedalToast();
     }
 
     private void Guide()

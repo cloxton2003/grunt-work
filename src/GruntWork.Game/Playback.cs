@@ -219,8 +219,11 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
         }
         if (session.Page == Page.Cards && session.Hands.TryGetValue(i, out var hand))
         {
-            int best = seats == 1 || i >= 3 ? (int)Perk.Heads : (int)Perk.Boots;
-            int slot = Array.IndexOf(hand.Options, best);
+            // Choose for the job being demonstrated, rather than taking every highlighted mastery.
+            Perk[] priorities = seats == 1 || i >= 3
+                ? [Perk.Heads, Perk.Busy, Perk.Stitch, Perk.Boots, Perk.Sprint, Perk.Back, Perk.Light, Perk.Stocked, Perk.Reach]
+                : [Perk.Busy, Perk.Stitch, Perk.Bellows, Perk.Boots, Perk.Sprint, Perk.Light, Perk.Stocked, Perk.Back];
+            int slot = priorities.Select(id => Array.IndexOf(hand.Options, (int)id)).FirstOrDefault(index => index >= 0);
             return new(id, id, frame % 24 == 8 && slot > 0 ? (slot == 1 ? Vector2.UnitX : -Vector2.UnitX) : default, frame % 24 == 0);
         }
         if (session.Page != Page.Yard || session.World == null || frame < 3) return new(id, id, default);

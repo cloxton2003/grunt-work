@@ -10,13 +10,16 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     public Preferences Settings { get; } = preferences;
     public Party Team { get; } = new();
     public Controls Input { get; } = new();
+    public string MenuDevice { get; private set; } = "WASD";
     public Page Page { get; private set; } = diagnostic ? Page.Check : Page.Title;
     public Mode Mode { get; private set; }
     public Keep Map { get; private set; }
     public bool Relaxed { get; private set; }
     public int Cursor { get; private set; }
     public Seat? Leaving { get; private set; }
-    public bool CanDropOut => Page == Page.Pause && Team.Members.Count > 1 && Leaving == null;
+    public Seat? InspectingBuild { get; private set; }
+    public int BuildIndex { get; private set; }
+    public bool CanDropOut => InspectingBuild == null && Page == Page.Pause && Team.Members.Count > 1 && Leaving == null;
     public bool Exit, Dirty;
     private Page previous, interrupted, settingsParent;
     private readonly Random seeds = new(seed);
@@ -45,10 +48,11 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
         {
             foreach (var seat in Team.Members)
             {
-                seat.Ready = false;
+                seat.Ready = seat.Inspecting = false;
                 seat.Panel = LobbyPanel.Browse;
             }
         }
+        InspectingBuild = null;
         Leaving = null;
         Page = page;
         Cursor = 0;
@@ -67,6 +71,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
 
     public void Tick(IReadOnlyList<Reading> devices)
     {
+        SpecialPicked = false;
         Input.Sample(devices, Settings.DeadZone / 100f);
         if (Team.Disconnect(Input))
         {
@@ -83,7 +88,14 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             }
         }
         if (Page == Page.Recovery) { Recover(); return; }
-        Command lead = Team.Captain is Seat captain ? For(captain) : Input.Frame.Values.FirstOrDefault(c => c.Active);
+        Command lead;
+        if (Team.Captain is Seat captain) lead = For(captain);
+        else
+        {
+            var (device, command) = Input.Frame.FirstOrDefault(pair => pair.Value.Active);
+            if (device != null) MenuDevice = device;
+            lead = command;
+        }
         switch (Page)
         {
             case Page.Title:
@@ -111,7 +123,16 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 Configure(lead);
                 break;
             case Page.Pause:
+                if (InspectingBuild is Seat inspecting)
+                {
+                    var input = For(inspecting);
+                    if (input.Info || input.Customize || input.B || input.Start || lead.B) InspectingBuild = null;
+                    else BuildIndex = Wrap(BuildIndex + input.Direction, BuildCards(inspecting).Length);
+                    break;
+                }
                 if (HandleDropOut(lead)) break;
+                InspectingBuild = Team.Members.FirstOrDefault(s => For(s).Info || For(s).Customize);
+                if (InspectingBuild != null) { BuildIndex = 0; break; }
                 Cursor = Wrap(Cursor + lead.Direction, Pause.Length);
                 if (lead.B || lead.Start || lead.A && Cursor == 0) Go(previous);
                 else if (lead.A)
@@ -129,6 +150,15 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
                 else Play(lead);
                 break;
         }
+    }
+
+    public Upgrade[] BuildCards(Seat seat)
+    {
+        if (World == null) return [];
+        var worker = World.Crew.Single(w => w.Seat == seat);
+        return Catalog.Perks.Where(p => p.Tier is Tier.Trade or Tier.Mastery || worker.Has(p.Id) || World.BaseRank(p.Id) > 0)
+            .OrderByDescending(p => worker.Has(p.Id) || World.BaseRank(p.Id) > 0)
+            .ThenBy(p => p.Trade).ThenBy(p => p.Tier).ToArray();
     }
 
     private bool HandleDropOut(Command lead)
@@ -200,7 +230,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             Go(Page.Title);
             return;
         }
-        if (Page == Page.Lobby && lead.B && captain is { Ready: false, Panel: LobbyPanel.Browse })
+        if (Page == Page.Lobby && lead.B && captain is { Ready: false, Inspecting: false, Panel: LobbyPanel.Browse })
         {
             Go(Page.Tavern);
             return;
@@ -216,6 +246,11 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             if (Page == Page.Tavern)
             {
                 if (cmd.B) Team.Drop(seat);
+                continue;
+            }
+            if (Page == Page.Lobby && seat.Panel == LobbyPanel.Browse && (cmd.Info || cmd.B && seat.Inspecting))
+            {
+                seat.Inspecting = !seat.Inspecting;
                 continue;
             }
             if (Page == Page.Lobby && seat == captain && seat.Panel == LobbyPanel.Browse && cmd.Setup)
@@ -345,6 +380,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private void Begin()
     {
         Hands.Clear();
+        Voting = false;
         Tally = null;
         RewardWave = 0;
         campaignClears = 0;
@@ -418,7 +454,7 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
     private void FinishWave(Siege world)
     {
         if (world.FinalWave) Go(Page.Results);
-        else if (world.NeedsCards) Cards(world);
+        else if (world.NeedsCards || world.VoteDue) Cards(world);
         else world.Next();
     }
 }

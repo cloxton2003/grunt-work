@@ -137,7 +137,7 @@ public sealed partial class Siege
             worker.Say(road.Planks == Expedition.BridgeCost ? "BRIDGE FIXED!" : "+1 PLANK");
         else if (item == Item.Kit && road.Integrity < 100 && Vector2.Distance(worker.Position, road.Cart) <= 34)
         {
-            int repair = road.Repair(GateRepair + 15 * worker.Level(Perk.Patch));
+            int repair = road.Repair(worker.Repair);
             worker.Restored += repair;
             worker.Say($"+{repair} HP");
         }

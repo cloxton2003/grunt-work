@@ -8,5 +8,6 @@ captures/
 *.log
 *.tmp
 save*.json*
+steam_appid.txt
 .dotnet/
 .nuget/

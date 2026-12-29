@@ -4,7 +4,7 @@ namespace GruntWork.Game;
 
 internal sealed partial class Picture
 {
-    private enum Glyph { C, R, M, N, Del, End, Y, X, Space, Enter, U, Q, O, P, LeftShift, RightShift, Backspace, A, B, Menu, Esc, Alt, Horizontal, Vertical }
+    private enum Glyph { LB, V, H, Ins, C, R, M, N, Del, End, Y, X, Space, Enter, U, Q, O, P, LeftShift, RightShift, Backspace, A, B, Menu, Esc, Alt, Horizontal, Vertical }
 
     private static (Glyph Confirm, Glyph Back, Glyph Start, Glyph Customize, Glyph Setup) KeysFor(string? device) => device switch
     {
@@ -12,6 +12,11 @@ internal sealed partial class Picture
         "ARROWS" => (Glyph.Enter, Glyph.RightShift, Glyph.Backspace, Glyph.Del, Glyph.End),
         "IJKL" => (Glyph.U, Glyph.O, Glyph.P, Glyph.M, Glyph.N),
         _ => (Glyph.A, Glyph.B, Glyph.Menu, Glyph.Y, Glyph.X)
+    };
+
+    private static Glyph InfoKey(string? device) => device switch
+    {
+        "WASD" => Glyph.V, "IJKL" => Glyph.H, "ARROWS" => Glyph.Ins, _ => Glyph.LB
     };
 
     private void Icon(Glyph key, int x, int y)

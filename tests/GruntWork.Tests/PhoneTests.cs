@@ -32,7 +32,7 @@ public class PhoneTests
         Assert.Same(seat, Assert.Single(game.Team.Members));
         Assert.Equal(default, game.For(seat));
         Assert.Null(inputs.Receive(refreshed, 101, 0, 0, 102));
-        Assert.Null(inputs.Receive(refreshed, 0, 0, 32, 102));
+        Assert.Null(inputs.Receive(refreshed, 0, 0, 64, 102));
         Tick(3100);
         Assert.Equal("pad", Assert.Single(game.Team.Members).Device);
         Assert.NotNull(inputs.Connect(original.Token, 3101));
@@ -66,6 +66,9 @@ public class PhoneTests
             Assert.Equal(Vector2.UnitY, game.Input.Frame[phone.Id].Move);
         }
         Assert.Single(game.Team.Members);
+        inputs.Receive(phone, 0, 0, 32, 3);
+        Tick(4);
+        Assert.True(game.Input.Frame[phone.Id].Info);
         inputs.Receive(phone, 100, 0, 1, 10);
         Tick(260);
         Assert.Equal(default, game.Input.Frame[phone.Id]);

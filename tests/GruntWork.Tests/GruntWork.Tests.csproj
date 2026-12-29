@@ -18,6 +18,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="../../src/GruntWork.Game/MusicLibrary.cs" Link="MusicLibrary.cs" />
+    <Compile Include="../../src/GruntWork.Game/MedalToasts.cs" Link="MedalToasts.cs" />
+    <Compile Include="../../src/GruntWork.Game/MedalSync.cs" Link="MedalSync.cs" />
     <Compile Include="../../src/GruntWork.Game/VoiceDirector.cs" Link="VoiceDirector.cs" />
     <Compile Include="../../tools/AudioManager/LocalMix.cs" Link="LocalMix.cs" />
     <Compile Include="../../tools/AudioManager/ElevenLabs.cs" Link="ElevenLabs.cs" />

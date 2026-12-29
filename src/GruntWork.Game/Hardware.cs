@@ -34,22 +34,22 @@ internal sealed class Hardware
             var arrow = new Vector2(Axis(Buttons.DPadRight, Buttons.DPadLeft), Axis(Buttons.DPadDown, Buttons.DPadUp));
             Devices.Add(new(info.Id, info.Label, arrow == Vector2.Zero ? move : arrow,
                 pad.IsButtonDown(Buttons.A), pad.IsButtonDown(Buttons.B), pad.IsButtonDown(Buttons.Start),
-                pad.IsButtonDown(Buttons.Y), pad.IsButtonDown(Buttons.X)));
+                pad.IsButtonDown(Buttons.Y), pad.IsButtonDown(Buttons.X), pad.IsButtonDown(Buttons.LeftShoulder)));
         }
         var keys = Keyboard.GetState();
         bool toggle = keys.IsKeyDown(Keys.Enter) && (keys.IsKeyDown(Keys.LeftAlt) || keys.IsKeyDown(Keys.RightAlt));
-        void Layout(string id, Keys left, Keys right, Keys up, Keys down, Keys a, Keys b, Keys start, Keys customize, Keys setup)
+        void Layout(string id, Keys left, Keys right, Keys up, Keys down, Keys a, Keys b, Keys start, Keys customize, Keys setup, Keys info)
         {
             int Held(Keys k) => keys.IsKeyDown(k) ? 1 : 0;
             Devices.Add(new(id, id, new(Held(right) - Held(left), Held(down) - Held(up)),
                 !(a == Keys.Enter && (toggle || toggleHeld)) && (keys.IsKeyDown(a) || id == "WASD" && (keys.IsKeyDown(Keys.Space) || keys.IsKeyDown(Keys.E))),
                 keys.IsKeyDown(b) || id == "WASD" && keys.IsKeyDown(Keys.Q),
                 keys.IsKeyDown(start) || id == "WASD" && keys.IsKeyDown(Keys.LeftShift),
-                keys.IsKeyDown(customize), keys.IsKeyDown(setup)));
+                keys.IsKeyDown(customize), keys.IsKeyDown(setup), keys.IsKeyDown(info)));
         }
-        Layout("WASD", Keys.A, Keys.D, Keys.W, Keys.S, Keys.F, Keys.G, Keys.T, Keys.C, Keys.R);
-        Layout("IJKL", Keys.J, Keys.L, Keys.I, Keys.K, Keys.U, Keys.O, Keys.P, Keys.M, Keys.N);
-        Layout("ARROWS", Keys.Left, Keys.Right, Keys.Up, Keys.Down, Keys.Enter, Keys.RightShift, Keys.Back, Keys.Delete, Keys.End);
+        Layout("WASD", Keys.A, Keys.D, Keys.W, Keys.S, Keys.F, Keys.G, Keys.T, Keys.C, Keys.R, Keys.V);
+        Layout("IJKL", Keys.J, Keys.L, Keys.I, Keys.K, Keys.U, Keys.O, Keys.P, Keys.M, Keys.N, Keys.H);
+        Layout("ARROWS", Keys.Left, Keys.Right, Keys.Up, Keys.Down, Keys.Enter, Keys.RightShift, Keys.Back, Keys.Delete, Keys.End, Keys.Insert);
         if (!capture) Phones.Poll(pair || keys.IsKeyDown(Keys.F2), session, Devices);
         if (keys.IsKeyDown(Keys.Escape))
         {

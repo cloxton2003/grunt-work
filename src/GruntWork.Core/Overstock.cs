@@ -19,9 +19,19 @@ public sealed partial class Siege
 {
     public int Experience { get; private set; }
     // Match the capacity high-water mark so dropping a seat cannot cash in a cheaper level.
-    public int ExperienceRequired => 3 * PeakCrew;
+    public int ExperienceRequired => CostAt(PickTarget);
+    public int CostAt(int picks) => Math.Max(1, PeakCrew) * (3 + Math.Max(0, picks - (LastWave - 1)) / 5);
+    public (int Picks, int Remaining) Settle(int picks, int xp)
+    {
+        while (picks < PickLimit && xp >= CostAt(picks))
+        {
+            xp -= CostAt(picks);
+            picks++;
+        }
+        return (picks, picks == PickLimit ? 0 : xp);
+    }
     public int PickTarget { get; private set; }
-    public int PickLimit => LastWave - 1;
+    public int PickLimit => Endless ? int.MaxValue : LastWave - 1;
     public bool MaxLevel => PickTarget >= PickLimit || Cheats.HasFlag(Cheat.SuperGrunts);
 
     // Count raw ingredients, dividing the cost of a batch between its products.
@@ -42,8 +52,12 @@ public sealed partial class Siege
             if (pad.Job == Job.Input && pad.Machine is Machine machine)
             {
                 Collect(pad.At, machine.Recipe.First, machine.Stock);
+                machine.KeepFirst(machine.Recipe.First);
                 if (machine.Recipe.Second != Item.None)
+                {
                     Collect(pad.At, machine.Recipe.Second, machine.Stock);
+                    machine.KeepFirst(machine.Recipe.Second);
+                }
             }
             else if (pad.Job is Job.Gather or Job.Output)
                 Collect(pad.At, pad.Item, Reserve, pad.Machine);
@@ -51,8 +65,7 @@ public sealed partial class Siege
 
         var tally = new WaveTally(pickups, Experience, PickTarget);
         int total = Experience + tally.TotalXp;
-        PickTarget = Math.Min(PickLimit, PickTarget + total / ExperienceRequired);
-        Experience = MaxLevel ? 0 : total % ExperienceRequired;
+        (PickTarget, Experience) = Settle(PickTarget, total);
         return tally;
 
         // Keep one unit per slot for the next shift. Returns share their pickup's slot.

@@ -118,11 +118,15 @@ public sealed partial class Siege
         }
 
         if (!atGate || !UseKit(worker)) return false;
-        int bonus = Rebuilding ? 0 : 15 * worker.Level(Perk.Patch);
-        int repair = Math.Min(GateRepairLimit - Health, GateRepair + bonus);
+        int repair = Math.Min(GateRepairLimit - Health, Rebuilding ? GateRepair : worker.Repair);
         Health += repair;
         worker.Restored += repair;
-        if (!Rebuilding && worker.Level(Perk.Thorns) > 0) Spikes = Math.Min(9, Spikes + 3);
+        if (!Rebuilding)
+        {
+            Spikes = Math.Min(9, Spikes + worker.SpikesPerKit);
+            GuardTicks = Math.Max(GuardTicks, TickRate * worker.Bonus(Perk.Reinforced));
+            if (GateArmor < Armor) GateArmor = Math.Min(Armor, GateArmor + worker.Bonus(Perk.Fortress));
+        }
         worker.Say($"+{repair} HP");
         Events.Add(new(Sound.GatePatch, Gate.At));
         return true;

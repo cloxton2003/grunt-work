@@ -18,11 +18,19 @@ public class ProgressionTests
         Assert.Equal(Page.Achievements, game.Page);
     }
 
-    private static Siege StartEndless(Session game)
+    private static Siege StartEndless(Session game, bool relaxed = false)
     {
         Tap(game, confirm: true);
         Tap(game, confirm: true);
         Tap(game, confirm: true);
+        if (relaxed)
+        {
+            game.Tick([new("pad", "pad", default, Setup: true)]);
+            game.Tick(Idle);
+            Tap(game, Vector2.UnitY);
+            Tap(game, Vector2.UnitX);
+            Tap(game, confirm: true);
+        }
         Tap(game, start: true);
         Tap(game, confirm: true);
         Assert.Equal(Page.Yard, game.Page);
@@ -143,30 +151,32 @@ public class ProgressionTests
     }
 
     [Fact]
-    public void EndlessCapsPicksAndStopsTakingStockAtMaxLevel()
+    public void EndlessKeepsTakingStockAndRaisesCostsInOvertime()
     {
         var game = new Session(new());
         var world = StartEndless(game);
         ReachHorn(game, world);
         world.Reserve[(int)Item.Log] = world.ExperienceRequired * 20 + 1;
         game.Tick(Idle);
-        Assert.True(world.MaxLevel);
-        Assert.Equal(19, world.PickTarget);
+        Assert.False(world.MaxLevel);
+        Assert.Equal(20, world.PickTarget);
         Assert.Equal(0, world.Experience);
         for (int i = 0; i <= WaveTally.Duration; i++) game.Tick(Idle);
-        for (int i = 0; i < 19; i++)
+        for (int i = 0; i < 20; i++)
         {
             Assert.Equal(Page.Cards, game.Page);
             Tap(game, confirm: true);
         }
-        Assert.Equal(19, world.Crew[0].Picks);
+        Assert.Equal(20, world.Crew[0].Picks);
         Assert.Equal(2, world.Wave);
         ReachHorn(game, world);
         world.Reserve[(int)Item.Log] = 5;
         game.Tick(Idle);
-        Assert.Null(game.Tally);
-        Assert.Equal(5, world.Reserve[(int)Item.Log]);
-        Assert.Equal(3, world.Wave);
+        Assert.NotNull(game.Tally);
+        Assert.Equal(1, world.Reserve[(int)Item.Log]);
+        Assert.Equal(21, world.PickTarget);
+        Assert.Equal(1, world.Experience);
+        Assert.Equal((25, 1), world.Settle(23, 8));
     }
 
     [Fact]
@@ -179,9 +189,10 @@ public class ProgressionTests
         game.Settings.Best = 5;
         Tap(game, confirm: true);
         Assert.Equal(Cheat.BigNoggin, game.ActiveCheats);
-        Assert.True(game.Ranked);
+        Assert.False(game.Ranked);
         Tap(game, start: true);
         Assert.Equal(Cheat.None, game.ActiveCheats);
+        Assert.True(game.Ranked);
         Assert.Equal(Enum.GetValues<Cheat>().Length - 1, Achievements.All.Select(a => a.Reward).Distinct().Count());
     }
 
@@ -197,16 +208,21 @@ public class ProgressionTests
     }
 
     [Theory]
-    [InlineData(Cheat.BigNoggin, false, true)]
-    [InlineData(Cheat.BigNoggin, true, false)]
-    [InlineData(Cheat.GruntRush, false, false)]
-    public void OnlyEligibleRunsAwardMedalsAndBankScores(Cheat cheat, bool preview, bool ranked)
+    [InlineData(Cheat.None, false, true, true)]
+    [InlineData(Cheat.None, true, false, false)]
+    [InlineData(Cheat.BigNoggin, false, true, false)]
+    [InlineData(Cheat.BigNoggin, true, false, false)]
+    [InlineData(Cheat.GruntRush, false, false, false)]
+    public void OnlyEligibleRunsAwardMedalsAndBankScores(Cheat cheat, bool preview, bool rewards, bool ranked)
     {
         var game = new Session(new() { Medals = cheat }, preview: preview);
         OpenBoard(game);
-        for (int i = 0; i < Achievements.All.Count && Achievements.All[game.Cursor].Reward != cheat; i++)
-            Tap(game, Vector2.UnitY);
-        Tap(game, confirm: true);
+        if (cheat != Cheat.None)
+        {
+            for (int i = 0; i < Achievements.All.Count && Achievements.All[game.Cursor].Reward != cheat; i++)
+                Tap(game, Vector2.UnitY);
+            Tap(game, confirm: true);
+        }
         Tap(game, back: true);
         var world = StartEndless(game);
         Assert.Equal(cheat, world.Cheats);
@@ -218,9 +234,61 @@ public class ProgressionTests
         Assert.Equal(Page.Cards, game.Page);
         Assert.True(world.Score >= 1000);
         Assert.Equal(ranked ? world.Score : 0, game.Settings.EndlessBest);
-        Assert.Equal(ranked, game.Settings.Medals.HasFlag(Cheat.LittleGrunts));
-        Assert.Equal(ranked ? 1 : 0, game.Settings.Best);
+        Assert.Equal(rewards, game.Settings.Medals.HasFlag(Cheat.LittleGrunts));
+        Assert.Equal(rewards ? 1 : 0, game.Settings.Best);
         Assert.Equal(ranked, game.NewRecord);
+    }
+
+    [Fact]
+    public void EveryCheatDisablesRecordsUntilTurnedOff()
+    {
+        var game = new Session(new() { Medals = Achievements.Known });
+        OpenBoard(game);
+        Tap(game, Vector2.UnitX);
+        Assert.Equal(Achievements.Rows, game.Cursor);
+        Tap(game, -Vector2.UnitX);
+        foreach (var entry in Achievements.All)
+        {
+            Tap(game, confirm: true);
+            Assert.Equal(entry.Reward, game.ActiveCheats);
+            Assert.False(game.Ranked);
+            Tap(game, confirm: true);
+            Assert.True(game.Ranked);
+            Tap(game, Vector2.UnitY);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StackedCosmeticsNeverOverwriteRecordsOnDefeat(bool relaxed)
+    {
+        var game = new Session(new()
+        {
+            Medals = Cheat.BigNoggin | Cheat.LittleGrunts, EndlessBest = 10, RelaxedBest = 20
+        });
+        OpenBoard(game);
+        Tap(game, confirm: true);
+        Tap(game, Vector2.UnitY);
+        Tap(game, confirm: true);
+        Tap(game, back: true);
+        var world = StartEndless(game, relaxed);
+        Assert.Equal(relaxed, world.Relaxed);
+        Assert.Equal(Cheat.BigNoggin | Cheat.LittleGrunts, world.Cheats);
+        LoseAfterTwoKills(game, world);
+        Assert.Equal(10, game.Settings.EndlessBest);
+        Assert.Equal(20, game.Settings.RelaxedBest);
+        Assert.False(game.NewRecord);
+    }
+
+    private static void LoseAfterTwoKills(Session game, Siege world)
+    {
+        world.Enemies.Add(new(Foe.Knight, 0, 0, 0, 1));
+        world.Enemies.Add(new(Foe.Ram, 0, 0, 0, 1));
+        world.Enemies.Add(new(Foe.Ogre, 0, 10, 0, 500) { Distance = 1, Attack = 105 });
+        for (int i = 0; i < 650 && game.Page == Page.Yard; i++) game.Tick(Idle);
+        Assert.Equal(Page.Results, game.Page);
+        Assert.Equal(260, world.Score);
     }
 
     [Fact]
@@ -228,11 +296,7 @@ public class ProgressionTests
     {
         var game = new Session(new());
         var world = StartEndless(game);
-        world.Enemies.Add(new(Foe.Knight, 0, 0, 0, 1));
-        world.Enemies.Add(new(Foe.Ram, 0, 0, 0, 1));
-        world.Enemies.Add(new(Foe.Ogre, 0, 10, 0, 500) { Distance = 1, Attack = 105 });
-        for (int i = 0; i < 650 && game.Page == Page.Yard; i++) game.Tick([new("pad", "pad", default)]);
-        Assert.Equal(Page.Results, game.Page);
+        LoseAfterTwoKills(game, world);
         Assert.Equal(260, game.Settings.EndlessBest);
         Assert.Equal(0, game.Settings.Best);
         Tap(game);
@@ -284,7 +348,7 @@ public class ProgressionTests
         Assert.All(world.Crew, worker =>
         {
             Assert.Equal(10, worker.Capacity);
-            Assert.Equal(3, worker.Level(Perk.Boots));
+            Assert.Equal(Catalog.Get(Perk.Boots).Cap, worker.Level(Perk.Boots));
             Assert.True(worker.Speed > 13);
         });
         Assert.False(world.NeedsCards);

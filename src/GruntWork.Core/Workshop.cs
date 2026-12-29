@@ -40,7 +40,7 @@ public record Pad(Job Job, Vector2 At, Item Item = Item.None, Machine? Machine =
     }
 }
 
-public sealed class Worker(Seat seat, Cheat cheats = Cheat.None)
+public sealed partial class Worker(Seat seat, Cheat cheats = Cheat.None)
 {
     public Seat Seat { get; } = seat;
     public Vector2 Position { get => Seat.Position; set => Seat.Position = value; }
@@ -60,7 +60,7 @@ public sealed class Worker(Seat seat, Cheat cheats = Cheat.None)
     public int[] Skills { get; } = new int[Catalog.Perks.Length];
     public Recruit Character => Seat.Character;
     public int Level(Perk perk) => cheats.HasFlag(Cheat.SuperGrunts)
-        ? Catalog.Perks[(int)perk].Cap : Skills[(int)perk] + (Character.Specialty == perk ? 1 : 0);
+        ? (Catalog.Get(perk).Tier is Tier.Trade or Tier.Mastery ? 1 : 0) : Skills[(int)perk] + (Character.Specialty == perk ? 1 : 0);
     public int Stumble, NoticeTicks, SmeltTicks, RunningTicks, GiftTicks, Passes;
     public string Notice = "";
     public void Say(string message)
@@ -68,16 +68,12 @@ public sealed class Worker(Seat seat, Cheat cheats = Cheat.None)
         Notice = message;
         NoticeTicks = 65;
     }
-    public int Capacity => cheats.HasFlag(Cheat.UnionRules) ? 1 :
-        cheats.HasFlag(Cheat.BottomlessPockets) ? 10 : 2 + Level(Perk.Back);
-    public float Speed => 6.5f * Character.Pace * (1 + .13f * Level(Perk.Boots)) *
-        (Sprint > 0 ? 1.38f : 1) * (cheats.HasFlag(Cheat.GruntRush) ? 2 : 1);
     public int Gathered, Delivered, Volleys, Restored, Oil;
     public int KitsUsed { get; internal set; }
     public int Picks => Skills.Sum();
 }
 
-public sealed class Machine(Recipe recipe)
+public sealed partial class Machine(Recipe recipe)
 {
     public Recipe Recipe { get; } = recipe;
     public Building Building { get; } = new(new(recipe.X, recipe.Y));
@@ -112,7 +108,7 @@ public sealed partial class Siege
     public static ReadOnlySpan<Item> CaravanGoods => [Item.Arrows, Item.Log, Item.Kit];
     private readonly Dictionary<Item, int> caravan = [];
     public int CaravanStock(Item item) => caravan.GetValueOrDefault(item);
-    public int Capacity => 6 + 2 * Math.Max(0, PeakCrew - 2);
+    public int Capacity => 6 + 2 * Math.Max(0, PeakCrew - 2) + BaseBonus(Perk.Storage);
     private int PeakCrew;
     private int turn;
     private void Setup()
@@ -165,7 +161,7 @@ public sealed partial class Siege
             && m.Stock[(int)item] < Capacity,
         Job.Tower => item == Item.Arrows && Tower(pad.Side).Room(Magazine),
         Job.Gate => Rebuilding && item == Item.Log && Health < RebuildTarget,
-        Job.Trap => item == Item.Oil && Traps.Count < 3,
+        Job.Trap => item == Item.Oil && Traps.Count < 3 + BaseBonus(Perk.Reservoir),
         Job.Caravan => CaravanGoods.Contains(item) && CaravanStock(item) < CaravanCapacity(item),
         _ => false
     };
@@ -178,7 +174,8 @@ public sealed partial class Siege
         if (ImpactTicks > 0 && Vector2.DistanceSquared(w.Position, Impact) < BlastRadius * BlastRadius)
             move *= .55f;
         if (BrewTicks > 0) move *= 1.22f;
-        if (RallyTicks > 0) move *= 1.2f;
+        if (RallyTicks > 0) move *= 1.2f + rallyBoost + (w.RallySlots > 0 ? .1f : 0);
+        if (Health < MaxHealth * .4f && Supported(w, Perk.Wind)) move *= 1 + Catalog.Get(Perk.Wind).Step / 100f;
         if (w.Sprint > 0) w.Sprint--;
         if (move.X != 0) w.Facing = Math.Sign(move.X);
         var position = Vector2.Clamp(w.Position + move * w.Speed, new(48, 253), new(1232, 670));
@@ -220,7 +217,7 @@ public sealed partial class Siege
             float distance = Vector2.Distance(w.Position, pad.At);
             if (pad.Job is Job.Input or Job.Tower or Job.Gate or Job.Trap or Job.Caravan)
             {
-                if (distance <= DropRadius + 15 * w.Level(Perk.Reach) && Accepts(pad, w.Cargo))
+                if (distance <= DropRadius + w.Bonus(Perk.Reach) && Accepts(pad, w.Cargo))
                 {
                     Deposit(w, pad);
                     w.Focus = null;
@@ -243,15 +240,26 @@ public sealed partial class Siege
         if (focus == null) return;
         if (w.Motion.Length() > .42f) { w.Progress = 0; return; }
         bool gathering = focus.Job == Job.Gather;
-        bool swap = w.Count > 0 && w.Cargo != focus.Item;
-        if (!swap && w.Count == w.Capacity || !gathering && Available(focus) == 0)
+        Item pickup = focus.Item == Item.Ore && w.Has(Perk.Furnace) ? Item.Iron : focus.Item;
+        bool swap = w.Count > 0 && w.Cargo != pickup;
+        if (!swap && w.Count >= w.CapacityFor(focus.Item) || !gathering && Available(focus) == 0)
         {
             w.Progress = 0;
             return;
         }
         int item = (int)focus.Item;
         bool harvest = gathering && Reserve[item] == 0;
-        float duration = harvest ? 38 : 13;
+        float duration = 13;
+        if (harvest)
+        {
+            float support = Supported(w, Perk.Help) ? Catalog.Get(Perk.Help).Step / 100f : 0;
+            duration = 38 / (w.GatherRate(focus.Item) + support + rallyBoost);
+        }
+        else if (!gathering)
+        {
+            if (w.Has(Perk.Bag) && w.Stopped) duration = 1;
+            else if (w.Has(Perk.Stocked)) duration /= w.Bonus(Perk.Stocked);
+        }
         float previous = w.Progress;
         w.Progress += 1 / (duration + (swap ? 17 : 0));
         if (harvest)
@@ -268,13 +276,15 @@ public sealed partial class Siege
         if (w.Progress < .999f) return;
         w.Progress = w.Stroke = 0;
         if (swap) Return(w);
-        int space = w.Capacity - w.Count;
+        int space = w.CapacityFor(focus.Item) - w.Count;
         int gain;
         if (harvest)
         {
             int bonus = focus.Item switch { Item.Log => w.Level(Perk.Lumber), Item.Ore => w.Level(Perk.Vein), _ => 0 };
-            bool lucky = w.Level(Perk.Luck) > 0 && surprises.Next(3) == 0;
-            gain = Math.Min(space, (1 + bonus) * (lucky ? 2 : 1) * (Cheats.HasFlag(Cheat.GoldenTouch) ? 2 : 1));
+            bool lucky = w.DoubleHarvest(surprises);
+            int haul = (1 + bonus) * (lucky ? 2 : 1) * (Cheats.HasFlag(Cheat.GoldenTouch) ? 2 : 1);
+            gain = Math.Min(space, haul);
+            if (lucky && w.Has(Perk.Luck)) Reserve[item] += haul - gain;
             if (lucky) w.Say("JACKPOT!");
             w.Gathered += gain;
         }
@@ -285,7 +295,8 @@ public sealed partial class Siege
             Reserve[item] -= returned;
             if (focus.Machine != null) focus.Machine.Stock[item] -= gain - returned;
         }
-        w.Cargo = focus.Item;
+        w.Cargo = pickup;
+        if (pickup != focus.Item && w.Has(Perk.Echo)) Reserve[(int)Item.Iron] += gain;
         w.Count += gain;
         if (!harvest) Events.Add(new(Sound.Pickup, w.Position));
     }
@@ -298,9 +309,10 @@ public sealed partial class Siege
             switch (pad.Job)
             {
                 case Job.Caravan: caravan[w.Cargo] = CaravanStock(w.Cargo) + 1; break;
-                case Job.Input when pad.Machine is Machine m: m.Stock[(int)w.Cargo]++; break;
+                case Job.Input when pad.Machine is Machine m: m.Supply(w.Cargo, w); break;
                 case Job.Tower:
-                    Tower(pad.Side).Load(Magazine, w.Level(Perk.Heads));
+                    Tower(pad.Side).Load(Magazine, w.PiercingShots, w.Bonus(Perk.Sharp));
+                    if (w.Has(Perk.Chain)) Tower(-pad.Side).Load(Magazine, 0);
                     w.Volleys++;
                     break;
                 case Job.Gate:
@@ -308,7 +320,7 @@ public sealed partial class Siege
                     Health += repair;
                     w.Restored += repair;
                     break;
-                case Job.Trap: Traps.Enqueue(w.Level(Perk.Fire)); w.Oil++; break;
+                case Job.Trap: Traps.Enqueue(w.Level(Perk.Fire) + w.Level(Perk.Pyro)); w.Oil++; break;
             }
             amount++;
         }
@@ -335,7 +347,9 @@ public sealed partial class Siege
             w.SmeltTicks = 0;
         }
         w.Delivered += amount;
-        w.Sprint = (fullStack ? 18 : 0) + 75 * w.Level(Perk.Sprint);
+        w.Sprint = w.DeliverySprint(fullStack);
+        if (thrown && Crew.Count == 1 && w.Has(Perk.Relay))
+            w.Sprint = Math.Max(w.Sprint, w.Bonus(Perk.Relay) * TickRate);
         Events.Add(new(pad.Job == Job.Gate ? Sound.GatePatch : Sound.Unload, destination));
     }
 
@@ -349,14 +363,17 @@ public sealed partial class Siege
         }
         if ((!HasCaravan && r.Wave > Wave) || m.Building.Disabled || !m.Ready || !m.Fits(Capacity)) return;
         float rate = Crew.Count <= 2 ? 1.55f : 1;
-        rate *= m.Building.Integrity / (float)Building.Full;
+        rate *= m.SupplyRate * m.Building.Integrity / (float)Building.Full;
         if (OvertimeTicks > 0) rate *= 2;
+        if (NightShift) rate *= 2;
         if (RallyTicks > 0) rate *= 1.5f;
         m.Progress += Cheats.HasFlag(Cheat.IndustrialRevolution) ? 1 : rate / 225;
         if (m.Progress < 1) return;
-        m.Stock[(int)r.First]--;
-        if (r.Second != Item.None) m.Stock[(int)r.Second]--;
-        m.Stock[(int)r.Product] += r.Yield;
+        int output = (int)r.Product;
+        int produced = m.Consume();
+        int stored = Math.Min(produced, Capacity - m.Stock[output]);
+        m.Stock[output] += stored;
+        Reserve[output] += produced - stored;
         m.Progress = 0;
         Events.Add(new(r.Product switch
         {

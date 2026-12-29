@@ -10,7 +10,20 @@
     <Content Include="phone.html" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="NLayer" Version="1.16.0" />
     <PackageReference Include="QRCoder" Version="1.7.0" />
+    <PackageReference Include="Steamworks.NET" Version="2024.8.0" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(GruntWorkSteamAppId)' != ''">
+    <AssemblyMetadata Include="GruntWorkSteamAppId" Value="$(GruntWorkSteamAppId)" />
+    <Content Include="$(SteamApiPath)" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="ValidateSteamBuild" BeforeTargets="PrepareForBuild" Condition="'$(GruntWorkSteamAppId)' != '' Or '$(SteamApiPath)' != ''">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(GruntWorkSteamAppId)', '^[1-9][0-9]{0,9}$')) Or '$(GruntWorkSteamAppId)' &gt; '4294967295'"
+           Text="GruntWorkSteamAppId must be the game's numeric Steam AppID." />
+    <Error Condition="!Exists('$(SteamApiPath)') Or $([System.IO.Path]::GetFileName('$(SteamApiPath)')) != 'steam_api64.dll'"
+           Text="Set SteamApiPath to the Steamworks SDK win64 steam_api64.dll." />
+  </Target>
 
   <ItemGroup>
     <Content Include="Music/**/*" CopyToOutputDirectory="PreserveNewest" />

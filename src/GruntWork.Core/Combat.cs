@@ -8,13 +8,14 @@ public sealed class Archer(int side)
     public Vector2 Bow => new(Dock(Side).X, 143);
     public Building Building { get; } = new(Dock(side));
     public int Side { get; } = side;
-    public int Ammo, Charge, Pierce, Cooldown, Recoil;
+    public int Ammo, Charge, Pierce, Cooldown, Recoil, VolleyBonus;
     public bool Room(int magazine) => Ammo < magazine || Charge < 4;
-    public void Load(int magazine, int pierce)
+    public void Load(int magazine, int pierce, int damageBonus = 0)
     {
         Ammo = Math.Min(magazine, Ammo + 6);
         Charge = Math.Min(4, Charge + 1);
         Pierce += pierce;
+        VolleyBonus = Math.Max(VolleyBonus, damageBonus);
     }
 }
 
@@ -40,7 +41,7 @@ public sealed partial class Siege
     public const int TickRate = 54;
     public const int ArrowFlight = 14;
     public const int Armor = 60, Duration = 50 * 60;
-    public int MaxHealth => Cheats.HasFlag(Cheat.GlassFortress) ? 1 : 160;
+    public int MaxHealth => Cheats.HasFlag(Cheat.GlassFortress) ? 1 : 160 + BaseBonus(Perk.Gate);
     public int Health;
     public int Magazine => 24;
     public Queue<int> Traps { get; } = new();
@@ -120,10 +121,16 @@ public sealed partial class Siege
         arrows.Clear();
         Incoming = null;
         RallyTicks = RallyCharge = 0;
+        EndRally();
+        StartDefenses();
         FireTicks = BrewTicks = OvertimeTicks = ImpactTicks = 0;
         foreach (var machine in Machines) machine.Jammed = 0;
-        Incident = "";
-        IncidentTicks = 0;
+        if (lastVote > 0 && lastVote == Wave - 1) IncidentTicks = TickRate * 4;
+        else
+        {
+            Incident = "";
+            IncidentTicks = 0;
+        }
         Clock = Campaign ? -600 : -300;
         if (Cheats.HasFlag(Cheat.MandatoryOvertime)) Clock = -1;
         Cleared = false;
@@ -208,6 +215,7 @@ public sealed partial class Siege
         bool volley = tower.Charge > 0;
         if (!volley && (tower.Ammo == 0 || tower.Cooldown > 0)) return;
         int piercing = tower.Pierce;
+        int damageBonus = volley ? tower.VolleyBonus : BaseBonus(Perk.Archers);
         int shots = volley ? 2 + tower.Charge * 2 + piercing : 1;
         var origin = tower.Bow;
         bool crossfire = Campaign && Crew.Count <= 2;
@@ -225,12 +233,12 @@ public sealed partial class Siege
             if (target == null) break;
             if (i == 0)
             {
-                if (volley) { tower.Charge = 0; tower.Pierce = 0; }
+                if (volley) { tower.Charge = 0; tower.Pierce = tower.VolleyBonus = 0; }
                 else if (!Cheats.HasFlag(Cheat.UnlimitedAmmo)) tower.Ammo--;
-                tower.Cooldown = tower.Building.Damaged ? 54 : 36;
+                tower.Cooldown = (int)Math.Round((tower.Building.Damaged ? 54 : 36) / (1 + BaseBonus(Perk.Bows) / 100f));
                 tower.Recoil = 14;
             }
-            float damage = (volley ? 2 : 1) * (target.Type == Foe.Shield && i >= piercing ? .5f : 1);
+            float damage = (volley ? 2 : 1) * (1 + damageBonus / 100f) * (target.Type == Foe.Shield && i >= piercing ? .5f : 1);
             target.Incoming += damage;
             arrows.Enqueue((Clock + ArrowFlight, target, damage));
             Events.Add(new(Sound.Volley, origin, target.Position - new Vector2(0, 22)));
@@ -241,7 +249,7 @@ public sealed partial class Siege
     {
         if (Traps.Count > 0 && FireTicks == 0)
         {
-            float range = .76f - .08f * Traps.Peek();
+            float range = .76f - .08f * Math.Min(3, Traps.Peek());
             int crowd = 0;
             foreach (var e in Enemies)
                 if (e.Distance >= range && e.Life > 0 && (++crowd >= 2 || e.Heavy || e.Distance >= 1))
@@ -254,7 +262,7 @@ public sealed partial class Siege
         }
         if (FireTicks <= 0) return;
         if (FireTicks % 30 == 0)
-            foreach (var enemy in Enemies) if (enemy.Distance >= .76f - .08f * FireLevel) enemy.Life -= 4;
+            foreach (var enemy in Enemies) if (enemy.Distance >= .76f - .08f * Math.Min(3, FireLevel)) enemy.Life -= 4;
         FireTicks--;
     }
 
@@ -283,7 +291,7 @@ public sealed partial class Siege
         }
         int hit = enemy.Damage * (Enraged ? 3 : 1);
         if (!Cheats.HasFlag(Cheat.InvincibleGate))
-            Health = Cheats.HasFlag(Cheat.GlassFortress) ? 0 : Math.Max(Practice ? 1 : 0, Health - hit);
+            DamageGate(hit);
         Events.Add(new(Sound.Hit, enemy.Position));
     }
 

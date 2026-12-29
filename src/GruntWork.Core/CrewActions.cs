@@ -18,18 +18,31 @@ public sealed partial class Siege
     public bool BandOccupied => Drummer != null;
     public Worker? Drummer => Crew.FirstOrDefault(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48);
 
+    private float rallyBoost;
+    private bool Supported(Worker target, Perk perk) => Crew.Count == 1 ? target.Has(perk) :
+        Crew.Any(w => w != target && w.Has(perk) && Vector2.DistanceSquared(w.Position, target.Position) <= 175 * 175);
+
+    private void EndRally()
+    {
+        rallyBoost = 0;
+        foreach (var worker in Crew) worker.RallySlots = 0;
+    }
+
     private void RallyBand()
     {
         DrumPhase = BandOccupied ? (DrumPhase + 1) % (2 * DrumInterval) : 0;
         if (BandOccupied && DrumPhase % DrumInterval == 0) Events.Add(new(Sound.Drum, Band));
-        if (RallyTicks > 0) RallyTicks--;
+        if (RallyTicks > 0 && --RallyTicks == 0) EndRally();
         if (Clock < 0 || RallyCharge == RallyCost) return;
-        if (!BandOccupied)
+        if (Drummer is not Worker leader)
         {
             RallyCharge = 0;
             return;
         }
-        if (++RallyCharge != RallyCost) return;
+        RallyCharge = Math.Min(RallyCost, RallyCharge + Math.Max(1, leader.Bonus(Perk.Motivator)));
+        if (RallyCharge != RallyCost) return;
+        rallyBoost = leader.Bonus(Perk.Chief) / 100f;
+        foreach (var worker in Crew) worker.RallySlots = leader.Bonus(Perk.Warlord);
         RallyTicks = 10 * TickRate;
         Events.Add(new(Sound.Horn, Band));
     }
@@ -60,8 +73,9 @@ public sealed partial class Siege
             Events.Add(new(Sound.Craft, w.Position));
         }
         if (w.Cargo != Item.Ore) w.SmeltTicks = 0;
-        else if (w.Level(Perk.Smelt) > 0 && ++w.SmeltTicks >= TickRate * 5)
+        else if (w.Has(Perk.Furnace) || w.SmeltSeconds > 0 && ++w.SmeltTicks >= TickRate * w.SmeltSeconds)
         {
+            if (w.Has(Perk.Echo)) Reserve[(int)Item.Iron] += w.Count;
             w.Cargo = Item.Iron;
             w.SmeltTicks = 0;
             w.Say("HOT IRON!");
@@ -71,23 +85,27 @@ public sealed partial class Siege
 
     private void Toss(Worker sender, Vector2 aim)
     {
-        float range = sender.Level(Perk.Toss) > 0 ? 460 : 230;
-        if (Cheats.HasFlag(Cheat.HotPotato)) range = 1400;
+        float range = sender.ThrowRange;
         bool InReach(Vector2 target)
         {
             var delta = target - sender.Position;
             return delta.LengthSquared() <= range * range &&
                 (aim == Vector2.Zero || Vector2.Dot(delta, aim) >= .5f * delta.Length() * aim.Length());
         }
-        var receiver = Crew.Where(w => w != sender && w.Count < w.Capacity
+        var receiver = Crew.Where(w => w != sender && w.Count < w.CapacityFor(sender.Cargo)
             && (w.Count == 0 || w.Cargo == sender.Cargo) && InReach(w.Position))
             .MinBy(w => Vector2.DistanceSquared(sender.Position, w.Position));
         Item cargo = sender.Cargo;
         if (receiver != null)
         {
-            int amount = Math.Min(sender.Count, receiver.Capacity - receiver.Count);
+            int amount = Math.Min(sender.Count, receiver.CapacityFor(sender.Cargo) - receiver.Count);
             receiver.Count += amount;
             receiver.Cargo = cargo;
+            if (cargo == Item.Ore && receiver.Has(Perk.Furnace))
+            {
+                receiver.Cargo = Item.Iron;
+                if (receiver.Has(Perk.Echo)) Reserve[(int)Item.Iron] += amount;
+            }
             sender.Count -= amount;
             if (sender.Count == 0)
             {
@@ -95,6 +113,13 @@ public sealed partial class Siege
                 sender.SmeltTicks = 0;
             }
             sender.Passes++;
+            if (sender.Has(Perk.Toss)) sender.Sprint = Math.Max(sender.Sprint, sender.DeliverySprint(false));
+            if (sender.Has(Perk.Relay))
+            {
+                int duration = sender.Bonus(Perk.Relay) * TickRate;
+                sender.Sprint = Math.Max(sender.Sprint, duration);
+                receiver.Sprint = Math.Max(receiver.Sprint, duration);
+            }
             receiver.Say("GOT IT!");
             var end = receiver.Position;
             Throws.Add((sender.Position, end, cargo, 0));
@@ -118,6 +143,7 @@ public sealed partial class Siege
             if (++flight.Age >= 16) Throws.RemoveAt(i);
             else Throws[i] = flight;
         }
+        if (GuardTicks > 0) GuardTicks--;
         if (ImpactTicks > 0) ImpactTicks--;
         if (IncidentTicks > 0) IncidentTicks--;
         if (OvertimeTicks > 0) OvertimeTicks--;

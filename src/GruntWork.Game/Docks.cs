@@ -59,14 +59,14 @@ internal sealed partial class Picture
                 if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
                 return;
             case Job.Trap:
-                OilLift(x, y, world.Traps.Count, world.Map == Keep.Mudwall);
+                OilLift(x, y, world.Traps.Count, 3 + world.BaseBonus(Perk.Reservoir), world.Map == Keep.Mudwall);
                 if (near) Glint(x - 29, y - 24);
                 break;
         }
         if (blocked) d.Label("FULL", x, y - 53, 2, Red);
     }
 
-    private void OilLift(int x, int y, int stock, bool drawStructure)
+    private void OilLift(int x, int y, int stock, int capacity, bool drawStructure)
     {
         // Anchor the receiving box, not the center of the overhanging crane.
         if (drawStructure)
@@ -75,9 +75,9 @@ internal sealed partial class Picture
             d.Sprite(oilLift, oilLift.Bounds, x - 20, y - 94, 164, 236);
         }
         if (stock > 0) Stack(Item.Oil, stock, x, y - 25, 13);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < capacity; i++)
         {
-            int slot = x + 14 * (i - 1);
+            int slot = x + 7 * (2 * i - capacity + 1);
             d.Oval(slot, y - 5, 6, 5, Black);
             if (i < stock) d.Oval(slot, y - 5, 4, 3, Red);
         }

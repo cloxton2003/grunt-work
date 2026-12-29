@@ -45,6 +45,10 @@ public static class Achievements
     ];
 
     public static readonly Cheat Known = All.Aggregate(Cheat.None, (flags, entry) => flags | entry.Reward);
+    public static int Rows => (All.Count + 1) / 2;
+
+    public static bool IsEarned(Preferences settings, Achievement entry) =>
+        settings.Medals.HasFlag(entry.Reward) || entry.Wave > 0 && settings.Best >= entry.Wave;
 
     public static Cheat Toggle(Cheat active, Cheat reward)
     {
@@ -64,15 +68,20 @@ public sealed partial class Session
     public Cheat ActiveCheats { get; private set; }
     public Cheat Earned { get; private set; }
     public bool Preview { get; } = preview;
-    public bool Ranked => !Preview && (ActiveCheats & ~Achievements.Cosmetic) == 0;
-    public bool Unlocked(Achievement entry) => Preview || Settings.Medals.HasFlag(entry.Reward) ||
-        entry.Wave > 0 && Settings.Best >= entry.Wave;
+    public bool Ranked => !Preview && ActiveCheats == Cheat.None;
+    public bool CanEarnRewards => !Preview && (ActiveCheats & ~Achievements.Cosmetic) == 0;
+    public bool Unlocked(Achievement entry) => Preview || Achievements.IsEarned(Settings, entry);
 
     private void BrowseAchievements(Command lead)
     {
         if (lead.B) { Go(Page.Title); return; }
-        int rows = Achievements.All.Count / 2;
-        Cursor = Wrap(Cursor + lead.Y + lead.X * rows, Achievements.All.Count);
+        Cursor = Wrap(Cursor + lead.Y, Achievements.All.Count);
+        if (lead.X != 0)
+        {
+            int rows = Achievements.Rows;
+            int other = Cursor < rows ? Cursor + rows : Cursor - rows;
+            Cursor = Math.Min(other, Achievements.All.Count - 1);
+        }
         var entry = Achievements.All[Cursor];
         if (lead.A && Unlocked(entry)) ActiveCheats = Achievements.Toggle(ActiveCheats, entry.Reward);
         if (lead.Start) ActiveCheats = Cheat.None;
@@ -82,7 +91,7 @@ public sealed partial class Session
     {
         Earned = Cheat.None;
         RewardWave = 0;
-        if (!Ranked) return;
+        if (!CanEarnRewards) return;
         foreach (var entry in Achievements.All)
         {
             if (Unlocked(entry)) continue;

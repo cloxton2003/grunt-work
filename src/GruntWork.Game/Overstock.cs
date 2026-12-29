@@ -51,24 +51,24 @@ internal sealed partial class Picture
             int landed = age - CollectionTiming.Arrival(tally, i);
             gained += stack.Experience * (still ? 1 : Smooth(landed / 10f));
         }
-        int goal = world.ExperienceRequired;
-        float total = tally.StartingXp + gained;
-        int levels = Math.Min(world.PickTarget - tally.StartingLevel, (int)(total / goal));
-        int level = tally.StartingLevel + levels;
+        var (level, remaining) = world.Settle(tally.StartingLevel, tally.StartingXp + (int)gained);
+        int levels = level - tally.StartingLevel;
+        int goal = world.CostAt(level);
         bool full = level == world.PickLimit;
         d.Opacity = open;
         d.Label($"WAVE {world.Wave} CLEAR", 640, y - 109, 5, Gold);
         string haul = tally.TotalXp == 0 ? "NO OVERSTOCK" : $"OVERSTOCK   +{tally.TotalXp} XP";
         d.Label(haul, 640, y - 58, 3, Cream);
         d.Opacity = 1;
-        ExperienceBar(y, level + 1, total % goal, goal, full, HudBarWidth + (int)((TallyBarWidth - HudBarWidth) * open));
+        ExperienceBar(y, level + 1, remaining, goal, full, HudBarWidth + (int)((TallyBarWidth - HudBarWidth) * open));
 
         if (!still)
         {
             int bank = tally.StartingXp;
             for (int i = 0; i < tally.Pickups.Count; i++)
             {
-                int tip = TallyBarWidth * (bank % goal) / goal;
+                var (picks, xp) = world.Settle(tally.StartingLevel, bank);
+                int tip = TallyBarWidth * xp / world.CostAt(picks);
                 var target = new Vector2(BarCenter - TallyBarWidth / 2 + tip, y);
                 CollectStack(tally.Pickups[i], target, age - CollectionTiming.Arrival(tally, i), i);
                 bank += tally.Pickups[i].Experience;
@@ -96,7 +96,7 @@ internal sealed partial class Picture
         else
         {
             if (still || age >= 76) d.Label("KEEP 1 PER SLOT  /  EXTRAS EARN XP", 640, y + 40, 3, Cream);
-            if (game.RewardWave > 0 || game.Earned != Cheat.None) Payday(653, age);
+            if (game.RewardWave > 0) Payday(653, age);
         }
     }
 

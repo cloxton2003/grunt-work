@@ -54,7 +54,7 @@ internal sealed partial class Picture
         d.YardAnchor(640, 135);
         if (world.Traps.Count > 0 || world.FireTicks > 0)
         {
-            int radius = 26 + 9 * (world.FireTicks > 0 ? world.FireLevel : world.Traps.Peek());
+            int radius = 26 + 9 * Math.Min(3, world.FireTicks > 0 ? world.FireLevel : world.Traps.Peek());
             d.Opacity = .68f;
             d.Oval(640, 135, 144, radius, Red);
             d.Oval(640, 135, 141, radius - 3, 0x512d29);
@@ -118,9 +118,7 @@ internal sealed partial class Picture
         }
         if (!world.Practice && !world.Packing && !world.Rebuilding && world.RetreatDestination == null)
         {
-            if (world.Endless && world.Clock < 0 && world.Wave > world.LastWave && game.Earned != Cheat.None)
-                d.Label(EarnedText(), 640, 34, 3, Lime, 620);
-            else if (!world.Cheats.HasFlag(Cheat.SuperGrunts))
+            if (Toasts.Current == null && !world.Cheats.HasFlag(Cheat.SuperGrunts))
                 ExperienceBar(HudBarY, world.PickTarget + 1, world.Experience, world.ExperienceRequired, world.MaxLevel, HudBarWidth);
         }
         DrawBombardment(world);
@@ -192,7 +190,7 @@ internal sealed partial class Picture
         string detail = world.Relaxed ? "RELAXED" : "STANDARD";
         if (world.Endless)
         {
-            heading = $"WAVE {world.Wave}";
+            heading = world.NightShift ? $"NIGHT SHIFT {world.Wave}" : $"WAVE {world.Wave}";
             detail = $"SCORE {world.Score} / " + (game.Ranked ? $"BEST {game.Settings.Record(world.Relaxed)}" : "UNRANKED");
         }
         if (world.Campaign)
@@ -215,7 +213,8 @@ internal sealed partial class Picture
         if (warning) d.Text("ENEMIES AT THE GATE!", 1122, 61, 2, Gold, max: 212);
         d.YardAnchor(38, 23);
         d.Panel(38, 98, 240, 84);
-        d.Text("GATE", 99, 113, 3);
+        d.Text(world.GuardTicks > 0 ? "GUARD" : "GATE", 99, 113, 3);
+        if (world.GateArmor > 0) d.Text($"+{world.GateArmor}", 158, 116, 2, Gold, max: 46);
         Meter(158, 146, 202, world.Health / (float)world.MaxHealth, world.Health < 55 ? Red : Teal, 14);
         if (world.Health > world.MaxHealth) Meter(158, 162, 202, (world.Health - world.MaxHealth) / (float)Siege.Armor, Gold, 7);
         d.Text(world.Health.ToString(), 216, 113, 3, world.Health > world.MaxHealth ? Gold : Cream);
@@ -364,6 +363,8 @@ internal sealed partial class Picture
         if (worker.HasWater) WaterPail(markerX + 29, markerY + 1);
         if (worker.NoticeTicks > 0)
             d.Label(worker.Notice, Math.Clamp(markerX, 85, 1195), markerY - 39, 2, Gold, 164);
+        if (worker.Cargo == Item.Ore && worker.SmeltSeconds > 0)
+            Meter(markerX, markerY - 22, 50, worker.SmeltTicks / (float)(worker.SmeltSeconds * Siege.TickRate), Gold, 6);
         if (worker.Sprint > 0)
             d.Label(">>", x - 38 * worker.Facing, y - 42, 2, Gold);
         if (worker.Progress > 0) Meter(x, y - 81, worker.Stroke > 0 ? 43 : 60, worker.Progress, Seats[n], 6);

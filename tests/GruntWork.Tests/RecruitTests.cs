@@ -126,6 +126,11 @@ public class RecruitTests
         world.Tick(_ => default);
         Assert.Equal(Item.Iron, worker.Cargo);
         Assert.Equal(2, worker.Count);
+        Assert.Contains("5 seconds", worker.AbilityDetail);
+        worker.Skills[(int)Perk.Smelt] = 1;
+        Assert.Contains("3 seconds", worker.AbilityDetail);
+        worker.Skills[(int)Perk.Furnace] = 1;
+        Assert.Contains("immediately", worker.AbilityDetail);
     }
 
     [Fact]

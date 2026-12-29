@@ -74,13 +74,13 @@ internal sealed class PhoneInputs
         lock (gate)
         {
             if (phones.GetValueOrDefault(phone.Token) != phone || phone.Closed ||
-                x is < -100 or > 100 || y is < -100 or > 100 || buttons > 31) return null;
+                x is < -100 or > 100 || y is < -100 or > 100 || buttons > 63) return null;
             if (now - phone.Seen >= DisconnectAfter) return null;
             if (now - phone.Seen >= 250) Reset(phone);
             phone.Seen = now;
             var next = new Reading(phone.Id, phone.Id, new Vector2(x, y) / 100,
                 (buttons & 1) != 0, (buttons & 2) != 0, (buttons & 4) != 0,
-                (buttons & 8) != 0, (buttons & 16) != 0);
+                (buttons & 8) != 0, (buttons & 16) != 0, (buttons & 32) != 0);
             // Coalesce analog updates but keep both edges and the aim at each press.
             if (next != (phone.Latest with { Stick = next.Stick }))
             {
