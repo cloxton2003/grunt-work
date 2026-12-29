@@ -39,8 +39,7 @@ internal sealed class LocalMix
             if (source.Level == 0) continue;
             foreach (var file in source.Files)
             {
-                string target = slot.Location(directory);
-                if (slot.Bus != Bus.Effects) target = Path.Combine(target, Path.GetFileName(file));
+                string target = slot.ExportPath(directory, file, source.Files.Count);
                 if (!File.Exists(file)) throw new FileNotFoundException($"Missing {slot.Key} clip: {file}");
                 if (!copies.TryAdd(target, file))
                     throw new IOException($"Rename duplicate {slot.Key} clip: {Path.GetFileName(file)}");
@@ -96,7 +95,7 @@ internal sealed class LocalMix
         {
             if (!saved.TryGetValue(slot.Key, out var entry)) continue;
             if (entry == null || entry.Level is < 0 or > 100 ||
-                slot.Bus == Bus.Effects && entry.Files is { Count: not 1 } ||
+                slot.SingleEffect && entry.Files is { Count: not 1 } ||
                 entry.Files?.Any(file => string.IsNullOrWhiteSpace(file) || !Path.IsPathFullyQualified(file) ||
                     !Supported(slot.Bus, file)) == true)
                 throw new InvalidDataException($"Invalid audio assignment: {slot.Key}");

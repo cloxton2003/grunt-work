@@ -92,7 +92,8 @@ Normal launches and [publish.cmd](publish.cmd) ignore the private mix. The edito
 
 - `Music/<scene>/` and `Ambience/<scene>/` use the same four lowercase scene names.
 - `Voices/<ROSTER NAME>/<moment>/` uses Selection, LevelUp, Victory or Field, e.g. `Voices/PIP/Selection/hello.wav`.
-- `Calls/WaveStart.wav` and `Calls/<item>.wav` hold spoken calls. `Effects/<cue>.wav` overrides other synthesized effects, including Reward. **Remove** clears a local WAV override; **Reset to game** also restores the level.
+- **Effects → Add calls** adds one or more WAVs or MP3s to a supply or WaveStart playlist. **Remove** takes out the selected line. Export keeps the WAVs under `Calls/<item>/` or `Calls/WaveStart/`. A single uncaptioned override still exports as `Calls/<item>.wav` or `Calls/WaveStart.wav`.
+- `Effects/<cue>.wav` overrides other synthesized effects, including Reward. **Remove** clears a local WAV override; **Reset to game** also restores the level.
 - `AudioLevels.json` carries level changes, including muted built-ins. Clips at zero level are omitted from export.
 
 #### Generate dialogue with ElevenLabs
@@ -175,11 +176,13 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 
 **What counts as overstock?** Keep one of each ingredient per input bin and one item per pickup point, including returns. Extras earn 1 XP per log, ore, tar, iron bar or arrow bundle, and 2 XP per kit or oil. A log and an iron bar make two arrow bundles, so each bundle counts for half the batch. Carried goods, tower ammo, loaded oil and packed caravan supplies stay put. Each level initially costs 3 XP per player, based on the largest crew so far. Full Siege and Campaign stop at level 20 (19 picks) and then keep all remaining stock. Endless continues collecting the surplus.
 
-Each wave opens with a timer caption and a synthesized horn unless a WaveStart recording is assigned. Orcs request at most two different supplies per wave, at least 20 seconds apart. The requesting station shows a caption even on mute or without a recording. Recorded calls share the effects volume and briefly lower the music.
+Each wave opens with a spoken warning and a timer caption. Caravan departures use the horn instead. Orcs request at most two different supplies per wave, at least 20 seconds apart. Each supply and the wave warning have independent shuffled playlists that play every line before repeating, with no consecutive repeats when multiple lines are available. Recorded calls share the effects volume and briefly lower the music.
+
+Valf's 29 calls are in [Calls](src/GruntWork.Game/Calls). Name each mono PCM WAV like `Calls/Ore/01 - Ore for the forge!.wav`. The two-digit prefix and separator mark the remaining filename as the caption (1–32 printable ASCII characters). Captions follow the selected take even on mute. Uncaptioned or missing recordings use the standard cue text. Without a playable take, supplies are caption-only and WaveStart sounds the horn.
 
 ### Changing the voices
 
-For the optional MP3 importer, supply a new commercially cleared MP3 in [Recordings](tools/Recordings) using the filename mapped in [Calls.psd1](tools/Calls.psd1). No recordings are bundled. Run `dotnet build -c Release` once to make the game's NLayer decoder available. The importer trims quiet edges, mixes to mono and matches peak levels without applying the synthetic growl.
+For the optional single-file MP3 importer, supply a commercially cleared MP3 in [Recordings](tools/Recordings) using the filename mapped in [Calls.psd1](tools/Calls.psd1). Run `dotnet build -c Release` once to make the game's NLayer decoder available. The importer trims quiet edges, mixes to mono and matches peak levels without applying the synthetic growl.
 
 For speech synthesis instead, clear that line's `Recording` and set `Voice` or use `DefaultVoice`. Rate, pitch, growl and SAPI text only affect synthesized lines. Update shortage captions separately in [Effects.cs](src/GruntWork.Game/Effects.cs).
 
@@ -192,7 +195,7 @@ From the repository root in Windows PowerShell:
 .\tools\Calls.ps1                         # Replace all eight WAVs
 ```
 
-Rebuild the game after replacing clips. For your own recordings, replace the matching files in [Calls](src/GruntWork.Game/Calls) directly (mono 16-bit PCM WAV, 22050 Hz). Regenerating those calls overwrites custom recordings.
+Rebuild after replacing clips. A legacy single WAV such as `Calls/Ore.wav` overrides its entire playlist. The importer overwrites that single WAV, not the numbered takes. Remove the override from the source and output folders to restore the playlist.
 
 Look for smoke and a small fire on a damaged tower. Multiple flames mark a disabled tower or workshop. The bucket and small bar at its base show where to stand and how much integrity has been restored.
 

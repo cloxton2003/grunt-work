@@ -13,7 +13,6 @@ internal sealed partial class Foley
         {
             _ when Slot.MenuMoves.Contains(slot) => menuClips.GetValueOrDefault(slot),
             "Reward" => payday,
-            _ when name.StartsWith("Call: ") => calls.GetValueOrDefault(Enum.Parse<Item>(name[6..])),
             _ => sounds[Enum.Parse<Sound>(name)]
         };
         return effect?.CreateInstance() ?? throw new InvalidDataException($"Missing effect: {name}");

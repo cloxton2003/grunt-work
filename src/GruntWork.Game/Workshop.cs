@@ -134,13 +134,21 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
             if (world.Road == null && world.Clock == -599) audio?.Play(Sound.Horn, session.Settings);
             foreach (var fx in world.Events)
             {
-                bool played = audio?.Play(fx.Sound, session.Settings, fx.Position.X) == true;
-                if (played && fx.Sound == Sound.WaveStart) callPlayed = true;
+                if (fx.Sound != Sound.WaveStart)
+                {
+                    audio?.Play(fx.Sound, session.Settings, fx.Position.X);
+                    continue;
+                }
+                var warning = audio?.Shout(Slot.Effect(Sound.WaveStart), session.Settings);
+                callPlayed |= warning?.Played == true;
+                picture?.ShowWarning(warning?.Caption);
             }
             if (session.Page == Page.Yard && world.Road == null && calls.Step(world) is SupplyCall call)
             {
-                if (audio?.Shout(call, session.Settings) == true) callPlayed = true;
-                picture?.ShowCall(call);
+                float pan = (call.Destination.At.X - 640) / 1500;
+                var shout = audio?.Shout(Slot.Call(call.Item), session.Settings, pan);
+                callPlayed |= shout?.Played == true;
+                picture?.ShowCall(call, shout?.Caption);
             }
         }
         if (voices?.Step(session, before, callPlayed) == true || callPlayed) music?.DuckForCall();

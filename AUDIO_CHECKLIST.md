@@ -1,6 +1,6 @@
 # Grunt Work audio checklist
 
-**To restore the previously shipped audio: 2 gameplay tracks and 8 call recordings.**
+**Gameplay: 2 music tracks to restore and 8 Valf call playlists to review.**
 The other playlists below are optional coverage, not lost recordings. Nothing needs to be generated just to run the game.
 
 Use [Audio Manager](audio.cmd) to assign, audition and export clips. Check a box after a fresh, commercially cleared recording has been reviewed in context. Keep the creation date, source or generation ID, applicable plan, voice permissions and license evidence with the production records. Do not reuse pre-switch takes, provider preview samples or old masters.
@@ -14,18 +14,18 @@ Both tracks share one shuffled playlist. Use new compositions, not edits of the 
 - [ ] Gameplay track 1 — steady workshop rhythm under gathering, crafting and preparation.
 - [ ] Gameplay track 2 — contrasting siege rhythm that leaves the calls intelligible.
 
-### Effects → Set WAV/MP3
+### Effects → Add calls
 
-Use one short, clear MP3 or mono PCM WAV per row. Audio Manager converts MP3s to mono WAVs automatically. Keep the wording aligned with the captions. WaveStart currently plays a synthesized horn; the seven supply calls are caption-only until assigned.
+29 Valf recordings are bundled in [Calls](src/GruntWork.Game/Calls). Check the variations in context before release. Each folder shuffles independently; the numbered filenames supply the captions. Test the gate warning against the music and check that an empty supply playlist still shows its standard caption.
 
-- [ ] WaveStart — "Enemies at the gate!" → `Calls/WaveStart.wav`
-- [ ] Call: Log — "Need more wood!" → `Calls/Log.wav`
-- [ ] Call: Ore — "More ore!" → `Calls/Ore.wav`
-- [ ] Call: Iron — "Where's the iron?" → `Calls/Iron.wav`
-- [ ] Call: Arrows — "Quivers empty!" → `Calls/Arrows.wav`
-- [ ] Call: Kit — "Patch the gate!" → `Calls/Kit.wav`
-- [ ] Call: Tar — "Fetch the tar!" → `Calls/Tar.wav`
-- [ ] Call: Oil — "Bring the oil!" → `Calls/Oil.wav`
+- [ ] WaveStart — 6 warnings; check the caravan horn separately.
+- [ ] Call: Log — 3 lines.
+- [ ] Call: Ore — 4 lines.
+- [ ] Call: Iron — 3 lines; distinguish bars from ore.
+- [ ] Call: Arrows — 4 lines; check both towers.
+- [ ] Call: Kit — 3 lines.
+- [ ] Call: Tar — 3 lines for the kettle.
+- [ ] Call: Oil — 3 lines for the gate.
 
 ## Optional scene coverage
 

@@ -46,6 +46,14 @@ public class ExpeditionTests
     }
 
     [Fact]
+    public void DepartureSoundsTheHornWithoutAnnouncingAnAttack()
+    {
+        Depart();
+        Assert.Contains(yard.Events, effect => effect.Sound == Sound.Horn);
+        Assert.DoesNotContain(yard.Events, effect => effect.Sound == Sound.WaveStart);
+    }
+
+    [Fact]
     public void ArrowStockIsTakenFromTheWagonNotTheOldGroundPanel()
     {
         for (int i = 0; i < 12; i++) Load(Item.Arrows);

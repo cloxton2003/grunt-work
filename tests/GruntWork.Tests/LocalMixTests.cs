@@ -114,6 +114,92 @@ public class LocalMixTests
     }
 
     [Fact]
+    public void CallPlaylistsKeepCaptionsAndIndependentShuffleCyclesAfterExport()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var ore = Slot.Call(Item.Ore);
+            var wave = Slot.Effect(Sound.WaveStart);
+            var mix = new LocalMix(folder.FullName);
+            foreach (var (slot, lines) in new[]
+            {
+                (ore, new[] { "Ore for the forge!", "We're out of ore!", "Keep that ore coming!" }),
+                (wave, new[] { "Enemy spotted!", "Here they come!" })
+            })
+            {
+                var files = new List<string>();
+                foreach (string line in lines)
+                {
+                    string file = Path.Combine(folder.FullName, $"{files.Count + 1:00} - {line}.wav");
+                    File.WriteAllText(file, line);
+                    files.Add(file);
+                }
+                mix[slot] = new(60, files);
+            }
+
+            string path = Path.Combine(folder.FullName, "mix.json");
+            mix.Save(path);
+            string output = folder.CreateSubdirectory("export").FullName;
+            LocalMix.Load(path).Export(output);
+            var game = new AudioSources(output);
+            var oreFiles = game.Resolve(ore).Files;
+            var waveFiles = game.Resolve(wave).Files;
+            Assert.Equal(60, game.Level(ore));
+            Assert.Equal(3, oreFiles.Count);
+            Assert.Equal(2, waveFiles.Count);
+            Assert.All(oreFiles.Concat(waveFiles), file => Assert.Equal(File.ReadAllText(file), Slot.CallCaption(file)));
+
+            var supplies = new MusicLibrary(oreFiles);
+            var warnings = new MusicLibrary(waveFiles);
+            string? last = null;
+            string? lastWarning = null;
+            for (int cycle = 0; cycle < 10; cycle++)
+            {
+                var heard = new HashSet<string>();
+                for (int i = 0; i < 3; i++)
+                {
+                    string file = Assert.IsType<string>(supplies.Next());
+                    Assert.NotEqual(last, file);
+                    Assert.True(heard.Add(file));
+                    Assert.Contains(file, oreFiles);
+                    last = file;
+                    string warning = Assert.IsType<string>(warnings.Next());
+                    Assert.NotEqual(lastWarning, warning);
+                    Assert.Contains(warning, waveFiles);
+                    lastWarning = warning;
+                }
+            }
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Fact]
+    public void SingleCaptionedTakeSurvivesExportAndLegacyWavOverridesItsFolder()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var slot = Slot.Call(Item.Arrows);
+            var mix = new LocalMix(folder.FullName);
+            string take = Path.Combine(folder.FullName, "01 - Arrows up here!.wav");
+            File.WriteAllText(take, "arrows");
+            mix[slot] = new(100, [take]);
+            string output = folder.CreateSubdirectory("export").FullName;
+            mix.Export(output);
+            File.WriteAllText(Path.Combine(output, "Calls", "Arrows", "other.mp3"), "");
+            Assert.Equal("Arrows up here!", Slot.CallCaption(Assert.Single(slot.Defaults(output))));
+
+            string legacy = Path.Combine(output, "Calls", "Arrows.wav");
+            File.WriteAllText(legacy, "legacy");
+            Assert.Equal(legacy, Assert.Single(slot.Defaults(output)));
+            Assert.Null(Slot.CallCaption(legacy));
+            Assert.Null(Slot.CallCaption("recording-52.wav"));
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Fact]
     public void MutingAndRemovingDoNotExportUnwantedRecordings()
     {
         var folder = Directory.CreateTempSubdirectory();

@@ -7,12 +7,23 @@ internal sealed partial class Foley : IDisposable
 {
     private readonly Dictionary<SoundEffect, float> levels = [];
     private readonly Dictionary<Sound, SoundEffect> sounds = [];
-    private readonly Dictionary<Item, SoundEffect> calls = [];
+    private readonly Dictionary<Slot, CallBank> calls = [];
     private readonly Dictionary<Slot, SoundEffect> menuClips = [];
     private readonly MenuChant chant;
     private readonly int[] delay = new int[Enum.GetValues<Sound>().Length];
     private SoundEffect? payday;
     private bool silent;
+
+    private sealed class CallBank(Dictionary<string, SoundEffect> clips)
+    {
+        private readonly MusicLibrary rotation = new(clips.Keys);
+
+        public (SoundEffect Clip, string? Caption) Next()
+        {
+            string path = rotation.Next() ?? throw new InvalidOperationException("Empty call bank.");
+            return (clips[path], Slot.CallCaption(path));
+        }
+    }
 
     public Foley(Func<Slot, AudioSource> resolve)
     {
@@ -25,39 +36,62 @@ internal sealed partial class Foley : IDisposable
             }
             foreach (var cue in Enum.GetValues<Sound>())
             {
-                if (Load(Slot.Effect(cue), () => BuiltIn(cue)) is { } effect)
-                    sounds.Add(cue, effect);
+                var slot = Slot.Effect(cue);
+                if (cue == Sound.WaveStart)
+                {
+                    var source = resolve(slot);
+                    LoadCalls(slot, source);
+                    var horn = WarHorn();
+                    levels.Add(horn, source.Gain);
+                    sounds.Add(cue, horn);
+                }
+                else if (Load(slot, () => BuiltIn(cue)) is { } effect) sounds.Add(cue, effect);
             }
             foreach (var item in Enum.GetValues<Item>())
             {
                 if (item == Item.None) continue;
-                if (Load(Slot.Call(item)) is { } clip) calls.Add(item, clip);
+                var slot = Slot.Call(item);
+                LoadCalls(slot, resolve(slot));
             }
         }
         catch (Exception ex) when (ex is NoAudioHardwareException or InvalidOperationException or TypeInitializationException)
         { silent = true; }
         chant = new(slot => menuClips.TryGetValue(slot, out var clip) && levels[clip] > 0);
 
+        void LoadCalls(Slot slot, AudioSource source)
+        {
+            var clips = new Dictionary<string, SoundEffect>(StringComparer.OrdinalIgnoreCase);
+            foreach (string file in source.Files.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (ReadClip(file) is not { } clip) continue;
+                clips.Add(file, clip);
+                levels.Add(clip, source.Gain);
+            }
+            if (clips.Count > 0) calls.Add(slot, new(clips));
+        }
+
         SoundEffect? Load(Slot slot, Func<SoundEffect>? fallback = null)
         {
             var source = resolve(slot);
-            SoundEffect? effect = null;
-            if (source.Files is [var path])
-            {
-                try { effect = SoundEffect.FromFile(path); }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    // One bad override must not silence the rest of the game.
-                    System.Diagnostics.Debug.WriteLine(ex);
-                }
-            }
+            SoundEffect? effect = source.Files is [var path] ? ReadClip(path) : null;
             effect ??= fallback?.Invoke();
             if (effect != null) levels.Add(effect, source.Gain);
             return effect;
         }
     }
 
-    private static SoundEffect BuiltIn(Sound cue) => cue is Sound.WaveStart or Sound.Horn
+    private static SoundEffect? ReadClip(string path)
+    {
+        try { return SoundEffect.FromFile(path); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // One bad override must not silence the rest of the game.
+            System.Diagnostics.Debug.WriteLine(ex);
+            return null;
+        }
+    }
+
+    private static SoundEffect BuiltIn(Sound cue) => cue == Sound.Horn
         ? WarHorn() : StationSounds.Create(cue) ?? Synthesize(cue);
 
     public void Step()
@@ -73,11 +107,16 @@ internal sealed partial class Foley : IDisposable
         return PlayEffect(sounds[cue], settings, pitch, Math.Clamp((x - 640) / 1100, -1, 1));
     }
 
-    public bool Shout(SupplyCall call, Preferences settings)
+    public (bool Played, string? Caption) Shout(Slot slot, Preferences settings, float pan = 0)
     {
-        if (silent || settings.Quiet || settings.Volume == 0 || !calls.TryGetValue(call.Item, out var clip)) return false;
-        return PlayEffect(clip, settings, Random.Shared.NextSingle() * .09f - .06f,
-            (call.Destination.At.X - 640) / 1500, .094f);
+        if (!calls.TryGetValue(slot, out var bank))
+            return (!slot.IsSupplyCall && Play(Sound.WaveStart, settings), null);
+
+        // Pick once, even on mute: the HUD and the recording always describe the same request.
+        var (clip, caption) = bank.Next();
+        if (silent || settings.Quiet || settings.Volume == 0) return (false, caption);
+        float pitch = slot.IsSupplyCall ? Random.Shared.NextSingle() * .09f - .06f : 0;
+        return (PlayEffect(clip, settings, pitch, pan, .094f), caption);
     }
 
     private bool PlayEffect(SoundEffect effect, Preferences settings, float pitch, float pan, float gain = .065f)
@@ -188,9 +227,6 @@ internal sealed partial class Foley : IDisposable
     }
     public void Dispose()
     {
-        payday?.Dispose();
-        foreach (var clip in menuClips.Values) clip.Dispose();
-        foreach (var effect in sounds.Values) effect.Dispose();
-        foreach (var clip in calls.Values) clip.Dispose();
+        foreach (var clip in levels.Keys) clip.Dispose();
     }
 }

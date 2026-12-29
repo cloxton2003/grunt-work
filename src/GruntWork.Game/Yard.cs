@@ -210,7 +210,7 @@ internal sealed partial class Picture
             $"{title} {Math.Max(0, (left + rate - 1) / rate)}";
         if (world.Packing) timer = $"TO {world.Destination}".ToUpperInvariant();
         d.Text(timer, 1122, warning ? 34 : 44, 3, left < 10 * rate ? Gold : Cream, max: 218);
-        if (warning) d.Text("ENEMIES AT THE GATE!", 1122, 61, 2, Gold, max: 212);
+        if (warning) d.Text(waveCaption ?? "ENEMIES AT THE GATE!", 1122, 61, 2, Gold, max: 212);
         d.YardAnchor(38, 23);
         d.Panel(38, 98, 240, 84);
         d.Text(world.GuardTicks > 0 ? "GUARD" : "GATE", 99, 113, 3);

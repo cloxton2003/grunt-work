@@ -10,19 +10,24 @@ internal sealed partial class Picture
     private readonly Random cosmetic = new(23);
     public int Shake { get; private set; }
     private SupplyCall call;
+    private string? callCaption;
+    private string? waveCaption;
     private int captionTicks;
     public void ResetEffects() { effects.Clear(); Shake = captionTicks = 0; }
-    public void ShowCall(SupplyCall shortage)
+    public void ShowWarning(string? caption) => waveCaption = caption;
+    public void ShowCall(SupplyCall shortage, string? caption)
     {
         call = shortage;
+        callCaption = caption;
         captionTicks = 2 * Siege.TickRate;
     }
     private void DrawCall()
     {
         if (captionTicks <= 0) return;
         int x = (int)call.Destination.At.X;
-        int y = call.Destination.Job == Job.Tower ? 34 : (int)call.Destination.At.Y - 102;
-        string line = call.Item switch
+        bool tower = call.Destination.Job == Job.Tower;
+        int y = tower ? 34 : (int)call.Destination.At.Y - 102;
+        string line = callCaption ?? call.Item switch
         {
             Item.Arrows => "QUIVERS EMPTY!",
             Item.Log => "NEED MORE WOOD!",
@@ -32,9 +37,19 @@ internal sealed partial class Picture
             Item.Kit => "PATCH THE GATE!",
             _ => "BRING THE OIL!"
         };
-        d.Panel(x - 84, y - 17, 168, 34, Gold);
-        Goods(call.Item, x - 63, y, 10);
-        d.Text(line, x + 12, y - 7, 2, Cream, max: 122);
+        // The towers sit in the gaps between the XP bar and the two corner panels.
+        // Break a second phrase at the spoken pause instead of squeezing both into one line.
+        int split = line.IndexOf("! ", StringComparison.Ordinal);
+        string first = split < 0 ? line : line[..(split + 1)];
+        string second = split < 0 ? "" : line[(split + 2)..];
+        int textWidth = Math.Max(d.TextWidth(first, 2), d.TextWidth(second, 2));
+        int width = Math.Clamp(textWidth + 46, 168, tower ? 188 : 264);
+        int height = split < 0 ? 34 : 48;
+        x = Math.Clamp(x, width / 2 + 4, 1276 - width / 2);
+        d.Panel(x - width / 2, y - height / 2, width, height, Gold);
+        Goods(call.Item, x - width / 2 + 21, y, 10);
+        d.Text(first, x + 12, y - (split < 0 ? 7 : 15), 2, Cream, max: width - 46);
+        if (split >= 0) d.Text(second, x + 12, y + 1, 2, Cream, max: width - 46);
     }
     public void Animate(Siege world)
     {

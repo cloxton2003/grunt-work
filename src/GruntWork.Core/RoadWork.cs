@@ -32,7 +32,7 @@ public sealed partial class Siege
             worker.Progress = worker.Stroke = 0;
             worker.NoticeTicks = 0;
         }
-        Events.Add(new(Sound.WaveStart, Road.Cart));
+        Events.Add(new(Sound.Horn, Road.Cart));
         return true;
     }
 

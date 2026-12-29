@@ -37,22 +37,48 @@ internal sealed record Slot(Bus Bus, string Name, VoiceCue? Cue = null)
         [new(Bus.Effects, "Menu Heave"), new(Bus.Effects, "Menu Ho")];
 
     public bool IsSupplyCall => Bus == Bus.Effects && Name.StartsWith("Call: ", StringComparison.Ordinal);
+    public bool IsCall => IsSupplyCall || Bus == Bus.Effects && Name == nameof(Sound.WaveStart);
+    public bool SingleEffect => Bus == Bus.Effects && !IsCall;
     public bool HasFallback => Bus == Bus.Effects && !IsSupplyCall && !MenuMoves.Contains(this);
 
-    // Effects are single WAVs. All other slots are shuffled directories.
-    public string Location(string root)
+    private string Location(string root)
     {
         if (Cue is VoiceCue cue) return cue.Folder(root);
         if (Bus != Bus.Effects) return Path.Combine(root, Bus.ToString(), Name.ToLowerInvariant());
-        if (IsSupplyCall) return Path.Combine(root, "Calls", Name[6..] + ".wav");
-        return Path.Combine(root, Name == nameof(Sound.WaveStart) ? "Calls" : "Effects", Name + ".wav");
+        if (IsCall) return Path.Combine(root, "Calls", IsSupplyCall ? Name[6..] : Name);
+        return Path.Combine(root, "Effects", Name + ".wav");
     }
 
     public List<string> Defaults(string root)
     {
         string path = Location(root);
-        if (Bus == Bus.Effects) return File.Exists(path) ? [path] : [];
-        return MusicLibrary.Discover(path);
+        if (SingleEffect) return File.Exists(path) ? [path] : [];
+        if (!IsCall) return MusicLibrary.Discover(path);
+
+        // A legacy single-file replacement still overrides the entire set.
+        if (File.Exists(path + ".wav")) return [path + ".wav"];
+        return MusicLibrary.Discover(path)
+            .Where(file => Path.GetExtension(file).Equals(".wav", StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public string ExportPath(string root, string file, int count)
+    {
+        string path = Location(root);
+        if (SingleEffect) return path;
+        if (IsCall && count == 1 && CallCaption(file) == null) return path + ".wav";
+        return Path.Combine(path, Path.GetFileName(file));
+    }
+
+    // Only deliberately captioned files ("01 - Arrows up here!.wav") supply HUD text.
+    public static string? CallCaption(string file)
+    {
+        string name = Path.GetFileNameWithoutExtension(file);
+        if (name.Length <= 5 || !char.IsAsciiDigit(name[0]) || !char.IsAsciiDigit(name[1]) ||
+            !name.AsSpan(2).StartsWith(" - ")) return null;
+        string caption = name[5..].Trim();
+        return caption.Length is > 0 and <= 32 && caption.All(c => c is >= ' ' and <= '~')
+            ? caption : null;
     }
 }
 
