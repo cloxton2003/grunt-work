@@ -74,7 +74,9 @@ The build copies the music tree. At startup the desktop game scans each folder (
 
 Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition and replace individual cues. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel together. **Reset to game** restores the selected playlist or cue and its level.
 
-Under **Effects → Set WAV/MP3**, choose a WAV or an MP3 download. WAVs are used directly. The manager converts MP3s to mono 16-bit PCM WAVs under `%LOCALAPPDATA%\GruntWork\AudioManager\ImportedEffects` without changing the originals. Preview, test play and export use the converted copy. To use a revised MP3, select it again.
+The picker copies music, ambience, voices and WAV effects into `%LOCALAPPDATA%\GruntWork\AudioManager\Library`. **Effects → Set WAV/MP3** converts MP3 effects to mono 16-bit PCM WAVs in the adjacent `ImportedEffects` folder. Preview, test play and export use the managed copies. Originals are untouched; select a revised file again to import it.
+
+On startup, Audio Manager copies existing external assignments into the library. Missing files stay listed for repair. After a successful import, you can remove the originals from Downloads. Back up the Audio Manager folder, not just the mix JSON.
 
 For character dialogue, select **Voices**, choose a recruit and a moment, then **Add lines**. Select one or more WAV, MP3 or OGG Vorbis files. Each playlist shuffles without replacement. Empty playlists are silent. Voices follow SFX volume and mute.
 

@@ -14,7 +14,14 @@ internal static class AudioManagerApp
         ApplicationConfiguration.Initialize();
         try
         {
-            var mix = LocalMix.Load(MixPath);
+            LocalMix mix;
+            try { mix = LocalMix.LoadManaged(MixPath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                mix = LocalMix.Load(MixPath);
+                MessageBox.Show($"Could not copy existing audio into the library. Keep your original files and retry on next launch.\n\n{ex.Message}",
+                    "Grunt Work audio manager", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             if (args.Contains("--audition"))
             {
                 using var game = new Workshop([], new GruntWork.Core.SaveFile(Folder)) { ResolveAudio = mix.Resolve };

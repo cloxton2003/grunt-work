@@ -66,6 +66,26 @@ internal sealed class LocalMix
         }
     }
 
+    public static LocalMix LoadManaged(string path)
+    {
+        var mix = Load(path);
+        var library = new AudioLibrary(Path.GetDirectoryName(path)!);
+        bool changed = false;
+        foreach (var slot in Enum.GetValues<Bus>().SelectMany(Slot.All))
+        {
+            if (mix[slot].Files is not { } files) continue;
+            for (int i = 0; i < files.Count; i++)
+            {
+                // Keep missing references visible for repair and retry them on the next launch.
+                if (library.IsManaged(files[i]) || !File.Exists(files[i])) continue;
+                files[i] = library.Import(slot.Bus, files[i]);
+                changed = true;
+            }
+        }
+        if (changed) mix.Save(path);
+        return mix;
+    }
+
     public static LocalMix Load(string path)
     {
         var mix = new LocalMix();

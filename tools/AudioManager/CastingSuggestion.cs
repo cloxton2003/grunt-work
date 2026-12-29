@@ -12,35 +12,35 @@ internal sealed record CastingSuggestion(string Style, CastingVoice? Voice)
     {
         var (style, preferred, keywords) = recruit.Talent switch
         {
-            Talent.Steady => ("Warm baritone", "George", "warm grounded mature baritone calm"),
-            Talent.Cute => ("Sweet & bright", "Jessica", "sweet bright cute playful young"),
-            Talent.Speedy => ("Fast & cocky", "Liam", "fast energetic young confident lively"),
+            Talent.Steady => ("Deep orc growl", "Azgar the Cursed", "orc troll deep rough gravelly"),
+            Talent.Cute => ("Playful & cheeky", "VALF - Child", "playful young sarcastic cheeky boyish"),
+            Talent.Speedy => ("Fast & cocky", "Duchess", "fast commanding sophisticated confident lively"),
             Talent.Hauler => ("Cheery bass", "Steve", "deep booming cheerful bass friendly"),
-            Talent.Smith => ("Smoky alto", "Sarah", "smoky husky raspy alto expressive"),
+            Talent.Smith => ("Comic rasp", "Ozzy", "quirky comic raspy animated expressive"),
             Talent.Medic => ("Soft & brisk", "Matilda", "soft reassuring gentle clear kind"),
-            Talent.Scout => ("Light tenor", "Chris", "light clear youthful tenor curious"),
+            Talent.Scout => ("Light & curious", "Yuria", "light clear youthful witty curious"),
             Talent.Logger => ("Woody drawl", "Bill", "deep southern mature warm drawl"),
             Talent.Miner => ("Gravelly", "Clyde", "gravelly gruff raspy dry old"),
             Talent.Chef => ("Big laugh", "Harry", "booming warm animated jovial energetic"),
             Talent.Fletcher => ("Crisp & bright", "Alice", "precise bright crisp articulate clear"),
             Talent.Sprinter => ("Bouncy", "Laura", "upbeat high cheerful youthful energetic"),
-            Talent.Sniper => ("Cool & low", "River", "low cool deadpan calm contralto"),
+            Talent.Sniper => ("Cool & low", "Jessica Anne Bogart", "low cool deadpan calm contralto"),
             Talent.Foreman => ("Gruff & firm", "Brian", "gruff raspy commanding strong authoritative"),
             Talent.Porter => ("Showman", "Charlie", "resonant theatrical charismatic animated bold"),
-            Talent.Furnace => ("Cozy rumble", "George", "deep slow warm soothing breathy"),
-            Talent.Lucky => ("Sly & quick", "Charlie", "playful witty quick charming cheeky"),
+            Talent.Furnace => ("Viking rumble", "Bjorn", "deep booming gravelly viking warm"),
+            Talent.Lucky => ("Sly & playful", "Elowen", "cheeky witty playful charming sly"),
             Talent.Coach => ("Warm rasp", "Bill", "mature warm encouraging raspy weathered"),
-            Talent.Trapper => ("Mischievous", "Liam", "mischievous playful young quick energetic"),
-            Talent.Royal => ("Regal", "Lily", "elegant refined regal velvety theatrical"),
-            Talent.Courier => ("Brisk", "Chris", "friendly fast bright conversational upbeat"),
-            Talent.Mason => ("Steady bass", "Adam", "bass deep firm measured grounded"),
-            Talent.Ranger => ("Airy & slow", "Bella", "airy soft mellow calm gentle"),
+            Talent.Trapper => ("Theatrical mischief", "Seraphina", "mischievous playful theatrical sly dramatic"),
+            Talent.Royal => ("Haughty & dry", "Lord Alistair", "aristocratic refined regal haughty posh"),
+            Talent.Courier => ("Brisk", "Genie", "friendly fast bright comic upbeat"),
+            Talent.Mason => ("Gruff Scottish bass", "Fjalar", "scottish dwarf gravelly gruff deep"),
+            Talent.Ranger => ("Airy & slow", "Dio", "airy soft mellow calm gentle"),
             Talent.Woodcutter => ("Fiery", "Laura", "bright energetic fierce young expressive"),
-            Talent.Prospector => ("Creaky drawl", "Bill", "drawl southern old raspy animated"),
-            Talent.Armorer => ("Fussy tenor", "Daniel", "precise tenor articulate nervous clear"),
-            Talent.Brewer => ("Fizzy", "Jessica", "excited high bubbly playful energetic"),
-            Talent.Archer => ("Smooth", "Callum", "smooth charming confident suave lilting"),
-            Talent.Captain => ("Booming", "Brian", "loud booming commanding powerful bold"),
+            Talent.Prospector => ("Weathered pirate", "Tom - Pirate Character", "pirate gravelly weathered rough animated"),
+            Talent.Armorer => ("Wry & gritty", "Emma - Wry, Gritty Hero", "precise gritty wry impatient dry"),
+            Talent.Brewer => ("Fizzy", "Alan Ace", "excited quirky scientist playful energetic"),
+            Talent.Archer => ("Smooth", "Aurora", "smooth charming confident elegant lilting"),
+            Talent.Captain => ("Rallying commander", "Eryn", "military clear commanding powerful bold"),
             Talent.Guardian => ("Deep & calm", "Adam", "deep quiet slow calm bass"),
             _ => throw new ArgumentOutOfRangeException(nameof(recruit))
         };
@@ -49,7 +49,9 @@ internal sealed record CastingSuggestion(string Style, CastingVoice? Voice)
         int Score(CastingVoice voice)
         {
             var words = Regex.Split(voice.Name + " " + voice.Traits, @"[\W_]+");
-            if (words[0].Equals(preferred, StringComparison.OrdinalIgnoreCase)) return terms.Length + 1;
+            if (voice.Name.StartsWith(preferred, StringComparison.OrdinalIgnoreCase) &&
+                (voice.Name.Length == preferred.Length || !char.IsLetterOrDigit(voice.Name[preferred.Length])))
+                return terms.Length + 1;
             return words.Intersect(terms, StringComparer.OrdinalIgnoreCase).Count();
         }
 

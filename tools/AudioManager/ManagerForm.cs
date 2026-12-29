@@ -8,6 +8,7 @@ using FrameworkDispatcher = Microsoft.Xna.Framework.FrameworkDispatcher;
 internal sealed class ManagerForm : Form
 {
     private readonly LocalMix mix;
+    private readonly AudioLibrary library = new(AudioManagerApp.Folder);
     private readonly VoiceProject voiceProject;
     private readonly ElevenLabsAccount account = new(AudioManagerApp.Folder);
     private readonly Button studio = new() { Text = "ElevenLabs…", Visible = false };
@@ -196,17 +197,10 @@ internal sealed class ManagerForm : Form
             Multiselect = !effect
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        if (effect)
-        {
-            string wave = EffectImport.Prepare(dialog.FileName, AudioManagerApp.Folder);
-            Change(mix[Selected] with { Files = [wave] });
-            return;
-        }
-        if (dialog.FileNames.Any(path => !LocalMix.Supported(Selected.Bus, path)))
-            throw new InvalidDataException("Choose MP3, OGG Vorbis or WAV tracks.");
-        var chosen = paths.Union(dialog.FileNames, StringComparer.OrdinalIgnoreCase).ToList();
+        var imported = dialog.FileNames.Select(file => library.Import(Selected.Bus, file)).ToList();
+        var chosen = effect ? imported : paths.Union(imported, StringComparer.OrdinalIgnoreCase).ToList();
         Change(mix[Selected] with { Files = chosen });
-        files.SelectedIndex = paths.FindIndex(path => path.Equals(dialog.FileName, StringComparison.OrdinalIgnoreCase));
+        files.SelectedIndex = paths.FindIndex(path => path.Equals(imported[0], StringComparison.OrdinalIgnoreCase));
     }
 
     private void Change(Assignment entry)

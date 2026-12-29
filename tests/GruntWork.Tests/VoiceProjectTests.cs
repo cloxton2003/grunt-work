@@ -38,6 +38,19 @@ public sealed class VoiceProjectTests : IDisposable
     }
 
     [Fact]
+    public void PortraitCastingMatchesFullNamesWithoutConfusingSimilarVoices()
+    {
+        var duke = Roster.All.Single(r => r.Talent == Talent.Royal);
+        var other = new CastingVoice("other", "Lord Alistairson - Regal, Refined");
+        var chosen = new CastingVoice("chosen", "Lord Alistair – British Aristocrat");
+        Assert.Same(chosen, CastingSuggestion.For(duke, [other, chosen]).Voice);
+
+        var mortar = Roster.All.Single(r => r.Talent == Talent.Mason);
+        var fjalar = new CastingVoice("dwarf", "Fjalar – Gruff Scottish Dwarf Warrior");
+        Assert.Same(fjalar, CastingSuggestion.For(mortar, [new("old", "Adam - Deep"), fjalar]).Voice);
+    }
+
+    [Fact]
     public async Task ExamplesUseAnUnauthenticatedGetAndNeverFallBackToSynthesis()
     {
         using var api = new HttpClient(new FakeHandler(_ => Json("""

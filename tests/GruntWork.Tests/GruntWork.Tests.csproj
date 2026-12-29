@@ -22,7 +22,7 @@
     <Compile Include="../../src/GruntWork.Game/MedalSync.cs" Link="MedalSync.cs" />
     <Compile Include="../../src/GruntWork.Game/VoiceDirector.cs" Link="VoiceDirector.cs" />
     <Compile Include="../../tools/AudioManager/LocalMix.cs" Link="LocalMix.cs" />
-    <Compile Include="../../tools/AudioManager/EffectImport.cs" Link="EffectImport.cs" />
+    <Compile Include="../../tools/AudioManager/AudioLibrary.cs" Link="AudioLibrary.cs" />
     <Compile Include="../../tools/AudioManager/ElevenLabs.cs" Link="ElevenLabs.cs" />
     <Compile Include="../../tools/AudioManager/CastingSuggestion.cs" Link="CastingSuggestion.cs" />
     <Compile Include="../../tools/AudioManager/VoiceProject.cs" Link="VoiceProject.cs" />

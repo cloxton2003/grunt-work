@@ -3,19 +3,21 @@ using NLayer;
 
 namespace GruntWork.Game;
 
-internal static class EffectImport
+internal sealed class AudioLibrary(string managerFolder)
 {
-    // Only the picker accepts MP3. Saved assignments and game exports always point to WAVs.
-    public static string Prepare(string file, string managerFolder)
+    public string Import(Bus bus, string file)
     {
-        string extension = Path.GetExtension(file).ToLowerInvariant();
-        if (extension == ".wav") return file;
-        if (extension != ".mp3") throw new InvalidDataException("Choose a WAV or MP3 effect.");
+        bool convert = bus == Bus.Effects && Path.GetExtension(file).Equals(".mp3", StringComparison.OrdinalIgnoreCase);
+        if (!convert && !LocalMix.Supported(bus, file))
+            throw new InvalidDataException(bus == Bus.Effects ? "Choose a WAV or MP3 effect." : "Choose MP3, OGG Vorbis or WAV tracks.");
+        if (!convert && IsManaged(file)) return file;
 
+        // Keep the display/export name, but never overwrite another take with the same name.
         using var input = File.OpenRead(file);
         string hash = Convert.ToHexString(SHA256.HashData(input));
-        string folder = Path.Combine(managerFolder, "ImportedEffects", hash);
-        string target = Path.Combine(folder, Path.ChangeExtension(Path.GetFileName(file), ".wav"));
+        string folder = Path.Combine(managerFolder, convert ? "ImportedEffects" : "Library", hash);
+        string name = Path.GetFileName(file);
+        string target = Path.Combine(folder, convert ? Path.ChangeExtension(name, ".wav") : name);
         if (File.Exists(target)) return target;
 
         input.Position = 0;
@@ -23,11 +25,25 @@ internal static class EffectImport
         string temporary = Path.Combine(folder, Path.GetRandomFileName());
         try
         {
-            WriteWave(input, temporary);
+            if (convert) WriteWave(input, temporary);
+            else
+            {
+                using var output = File.Open(temporary, FileMode.CreateNew);
+                input.CopyTo(output);
+            }
             File.Move(temporary, target);
             return target;
         }
         finally { File.Delete(temporary); }
+    }
+
+    // Converted effects and generated voice takes already have permanent, editor-owned paths.
+    public bool IsManaged(string file)
+    {
+        string relative = Path.GetRelativePath(managerFolder, file);
+        return relative.StartsWith("Library" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            || relative.StartsWith("ImportedEffects" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            || relative.StartsWith("Generated-v2" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void WriteWave(Stream input, string path)
