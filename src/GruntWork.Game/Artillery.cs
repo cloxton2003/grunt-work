@@ -29,18 +29,17 @@ internal sealed partial class Picture
         var cup = CupOffset(outward, angle);
         int sign = x + outward * 5;
         Shadow(x, y + 2, 87, 13);
-        d.Panel(sign - 44, y + 2, 88, 37, near ? Teal : Brass, 0x382521);
         d.Sprite(catapult, CatapultBase, x, y - 39, 176, 94, flip);
         d.Sprite(catapult, CatapultArm, x + arm.X, y + arm.Y, 108, 34, flip, -outward * angle);
         if (world.Stones > 0 && recoil == 0)
             Goods(Item.Ore, x + (int)cup.X, y + (int)cup.Y - 6, 12);
         if (near) Glint(x + (int)cup.X, y + (int)cup.Y - 18);
 
-        d.SignText("CATAPULT", sign, y - 8, 90);
-        Goods(Item.Ore, sign - 20, y + 22, 10);
-        d.Text($"{world.Stones}/{Siege.StoneCapacity}", sign + 14, y + 14, 2, world.Stones == 0 ? Red : Cream);
+        int crest = StationPlate(sign, y - 5, "CATAPULT", 164);
+        d.Sprite(caravan, Shield, crest, y - 5, 24, 31);
+        ResourceBadge(sign, y + 28, Item.Ore, world.Stones, Siege.StoneCapacity);
         if (world.ReloadTicks > 0)
-            Meter(sign, y + 39, 78, 1 - world.ReloadTicks / (float)Siege.Reload, Teal, 5);
+            StationMeter(sign, y + 51, 1 - world.ReloadTicks / (float)Siege.Reload, Teal);
     }
 
     private void DrawStone(Siege world)

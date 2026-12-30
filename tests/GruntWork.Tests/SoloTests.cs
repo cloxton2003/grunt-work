@@ -8,6 +8,47 @@ namespace GruntWork.Tests;
 public class SoloTests(ITestOutputHelper output)
 {
     [Theory]
+    [InlineData(Keep.Mudwall)]
+    [InlineData(Keep.Frostfang)]
+    [InlineData(Keep.Bogkeep)]
+    public void SoloRunnerCanEarnBothEncoresWithOpeningStock(Keep map)
+    {
+        var party = new Party();
+        party.Join("WASD");
+        var yard = new Siege(party, Mode.Full, false, 19, map);
+        var runner = Assert.Single(yard.Crew);
+        var rack = yard.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Arrows);
+        int near = rack.At.X > 640 ? 1 : -1;
+
+        void Walk(Vector2 target)
+        {
+            for (int tick = 0; tick < 150; tick++)
+            {
+                var delta = target - runner.Position;
+                if (delta.Length() < 10) return;
+                yard.Tick(_ => new(Vector2.Normalize(delta), 0, 0, false, false, false));
+            }
+            Assert.Fail($"Could not reach {target} from {runner.Position}");
+        }
+
+        Walk(yard.Band);
+        int ticksToRally = Siege.RallyCost - yard.Clock;
+        for (int tick = 0; tick < ticksToRally; tick++) yard.Tick(_ => default);
+        Assert.Equal(Siege.RallyDuration, yard.RallyTicks);
+        foreach (int side in new[] { near, -near })
+        {
+            Walk(rack.At);
+            for (int tick = 0; tick < 20 && runner.Count == 0; tick++) yard.Tick(_ => default);
+            Assert.Equal(Item.Arrows, runner.Cargo);
+            // Cross below the near tower's delivery radius before joining the upper road.
+            if (side != near) Walk(new(map == Keep.Bogkeep ? 800 : rack.At.X, 308));
+            Walk(Archer.Dock(side));
+            Assert.True(yard.Tower(side).ExtendedRally);
+        }
+        output.WriteLine($"{map}: both towers supplied with {yard.RallySeconds}s left");
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void OneKeyboardRunner(bool relaxed)

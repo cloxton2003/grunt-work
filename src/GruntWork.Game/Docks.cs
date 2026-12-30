@@ -44,32 +44,26 @@ internal sealed partial class Picture
                 CaravanDock(world, x, y, world.Crew.Any(w => world.Accepts(pad, w.Cargo)));
                 return;
             case Job.Input:
-                ReceivingBin(pad.Machine!, world.Capacity, x, y);
-                if (near) Glint(x, y - 31);
+                d.Sprite(docks, Bin, x, y - 30, 64, 36);
+                if (near) Glint(x, y - 49);
                 break;
             case Job.Output:
                 int amount = world.Available(pad);
-                d.Sprite(docks, Pallet, x, y - 2, 85, 47);
+                d.Sprite(docks, Pallet, x, y - 29, 64, 31);
                 if (amount > 0)
                 {
-                    Stack(pad.Item, amount, x, y - 14, 15);
-                    d.Label(amount.ToString(), x, y - 1, 2);
-                    if (near) Glint(x, y - 31);
+                    Goods(pad.Item, x - 9, y - 39, 13);
+                    d.Oval(x + 13, y - 33, 14, 13, Black);
+                    d.Text(amount.ToString(), x + 13, y - 41, 2, Cream, max: 22);
+                    if (near) Glint(x, y - 59);
                 }
                 break;
             case Job.Gather:
-                Source(pad, x, y, world.Map);
-                if (pad.Item == Item.Ore && world.Crew.Any(w => w.Has(Perk.Furnace) &&
-                    System.Numerics.Vector2.DistanceSquared(w.Position, pad.At) < 180 * 180))
-                {
-                    Nameplate(x, y - 104, "RAW ORE", 88);
-                    Nameplate(x, y + 31, "IRON", 66);
-                }
-                if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
+                Source(world, pad, x, y);
                 return;
             case Job.Trap:
                 OilLift(x, y, world.Traps.Count, 3 + world.BaseBonus(Perk.Reservoir), world.Map == Keep.Mudwall);
-                if (near) Glint(x - 29, y - 24);
+                if (near) Glint(x - 43, y - 22);
                 break;
         }
         if (blocked) d.Label("FULL", x, y - 53, 2, Red);
@@ -83,15 +77,8 @@ internal sealed partial class Picture
             Shadow(x, y + 17, 46, 8);
             d.Sprite(oilLift, oilLift.Bounds, x - 20, y - 94, 164, 236);
         }
-        if (stock > 0) Stack(Item.Oil, stock, x, y - 25, 13);
-        for (int i = 0; i < capacity; i++)
-        {
-            int slot = x + 7 * (2 * i - capacity + 1);
-            d.Oval(slot, y - 5, 6, 5, Black);
-            if (i < stock) d.Oval(slot, y - 5, 4, 3, Red);
-        }
-        if (drawStructure) d.SignText("OIL LIFT", x, y + 6, 60);
-        else Nameplate(x, y + 14, "OIL LIFT", 84);
+        Nameplate(x, y - 22, "OIL LIFT", 96);
+        ResourceBadge(x, y + 7, Item.Oil, stock, capacity);
     }
 
     private void CaravanDock(Siege world, int x, int y, bool lit)
@@ -99,50 +86,19 @@ internal sealed partial class Picture
         Shadow(x, y + 9, 46, 11);
         d.Sprite(docks, Cart, x, y - 12, 96, 72);
         d.Label(world.CanDepart ? "NORTH" : $"AFTER WAVE {world.DepartureWave}", x, y + 16, 2, Gold);
-        d.Panel(x - 95, y - 84, 190, 36, lit ? Gold : 0xbf854c);
-        int slot = x - 78;
+        d.YardAnchor(x, y, StationScale);
+        int slot = x - BadgeSpacing;
         foreach (var item in Siege.CaravanGoods)
         {
             int count = world.CaravanStock(item);
-            Goods(item, slot, y - 66, 12);
             int capacity = Siege.CaravanCapacity(item);
-            d.Label($"{count}/{capacity}", slot + 29, y - 73, 2,
-                count == capacity ? Gold : Cream);
-            slot += item == Item.Arrows ? 69 : 56;
+            ResourceBadge(slot, y - 76, item, count, capacity, count == capacity ? Gold : Cream);
+            slot += BadgeSpacing;
         }
+        if (lit) Glint(x, y - 47);
     }
 
-    private void ReceivingBin(Machine machine, int capacity, int x, int y)
-    {
-        var recipe = machine.Recipe;
-        d.Sprite(docks, Bin, x, y - 6, 85, 51);
-        bool pair = recipe.Second != Item.None;
-        Ingredient(recipe.First, pair ? x - 18 : x);
-        if (pair) Ingredient(recipe.Second, x + 18);
-
-        void Ingredient(Item item, int u)
-        {
-            int count = machine.Stock[(int)item];
-            int size = pair ? 12 : 15;
-            if (count == 0)
-            {
-                d.Opacity = .55f;
-                Goods(item, u, y - 19, size);
-                d.Opacity = 1;
-            }
-            else Stack(item, count, u, y - 19, size);
-            d.Label(count.ToString(), u, y - 3, 2, count == capacity ? Gold : Cream);
-        }
-    }
-
-    private void Stack(Item item, int amount, int x, int y, int size)
-    {
-        if (amount >= 2) Goods(item, x - size / 2, y - 4, size);
-        if (amount >= 4) Goods(item, x + size / 3, y - 12, size);
-        Goods(item, x + (amount >= 2 ? size / 3 : 0), y, size);
-    }
-
-    private void Source(Pad pad, int x, int y, Keep map)
+    private void Source(Siege world, Pad pad, int x, int y)
     {
         var item = pad.Item;
         var (art, name) = item switch
@@ -153,14 +109,30 @@ internal sealed partial class Picture
             _ => throw new ArgumentOutOfRangeException(nameof(item))
         };
         int center = item == Item.Tar ? x : x - pad.Inward * 14;
-        if (map == Keep.Mudwall) d.Sprite(stations, art, center, y - 58, 170, item == Item.Log ? 87 : 110);
-        if (map == Keep.Bogkeep && item == Item.Tar) center -= 65;
-        StandingSign(center + pad.Inward * 94, y - 44, name, item == Item.Log ? 66 : 52);
+        if (world.Map == Keep.Mudwall) d.Sprite(stations, art, center, y - 58, 170, item == Item.Log ? 87 : 110);
+        // The painted vat in Bogkeep sits on the left edge of its gathering area.
+        if (world.Map == Keep.Bogkeep && item == Item.Tar) center -= 48;
         if (item is Item.Log or Item.Ore)
         {
             var offset = (pad.WorkTarget - pad.At) / StationScale;
             d.Sprite(stations, item == Item.Log ? Stump : Boulder, x + offset.X, y + offset.Y, 67, 46);
         }
+
+        bool furnace = item == Item.Ore && world.Crew.Any(w => w.Has(Perk.Furnace) &&
+            System.Numerics.Vector2.DistanceSquared(w.Position, pad.At) < 180 * 180);
+        if (furnace)
+        {
+            SourcePlate(center, y - 100, "RAW ORE", item, 144);
+            SourcePlate(center, y + 4, "IRON", Item.Iron, 112);
+        }
+        else
+        {
+            int front = item == Item.Ore ? y + 4 : y - 10;
+            SourcePlate(center, front, name, item, item == Item.Log ? 130 : 116);
+        }
+
+        int reserve = world.Available(pad);
+        if (reserve > 0) d.Label("+" + reserve, center, y - 47, 2);
     }
 
     private void Glint(int x, int y)

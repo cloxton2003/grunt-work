@@ -177,6 +177,43 @@ public sealed class TradeTests
     }
 
     [Fact]
+    public void EachTowerExtendsTheWholeCrewsRallyOnceButChainFireDoesNot()
+    {
+        var world = Yard(2);
+        Wait(world, -world.Clock);
+        var leader = world.Crew[0];
+        var courier = world.Crew[1];
+        Learn(leader, Perk.Motivator, Perk.Chief, Perk.Warlord);
+        Learn(courier, Perk.Chain);
+        leader.Position = world.Band;
+        Wait(world, Siege.TickRate);
+
+        void Supply(int side, int bundles)
+        {
+            courier.Position = Archer.Dock(side);
+            courier.Cargo = Item.Arrows;
+            courier.Count = bundles;
+            Wait(world, 1);
+            Assert.Equal(0, courier.Count);
+        }
+
+        Supply(-1, 2);
+        Assert.True(world.Tower(-1).ExtendedRally);
+        Assert.False(world.Tower(1).ExtendedRally);
+        Assert.Equal(13 * Siege.TickRate - 1, world.RallyTicks);
+        Supply(-1, 1);
+        Assert.Equal(13 * Siege.TickRate - 2, world.RallyTicks);
+        Supply(1, 1);
+        Assert.Equal(16 * Siege.TickRate - 3, world.RallyTicks);
+        Wait(world, 10 * Siege.TickRate);
+        Assert.Equal(4, courier.CapacityFor(Item.Log));
+        world.Next();
+        Assert.Equal(2, courier.CapacityFor(Item.Log));
+        Assert.Equal(0, world.RallyTicks);
+        Assert.All(world.Towers, tower => Assert.False(tower.ExtendedRally));
+    }
+
+    [Fact]
     public void WarlordRallyEndsWithoutLosingExtraCargo()
     {
         var world = Yard(2);

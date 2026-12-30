@@ -345,6 +345,8 @@ public sealed partial class Siege
                 if (w.Cargo == Item.Log) suppliedLogs = true;
             }
         }
+        // Only the tower that received the delivery counts, not Chain Fire's mirrored load.
+        if (pad.Job == Job.Tower && amount > 0) Encore(Tower(pad.Side), w);
         // Reach is measured at the tower base, but the archer catches the bundle above it.
         var destination = pad.Job == Job.Tower ? Tower(pad.Side).Bow : pad.At;
         int flights = thrown ? 1 : amount;
@@ -406,9 +408,10 @@ public sealed partial class Siege
             Move(worker, input.Move);
             if (input.A && worker.Count > 0 && worker.Stumble == 0) Toss(worker, input.Move);
         }
-        RallyBand();
         for (int i = 0; i < Crew.Count; i++) Transfer(Crew[(i + turn) % Crew.Count]);
         turn = (turn + 1) % Crew.Count;
+        // Throws and walk-ins share the same rally window, including its last tick.
+        RallyBand();
         foreach (var machine in Machines) Process(machine);
     }
 }

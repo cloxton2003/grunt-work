@@ -100,7 +100,14 @@ internal sealed partial class Picture
                     d.Sprite(crew, new(1003, 930, 242, 324), x + 19, y - 23, 28, 40);
                     Flame(x + 24, y - 43, 11);
                     break;
-                case Foe.Drummer: WarDrum(x, y - 18); break;
+                case Foe.Drummer:
+                    WarDrum(x, y - 18);
+                    if (game.World is { Road: null, RallyTicks: > 0 })
+                    {
+                        d.Line(x - 15, y - 6, x + 15, y - 32, 7, Black);
+                        d.Line(x - 15, y - 6, x + 15, y - 32, 4, Red);
+                    }
+                    break;
             }
         }
         if (e.Plates > 0) ArmorPips(x, y - 3, e.Plates);

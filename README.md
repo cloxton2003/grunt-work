@@ -158,7 +158,13 @@ The captain can change Mudwall to Frostfang or Bogkeep above the difficulty row.
 
 While carrying goods, tap confirm to throw to a nearby teammate with space for the same cargo. If nobody qualifies, the throw goes to an accepting destination. Hold a direction to limit targets to that direction. Excess stays in your hands. Long Toss doubles throw range.
 
-Wooden signs identify the stations. A green bar below a workshop shows progress on the current batch. The upper road connects both towers and the gate. During a wave, stop at the bandstand for two seconds to rally everyone: ten seconds of faster movement and production, once per wave.
+Workshop signs show **stock / needed per batch** beside each ingredient. Green means there's enough of that ingredient; red means it's missing. The product banner marks the pickup side, and the green bar shows batch progress. The oil lift, catapult and cart show **loaded / capacity** instead.
+
+The upper road connects both towers and the gate.
+
+**Rally drum:** Once per wave, stop at the bandstand for two seconds (one with Motivator). The whole crew moves 20% faster, workshops run 50% faster and enemy drummers lose their flank speed bonus for ten seconds. Leave as soon as the horn sounds. Time it for a rush, or get the workshops stocked first so the extra speed pays off.
+
+**Encore:** While the rally is live, deliver arrows to a tower to add three seconds. Each tower counts once, for up to 16 seconds total. Walk-ins and throws count; Chain Fire's free copy doesn't. The rally timer shows which tower still offers an encore. War Chief and Warlord bonuses last through both extensions.
 
 **Bucket marker: bring water.** Enemy arrows start a fire that slows a tower's ordinary shots. A second hit shuts it down. Stop beside the well to fill a bucket alongside your cargo, then stop beside the burning tower to put out the fire.
 
@@ -175,7 +181,7 @@ All three weapons aim themselves. Deliver by walking or throwing as usual. The c
 | Threat | Crew response |
 | --- | --- |
 | Knights, hounds and sappers | Keep arrows in both towers. A sapper at the gate jams the forge or arrow rack for two seconds. |
-| War drummer and a crowd | A drummer speeds up its flank. Bank oil at the lift: each pulse burns the whole rank in range. |
+| War drummer and a crowd | Rally to cancel the drummer's speed bonus, or bank oil at the lift to burn the whole rank in range. |
 | Shieldbearers and heavy infantry | Blue pips are armour. Intact shields screen troops behind them. Armour halves normal arrow and oil damage; arrows chip it away, Broadheads bypass it and ore breaks it in one hit. |
 | Giants and siege engines | Load ore first. Giants stagger workers near the gate. Siege engineers stop to build engines that repeatedly bombard workshops. Arrows can kill the builder before it finishes. |
 | Fire archers | Supply the threatened lane before the shot, or get water ready. Once launched, an attack still lands even if the attacker dies. |

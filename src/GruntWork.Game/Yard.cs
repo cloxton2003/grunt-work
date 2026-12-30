@@ -126,6 +126,7 @@ internal sealed partial class Picture
         DrawBombardment(world);
         DrawStone(world);
         DrawCall();
+        RallyHud(world);
         foreach (var flight in world.Throws)
         {
             if (flight.Age < 0) continue;
@@ -252,12 +253,20 @@ internal sealed partial class Picture
         d.YardAnchor(x, y, StationScale);
 
         bool running = !m.Building.Disabled && m.Jammed == 0 && m.Ready && m.Fits(world.Capacity);
-        bool drawStructure = world.Map == Keep.Mudwall;
+        var (art, name, width) = r.Product switch
+        {
+            Item.Iron => (Forge, "FORGE", 142),
+            Item.Arrows => (Rack, "ARROW RACK", 198),
+            Item.Kit => (Bench, "REPAIR BENCH", 210),
+            Item.Oil => (Kettle, "OIL KETTLE", 196),
+            _ => throw new ArgumentOutOfRangeException(nameof(m))
+        };
+        if (world.Map == Keep.Mudwall) d.Sprite(stations, art, x, y - 44, 258, 138);
+
         int beat = running ? Wave(7, 6) : 0;
         switch (r.Product)
         {
             case Item.Iron:
-                if (drawStructure) d.Sprite(stations, Forge, x, y - 30, 243, 111);
                 if (!running) break;
                 d.Opacity = .18f + Wave(8, 5) * .01f;
                 d.Oval(x, y - 20, 24, 16, Gold);
@@ -270,28 +279,25 @@ internal sealed partial class Picture
                 d.Opacity = 1;
                 break;
             case Item.Arrows:
-                if (drawStructure) d.Sprite(stations, Rack, x, y - 30, 243, 111);
                 if (running) Goods(Item.Arrows, x + 9, y - 37 + beat, 14);
                 break;
             case Item.Kit:
-                if (drawStructure) d.Sprite(stations, Bench, x, y - 30, 243, 111);
                 if (running) d.Sprite(workshop, Hammer, x - 12, y - 53 + beat, 37, 39, angle: beat * .09f);
                 break;
             case Item.Oil:
-                if (drawStructure) d.Sprite(stations, Kettle, x, y - 30, 243, 111);
                 if (!running) break;
                 for (int i = -1; i <= 1; i++)
                     d.Oval(x + i * 10, y - 39 - Math.Abs(Wave(6, i + 4)), 3, 3, Gold);
                 break;
         }
-        StationSign(world.Map, r);
+        StationSign(m, name, width);
         if (m.Building.NeedsKit)
         {
             d.Rod(x - 27, y - 62, x - 36, y - 43, 5, Black);
             d.Rod(x - 36, y - 43, x - 23, y - 47, 5, Black);
             d.Rod(x - 23, y - 47, x - 33, y - 25, 5, Black);
             KitMarker(x, y - 49);
-            if (m.Jammed == 0) d.Label("SLOW", x, y - 18, 2, Gold);
+            if (m.Jammed == 0) d.Label("SLOW", x, y - 32, 2, Gold);
         }
         if (m.Jammed > 0)
         {
@@ -305,9 +311,9 @@ internal sealed partial class Picture
             d.Label("JAMMED", x, y - 56, 2, Red);
         }
         if (!m.Fits(world.Capacity))
-            d.Label("FULL", x, y + 24, 2, Gold);
+            d.Label("FULL", x, y + 58, 2, Gold);
         else if (m.Progress > 0)
-            StationMeter(x, y + 26, m.Progress, 0x80cf82);
+            StationMeter(x, y + 60, m.Progress, 0x80cf82);
     }
 
     private static int DisplayX(Siege world, Worker worker)

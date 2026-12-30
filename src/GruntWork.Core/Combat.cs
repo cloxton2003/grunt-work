@@ -8,6 +8,7 @@ public sealed class Archer(int side)
     public Vector2 Bow => new(Dock(Side).X, 143);
     public Building Building { get; } = new(Dock(side));
     public int Side { get; } = side;
+    public bool ExtendedRally { get; internal set; }
     public int Ammo, Charge, Pierce, Cooldown, Recoil, VolleyBonus;
     public bool Room(int magazine) => Ammo < magazine || Charge < 4;
     public void Load(int magazine, int pierce, int damageBonus = 0)
@@ -108,7 +109,8 @@ public sealed partial class Siege
         StoneTarget = null;
         ReloadTicks = 0;
         Incoming = null;
-        RallyTicks = RallyCharge = 0;
+        DrumPhase = RallyTicks = RallyCharge = 0;
+        foreach (var tower in Towers) tower.ExtendedRally = false;
         EndRally();
         StartDefenses();
         FireTicks = BrewTicks = OvertimeTicks = ImpactTicks = 0;

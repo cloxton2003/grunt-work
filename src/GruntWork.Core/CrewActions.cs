@@ -11,12 +11,17 @@ public sealed partial class Siege
     public int OvertimeTicks { get; private set; }
     public int BrewTicks { get; private set; }
     public const int RallyCost = 2 * TickRate;
+    public const int RallyDuration = 10 * TickRate;
+    public const int EncoreSeconds = 3;
     public int RallyCharge { get; private set; }
     public int RallyTicks { get; private set; }
+    public int RallySeconds => (RallyTicks + TickRate - 1) / TickRate;
     public const int DrumInterval = TickRate / 4;
     public int DrumPhase { get; private set; }
     public bool BandOccupied => Drummer != null;
-    public Worker? Drummer => Crew.FirstOrDefault(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48);
+    public Worker? Drummer => Clock >= 0 && RallyCharge < RallyCost && Road == null && !Cleared
+        ? Crew.FirstOrDefault(w => w.Stopped && Vector2.DistanceSquared(w.Position, Band) <= 48 * 48)
+        : null;
 
     private float rallyBoost;
     private bool Supported(Worker target, Perk perk) => Crew.Count == 1 ? target.Has(perk) :
@@ -30,22 +35,32 @@ public sealed partial class Siege
 
     private void RallyBand()
     {
-        DrumPhase = BandOccupied ? (DrumPhase + 1) % (2 * DrumInterval) : 0;
-        if (BandOccupied && DrumPhase % DrumInterval == 0) Events.Add(new(Sound.Drum, Band));
         if (RallyTicks > 0 && --RallyTicks == 0) EndRally();
-        if (Clock < 0 || RallyCharge == RallyCost) return;
+        if (RallyCharge == RallyCost) return;
         if (Drummer is not Worker leader)
         {
-            RallyCharge = 0;
+            DrumPhase = RallyCharge = 0;
             return;
         }
+        DrumPhase = (DrumPhase + 1) % (2 * DrumInterval);
+        if (DrumPhase % DrumInterval == 0) Events.Add(new(Sound.Drum, Band));
         RallyCharge = Math.Min(RallyCost, RallyCharge + Math.Max(1, leader.Bonus(Perk.Motivator)));
         if (RallyCharge != RallyCost) return;
+        DrumPhase = 0;
         rallyBoost = leader.Bonus(Perk.Chief) / 100f;
         foreach (var worker in Crew) worker.RallySlots = leader.Bonus(Perk.Warlord);
-        RallyTicks = 10 * TickRate;
+        RallyTicks = RallyDuration;
         Events.Add(new(Sound.Horn, Band));
     }
+
+    private void Encore(Archer tower, Worker courier)
+    {
+        if (RallyTicks == 0 || tower.ExtendedRally) return;
+        tower.ExtendedRally = true;
+        RallyTicks += EncoreSeconds * TickRate;
+        courier.Say($"RALLY +{EncoreSeconds}S!");
+    }
+
     public string Incident { get; private set; } = "";
     public int IncidentTicks { get; private set; }
     public List<(Vector2 From, Vector2 To, Item Item, int Age)> Throws { get; } = [];
@@ -121,6 +136,7 @@ public sealed partial class Siege
                 receiver.Sprint = Math.Max(receiver.Sprint, duration);
             }
             receiver.Say("GOT IT!");
+            sender.Say("CATCH!");
             var end = receiver.Position;
             Throws.Add((sender.Position, end, cargo, 0));
             Events.Add(new(Sound.Pickup, end));
@@ -130,9 +146,9 @@ public sealed partial class Siege
             var pad = Pads.Where(p => Accepts(p, cargo) && InReach(p.At))
                 .MinBy(p => Vector2.DistanceSquared(sender.Position, p.At));
             if (pad == null) { sender.Say("TOO FAR!"); return; }
+            sender.Say("CATCH!");
             Deposit(sender, pad, thrown: true);
         }
-        sender.Say("CATCH!");
     }
 
     private void YardEvents()

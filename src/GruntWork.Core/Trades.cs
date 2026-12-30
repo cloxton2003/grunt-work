@@ -69,7 +69,7 @@ public static partial class Catalog
             new(Perk.Relay, "RELAY", Trade.Foreman, 2, "PASS SPRINT", "Pass cargo to give both grunts a {0} second sprint. Alone, throw to a bin instead."),
             new(Perk.Motivator, "MOTIVATOR", Trade.Foreman, 2, "2X DRUMS", "Charge the rally drum twice as fast. Stand still by the band for one second."),
             new(Perk.Wind, "SECOND WIND", Trade.Foreman, 20, "+{0}% RESCUE", "Below 40% gate health, nearby allies run {0}% faster. In solo play you get the boost."),
-            new(Perk.Chief, "WAR CHIEF", Trade.Foreman, 25, "CREW RALLY", "Lead a rally for an extra {0}% crew movement and gathering speed for 10 seconds.", Tier.Mastery),
+            new(Perk.Chief, "WAR CHIEF", Trade.Foreman, 25, "CREW RALLY", "Lead a rally for an extra {0}% crew movement and gathering speed, including encores.", Tier.Mastery),
 
             new(Perk.Heavy, "HEAVY LIFTER", null, 1, "+{0} SLOT", "Carry one more item of any kind.", Tier.Veteran, 3),
             new(Perk.Fleet, "FLEET FOOTED", null, 3, "+{0}% RUN", "Increase your base running speed by {0}%.", Tier.Veteran, 8),

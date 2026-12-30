@@ -50,10 +50,10 @@ internal sealed class Ink : IDisposable
         batch.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
     }
 
-    public void SignText(string name, int x, int y, int width)
+    public void SignText(string name, int x, int y, int width, int height)
     {
-        display.Draw(batch, name, x + 1, y - 5, 12, Tint(0x32170c), true, width);
-        display.Draw(batch, name, x, y - 6, 12, Tint(Cream), true, width);
+        display.Draw(batch, name, x + 1, y - height / 2 + 2, height, Tint(0x32170c), true, width);
+        display.Draw(batch, name, x, y - height / 2, height, Tint(Cream), true, width);
     }
 
     public Texture2D Load(string name)

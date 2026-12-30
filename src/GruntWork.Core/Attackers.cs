@@ -87,6 +87,8 @@ public sealed partial class Siege
             Foe.FireArcher => "FLAMING ARROWS! FETCH THE BUCKET!",
             Foe.Engineer => "ENGINEERS! DON'T LET 'EM BUILD!",
             Foe.Engine => "THEY BUILT IT. NOW FLING ORE!",
+            Foe.Drummer when RallyTicks > 0 => "OUR BAND'S DROWNING THEM OUT!",
+            Foe.Drummer when RallyCharge < RallyCost => "OUR RALLY BEATS THEIR DRUMS!",
             Foe.Drummer => "THEIR BAND'S FASTER! BOIL THE OIL!",
             Foe.Giant => "THAT HILL'S WALKING! LOAD ORE!",
             Foe.Ram => "IRON RAM! ANSWER THE DOOR WITH ORE!",
@@ -102,8 +104,8 @@ public sealed partial class Siege
 
     private void March()
     {
-        bool leftDrum = Enemies.Exists(e => e.Type == Foe.Drummer && e.Lane < 0 && e.Life > 0);
-        bool rightDrum = Enemies.Exists(e => e.Type == Foe.Drummer && e.Lane > 0 && e.Life > 0);
+        bool leftDrum = RallyTicks == 0 && Enemies.Exists(e => e.Type == Foe.Drummer && e.Lane < 0 && e.Life > 0);
+        bool rightDrum = RallyTicks == 0 && Enemies.Exists(e => e.Type == Foe.Drummer && e.Lane > 0 && e.Life > 0);
         // Engines and reinforcements spawned by attackers start moving on the following tick.
         int marching = Enemies.Count;
         for (int i = 0; i < marching; i++)
@@ -127,7 +129,7 @@ public sealed partial class Siege
             if (drumming && enemy.Type != Foe.Drummer && !enemy.Boss) pace *= 1.4f;
             if (enemy.Heavy && (Clock + Math.Abs(enemy.Lane)) % 42 == 0)
                 Events.Add(new(Sound.Stomp, enemy.Position));
-            if (enemy.Type == Foe.Drummer && Clock % 36 == 0) Events.Add(new(Sound.Drum, enemy.Position));
+            if (enemy.Type == Foe.Drummer && drumming && Clock % 36 == 0) Events.Add(new(Sound.Drum, enemy.Position));
             enemy.Distance = Math.Min(reach, enemy.Distance + enemy.Speed * pace);
             return;
         }

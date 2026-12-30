@@ -11,9 +11,7 @@ internal sealed partial class Picture
         d.YardAnchor(x, (int)world.Band.Y, CrewScale);
         int beat = Wave(7, world.RallyTicks > 0 ? 3 : 5);
         if (world.Map == Keep.Mudwall) d.Sprite(stations, Stage, x, floor - 35, 252, 113);
-        string status = world.RallyTicks > 0 ? $"RALLY! {(world.RallyTicks + Siege.TickRate - 1) / Siege.TickRate}s"
-            : world.RallyCharge == Siege.RallyCost ? "ON BREAK" : "RALLY DRUM";
-        Nameplate(x, floor - 72, status, 112);
+        if (!world.BandOccupied) BandSign(world, x, floor);
         Orc(new Outfit(4, 0, 1, 2), x - 62, floor, 6, arm: -beat);
         Orc(new Outfit(1, 2, 3, 0), x + 62, floor, 6, arm: Wave(4, 10), face: -1);
         d.Sprite(docks, Anvil, x - 62, floor - 9, 35, 22);
@@ -22,7 +20,50 @@ internal sealed partial class Picture
         if (!world.BandOccupied) WarDrum(x, floor - 19, null);
 
         if (world.RallyCharge is > 0 and < Siege.RallyCost)
-            StationMeter(x, floor + 20, (float)world.RallyCharge / Siege.RallyCost, Gold);
+            StationMeter(x, floor + 10, (float)world.RallyCharge / Siege.RallyCost, Gold);
+    }
+
+    private void BandSign(Siege world, int x, int floor)
+    {
+        string status = world switch
+        {
+            { RallyTicks: > 0 } => $"RALLY! {world.RallySeconds}s",
+            { RallyCharge: Siege.RallyCost } => "ON BREAK",
+            { Clock: < 0 } => "RALLY DRUM",
+            _ => "STOP TO RALLY"
+        };
+        int crest = StationPlate(x, floor - 72, status, 185);
+        d.Line(crest - 6, floor - 78, crest + 8, floor - 81, 4, Gold);
+        for (int i = 0; i < 2; i++)
+        {
+            int note = crest - 6 + 13 * i;
+            d.Box(note - 1, floor - 78 - i * 3, 3, 15, Gold);
+            d.Oval(note - 3, floor - 64 - i * 3, 5, 4, Gold);
+        }
+    }
+
+    private void RallyHud(Siege world)
+    {
+        if (world.RallyCharge == 0 || world.Cleared) return;
+        if (world.RallyCharge < Siege.RallyCost)
+        {
+            d.Panel(20, 678, 360, 38);
+            d.Text("RALLY / FASTER CREW AND CRAFTING", 200, 687, 3, Gold, max: 332);
+            return;
+        }
+        if (world.RallyTicks == 0) return;
+
+        string hint = (world.Tower(-1).ExtendedRally, world.Tower(1).ExtendedRally) switch
+        {
+            (false, false) => $"LOAD TOWERS +{Siege.EncoreSeconds}S EACH",
+            (false, true) => $"LOAD LEFT +{Siege.EncoreSeconds}S",
+            (true, false) => $"LOAD RIGHT +{Siege.EncoreSeconds}S",
+            (true, true) => "DOUBLE ENCORE!"
+        };
+        d.Panel(20, 678, 360, 38, Gold);
+        d.Text($"RALLY {world.RallySeconds}S", 87, 687, 3, Gold, max: 108);
+        d.Box(151, 686, 2, 22, Brass);
+        d.Text(hint, 265, 690, 2, Cream, max: 204);
     }
 
     private void WarDrum(int x, int y, int? beat)

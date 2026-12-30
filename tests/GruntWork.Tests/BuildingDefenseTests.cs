@@ -208,6 +208,7 @@ public class BuildingDefenseTests
         var world = Yard();
         var worker = world.Crew.Single();
         worker.Position = world.Band;
+        Assert.False(world.BandOccupied);
         AdvanceTo(world, 0);
         Assert.Equal(0, world.RallyCharge);
         AdvanceTo(world, 50);
@@ -229,11 +230,71 @@ public class BuildingDefenseTests
         worker.Position = world.Band;
         AdvanceTo(world, world.Clock + Siege.RallyCost);
         Assert.Equal(10 * Siege.TickRate, world.RallyTicks);
-        worker.Position = new(640, 490);
         Assert.False(world.BandOccupied);
         AdvanceTo(world, world.Clock + 13 * Siege.TickRate);
         Assert.Equal(0, world.RallyTicks);
+        Assert.False(world.BandOccupied);
+        Assert.Equal(0, world.DrumPhase);
         world.Next();
         Assert.Equal(0, world.RallyCharge);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void RallyCancelsEnemyDrumsOnlyWhileActive(int side)
+    {
+        var world = Yard();
+        var worker = world.Crew.Single();
+        worker.Position = world.Band;
+        AdvanceTo(world, Siege.RallyCost - 1);
+        var drummer = new Enemy(Foe.Drummer, side * 180, 3, 0, 3);
+        var knight = new Enemy(Foe.Knight, side * 130, 3, .001f, 5);
+        world.Enemies.AddRange([drummer, knight]);
+        world.Tick(_ => default);
+        Assert.Equal(knight.Speed, knight.Distance);
+        Assert.DoesNotContain(world.Events, cue => cue.Sound == Sound.Drum && cue.Position == drummer.Position);
+
+        AdvanceTo(world, world.Clock + world.RallyTicks - 1);
+        knight.Distance = 0;
+        world.Enemies.AddRange([drummer, knight]);
+        world.Tick(_ => default);
+        Assert.Equal(0, world.RallyTicks);
+        Assert.Equal(knight.Speed * 1.4f, knight.Distance);
+        Assert.Contains(world.Events, cue => cue.Sound == Sound.Drum && cue.Position == drummer.Position);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyAnAcceptedDeliveryCanSaveTheLastRallyTick(bool thrown)
+    {
+        var world = Yard();
+        var worker = world.Crew.Single();
+        worker.Position = world.Band;
+        AdvanceTo(world, Siege.RallyCost + Siege.RallyDuration - 2);
+        var tower = world.Tower(-1);
+        tower.Ammo = world.Magazine;
+        tower.Charge = 4;
+        worker.Position = Archer.Dock(-1);
+        worker.Cargo = Item.Arrows;
+        worker.Count = 1;
+        world.Tick(_ => default);
+        Assert.Equal(1, world.RallyTicks);
+        Assert.False(tower.ExtendedRally);
+
+        tower.Ammo--;
+        if (thrown) worker.Position += new Vector2(0, 120);
+        world.Tick(_ => new(default, 0, 0, thrown, false, false));
+        Assert.True(tower.ExtendedRally);
+        Assert.Equal(3 * Siege.TickRate, world.RallyTicks);
+        Assert.Equal("RALLY +3S!", worker.Notice);
+        AdvanceTo(world, world.Clock + world.RallyTicks);
+        worker.Position = Archer.Dock(1);
+        worker.Cargo = Item.Arrows;
+        worker.Count = 1;
+        world.Tick(_ => default);
+        Assert.Equal(0, world.RallyTicks);
+        Assert.False(world.Tower(1).ExtendedRally);
     }
 }
