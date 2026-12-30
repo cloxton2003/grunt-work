@@ -61,6 +61,7 @@ public sealed partial class Siege
 public sealed partial class Session
 {
     public Dictionary<int, Hand> Hands { get; } = [];
+    public const int ChoiceDuration = 20 * 60;
     public int ChoiceTicks { get; private set; }
     public bool Voting { get; private set; }
     public bool SpecialPicked { get; private set; }
@@ -119,7 +120,7 @@ public sealed partial class Session
             foreach (var worker in world.Crew)
                 if (world.CanPick(worker)) Hands[worker.Seat.Number] = Personal(worker, world);
         }
-        ChoiceTicks = 1200;
+        ChoiceTicks = ChoiceDuration;
         Go(Page.Cards);
     }
 
@@ -140,7 +141,7 @@ public sealed partial class Session
             }
         if (joined)
         {
-            ChoiceTicks = 1200;
+            ChoiceTicks = ChoiceDuration;
             Input.Guard();
             return;
         }

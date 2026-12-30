@@ -244,7 +244,7 @@ dotnet run --project src/GruntWork.Game
 ./publish.cmd
 ```
 
-Use `--capture --trades` for solo, two-, three- and six-player character selection, including all 30 recruit summaries, locked and ready cards, plus solo and six-player trade screens through the wave 25 vote. It writes `grunt-Trade-*.png` in Windows Temp without loading a save or connecting to Steam.
+Use `--capture --trades` for solo, two-, three- and six-player character selection and level-up screens. It covers all 30 recruit summaries, locked and ready cards, details, the multiplayer countdown, and solo and six-player upgrades through the wave 25 vote. It writes `grunt-Trade-*.png` in Windows Temp without loading a save or connecting to Steam.
 
 For a repeatable rendering check, pass `--capture` to the executable. It plays a five-seat script, accelerates most of the run, renders a normal-speed sample in wave 4 and exits. Look in Windows Temp for `grunt-*.png` and `grunt-fps.log`. Add `--campaign` for a full run including the fallen tree (`grunt-Canyon.png`), camp, cliff ambush, bridge repair, crossing, rockslide and arrival at the next fortress. Look for `grunt-Overstock.png` and `grunt-LevelUp.png` during settlement. It also captures each secured courtyard at 2560x1440. Use `--capture --preview-cheats` for the medal board and a sample of stacked cosmetic effects. Adding `--input-test` captures only the real diagnostic screen. Capture runs use temporary preferences. TV-sized images are offscreen render targets. FPS is measured at the actual backbuffer resolution.
 

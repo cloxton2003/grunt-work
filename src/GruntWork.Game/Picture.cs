@@ -11,6 +11,7 @@ internal sealed partial class Picture
     private readonly Session game;
     private readonly Texture2D backdrop, canyon, caravan, boar, keep, stations, workshop, docks, oilLift, tools, crew, outfits;
     private readonly Texture2D tavern, tavernPanels, tankard, frostfang, bogkeep, catapult;
+    private readonly Texture2D tradeHall, tradeScenes, tradeDefense, tradeRibbons;
     private readonly Texture2D[] faces;
     private int time;
     private int Wave(int amplitude, int duration) => game.Settings.ReducedMotion ? 0 : (int)Math.Round(amplitude * Math.Sin(time / (double)duration));
@@ -22,6 +23,10 @@ internal sealed partial class Picture
         backdrop = d.Load("cover");
         tavern = d.Load("tavern");
         tavernPanels = d.LoadSheet("tavern-panels");
+        tradeHall = d.Load("trade-hall");
+        tradeScenes = d.LoadSheet("trade-scenes");
+        tradeDefense = d.LoadSheet("trade-defense");
+        tradeRibbons = d.LoadSheet("trade-ribbons");
         tankard = d.LoadSheet("tankard");
         keep = d.Load("keep");
         frostfang = d.Load("frostfang");
@@ -43,8 +48,9 @@ internal sealed partial class Picture
     public void Draw(IReadOnlyList<Reading> readings, bool? steamSynced)
     {
         time++;
-        if (game.Page is not (Page.Yard or Page.Tavern)) d.Scene(backdrop);
-        if (game.Page is not (Page.Title or Page.Yard or Page.Tavern))
+        if (game.Page == Page.Cards) d.Scene(tradeHall);
+        else if (game.Page is not (Page.Yard or Page.Tavern)) d.Scene(backdrop);
+        if (game.Page is not (Page.Title or Page.Yard or Page.Tavern or Page.Cards))
         {
             d.Opacity = game.Page == Page.Lobby ? .36f : .77f;
             d.Box(0, 0, 1280, 720, Black);

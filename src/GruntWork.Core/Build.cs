@@ -9,16 +9,16 @@ public sealed partial class Worker
     public int Masteries => Catalog.Perks.Count(p => p.Tier == Tier.Mastery && Has(p.Id));
     public bool Mastered(Trade trade) => Has(Catalog.Mastery(trade).Id);
     public int NextLevel => Picks + 2;
-    public string AbilityDetail
+    public Upgrade? SignatureUpgrade
     {
         get
         {
-            if (Character.Affinity is not Trade trade || !Mastered(trade)) return Character.Detail;
+            if (Character.Affinity is not Trade trade || !Mastered(trade)) return null;
             var evolution = Catalog.Perks.FirstOrDefault(p => p.Trade == trade && p.Tier == Tier.Evolution && Has(p.Id));
-            var active = evolution ?? Catalog.Mastery(trade);
-            return $"{active.Name}: {active.Detail}";
+            return evolution ?? Catalog.Mastery(trade);
         }
     }
+    public string AbilityDetail => SignatureUpgrade is { } active ? $"{active.Name}: {active.Detail}" : Character.Detail;
     internal int RallySlots;
     private int harvestCount;
     internal bool DoubleHarvest(Random random)

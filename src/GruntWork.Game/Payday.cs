@@ -9,23 +9,11 @@ internal sealed partial class Picture
     {
         var names = Roster.Unlocks(game.RewardWave).Select(r => r.Name);
         string reward = string.Join(" + ", names);
-        string title = game.Page == Page.Cards ? "LEVEL UP!" : "PAY DAY!";
-        if (reward.Length > 0) title = "UNLOCKED   " + reward;
-        if (game.Page == Page.Cards && game.World is Siege world)
-        {
-            if (game.Voting) title = "FORTRESS VOTE";
-            else if (world.Endless && world.Crew.Any(w => w.NextLevel > world.LastWave && game.Hands.ContainsKey(w.Seat.Number)))
-                title = "OVERTIME";
-            else if (reward.Length == 0)
-                title = game.Hands.Values.Any(hand => hand.Options.Any(i => Catalog.Perks[i].Tier == Tier.Mastery))
-                    ? "MASTERY AVAILABLE" : "CHOOSE YOUR TRADE";
-        }
-        bool besideToast = game.Page == Page.Cards && Toasts.Current != null;
-        d.Label(title, besideToast ? 694 : 640, y - 16, 5, Gold, besideToast ? 610 : 760);
+        string title = reward.Length > 0 ? "UNLOCKED   " + reward : "PAY DAY!";
+        d.Label(title, 640, y - 16, 5, Gold, 760);
         float open = game.Settings.ReducedMotion ? 1 : Math.Clamp(age / 18f, 0, 1);
         foreach (int x in new[] { 189, 1091 })
         {
-            if (besideToast && x == 189) continue;
             for (int i = 0; i < 12; i++)
             {
                 double angle = Math.Tau * i / 12;

@@ -175,9 +175,12 @@ public class RecruitTests
         Assert.Equal(Item.Iron, worker.Cargo);
         Assert.Equal(2, worker.Count);
         Assert.Contains("5 seconds", worker.AbilityDetail);
+        Assert.Null(worker.SignatureUpgrade);
         worker.Skills[(int)Perk.Smelt] = 1;
+        Assert.Equal(Perk.Smelt, worker.SignatureUpgrade?.Id);
         Assert.Contains("3 seconds", worker.AbilityDetail);
         worker.Skills[(int)Perk.Furnace] = 1;
+        Assert.Equal(Perk.Furnace, worker.SignatureUpgrade?.Id);
         Assert.Contains("immediately", worker.AbilityDetail);
     }
 
