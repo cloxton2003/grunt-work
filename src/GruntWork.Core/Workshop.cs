@@ -3,8 +3,12 @@ using System.Numerics;
 namespace GruntWork.Core;
 
 public enum Item { None, Log, Ore, Iron, Arrows, Kit, Tar, Oil }
-public enum Job { Gather, Input, Output, Tower, Gate, Trap, Caravan }
-public enum Sound { Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer, Bind, Stir, Impact, WaveStart, Splash, Quench, GatePatch, Drum }
+public enum Job { Gather, Input, Output, Tower, Gate, Trap, Caravan, Catapult }
+public enum Sound
+{
+    Chop, Mine, Pickup, Forge, Craft, Unload, Volley, Oil, Hit, Lock, Boss, Horn, Break, Scoop, Hammer,
+    Bind, Stir, Impact, WaveStart, Splash, Quench, GatePatch, Drum, Launch, Whistle, Shatter, Stomp, Crush
+}
 public readonly record struct Effect(Sound Sound, Vector2 Position, Vector2 Target = default)
 {
     public int? OperatorSeat { get; init; }
@@ -17,6 +21,10 @@ public record Pad(Job Job, Vector2 At, Item Item = Item.None, Machine? Machine =
     public Vector2 WorkTarget => Item is Item.Log or Item.Ore
         ? At + new Vector2(Inward * 38, -9)
         : At;
+
+    // The rear of the mine remains a raw-ore source even for a solo Living Furnace.
+    public Item PickupFor(Worker worker) =>
+        Item == Item.Ore && worker.Has(Perk.Furnace) && worker.Position.Y >= At.Y - 45 ? Item.Iron : Item;
 
     public bool CanGatherAt(Vector2 position)
     {
@@ -69,6 +77,7 @@ public sealed partial class Worker(Seat seat, Cheat cheats = Cheat.None)
         NoticeTicks = 65;
     }
     public int Gathered, Delivered, Volleys, Restored, Oil;
+    public int StonesLoaded { get; internal set; }
     public int KitsUsed { get; internal set; }
     public int Picks => Skills.Sum();
 }
@@ -113,6 +122,7 @@ public sealed partial class Siege
     private int turn;
     private void Setup()
     {
+        Pads.Add(Catapult);
         const int dockOffset = 66;
         foreach (var machine in Machines)
         {
@@ -160,6 +170,7 @@ public sealed partial class Siege
         Job.Input when pad.Machine is Machine m => (item == m.Recipe.First || item != Item.None && item == m.Recipe.Second)
             && m.Stock[(int)item] < Capacity,
         Job.Tower => item == Item.Arrows && Tower(pad.Side).Room(Magazine),
+        Job.Catapult => item == Item.Ore && Stones < StoneCapacity,
         Job.Gate => Rebuilding && item == Item.Log && Health < RebuildTarget,
         Job.Trap => item == Item.Oil && Traps.Count < 3 + BaseBonus(Perk.Reservoir),
         Job.Caravan => CaravanGoods.Contains(item) && CaravanStock(item) < CaravanCapacity(item),
@@ -215,7 +226,7 @@ public sealed partial class Siege
         {
             if (!Active(pad)) continue;
             float distance = Vector2.Distance(w.Position, pad.At);
-            if (pad.Job is Job.Input or Job.Tower or Job.Gate or Job.Trap or Job.Caravan)
+            if (pad.Job is not (Job.Gather or Job.Output))
             {
                 if (distance <= DropRadius + w.Bonus(Perk.Reach) && Accepts(pad, w.Cargo))
                 {
@@ -240,7 +251,7 @@ public sealed partial class Siege
         if (focus == null) return;
         if (w.Motion.Length() > .42f) { w.Progress = 0; return; }
         bool gathering = focus.Job == Job.Gather;
-        Item pickup = focus.Item == Item.Ore && w.Has(Perk.Furnace) ? Item.Iron : focus.Item;
+        Item pickup = focus.PickupFor(w);
         bool swap = w.Count > 0 && w.Cargo != pickup;
         if (!swap && w.Count >= w.CapacityFor(focus.Item) || !gathering && Available(focus) == 0)
         {
@@ -309,6 +320,7 @@ public sealed partial class Siege
             switch (pad.Job)
             {
                 case Job.Caravan: caravan[w.Cargo] = CaravanStock(w.Cargo) + 1; break;
+                case Job.Catapult: Stones++; w.StonesLoaded++; break;
                 case Job.Input when pad.Machine is Machine m: m.Supply(w.Cargo, w); break;
                 case Job.Tower:
                     Tower(pad.Side).Load(Magazine, w.PiercingShots, w.Bonus(Perk.Sharp));

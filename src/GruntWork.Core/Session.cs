@@ -373,7 +373,11 @@ public sealed partial class Session(Preferences preferences, bool diagnostic = f
             case 1: Settings.MusicVolume = Math.Clamp(Settings.MusicVolume + step, 0, 10); break;
             case 2: Settings.Quiet = !Settings.Quiet; break;
             case 3: Settings.ReducedMotion = !Settings.ReducedMotion; break;
-            case 4: Settings.Shake = !Settings.Shake; break;
+            case 4:
+                int level = Wrap(Settings.ShakeLevel + step, 3);
+                Settings.Shake = level > 0;
+                Settings.ShakeStrength = Math.Max(1, level);
+                break;
             case 5: Settings.DeadZone = Math.Clamp(Settings.DeadZone + step, 5, 40); break;
             case 6: Settings.Windowed = !Settings.Windowed; break;
         }

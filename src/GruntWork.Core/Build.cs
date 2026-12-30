@@ -51,7 +51,15 @@ public sealed partial class Worker
         : Has(Perk.Toss) ? 460 : Character.Talent is Talent.Porter or Talent.Captain ? 345 : 230;
     public int PiercingShots => Has(Perk.Heads) ? 1 + TradeProgress(Trade.Defender) / 2 : 0;
     public int Repair => Siege.GateRepair + Bonus(Perk.Patch) + Bonus(Perk.Tools);
-    public int SmeltSeconds => Has(Perk.Smelt) ? Bonus(Perk.Smelt) : Character.Talent == Talent.Furnace ? Recruit.CoalSeconds : 0;
+    public int SmeltSeconds
+    {
+        get
+        {
+            if (Has(Perk.Furnace)) return 0; // Instant conversion happens at pickup, never in transit.
+            if (Has(Perk.Smelt)) return Bonus(Perk.Smelt);
+            return Character.Talent == Talent.Furnace ? Recruit.CoalSeconds : 0;
+        }
+    }
     public int SpikesPerKit => Has(Perk.Thorns) ? Bonus(Perk.Thorns)
         : Character.Talent is Talent.Trapper or Talent.Guardian ? 2 : 0;
     public int DeliverySprint(bool full) =>

@@ -36,6 +36,8 @@ internal sealed class SupplyCalls
         var active = world.Pads.Where(world.Active);
         if (world.Health < world.MaxHealth / 2 && active.FirstOrDefault(p => p.Job == Job.Gate) is Pad gate)
             yield return (Item.Kit, gate);
+        if (world.Stones == 0 && world.Active(world.Catapult) && world.Enemies.Any(e => e.StoneWorthy))
+            yield return (Item.Ore, world.Catapult);
         var tower = active.FirstOrDefault(p => p.Job == Job.Tower &&
             world.Tower(p.Side) is { Ammo: 0, Charge: 0, Building.Disabled: false });
         if (tower != null) yield return (Item.Arrows, tower);

@@ -10,7 +10,7 @@ internal sealed partial class Picture
     private readonly Ink d;
     private readonly Session game;
     private readonly Texture2D backdrop, canyon, caravan, boar, keep, stations, workshop, docks, oilLift, tools, crew, outfits;
-    private readonly Texture2D tavern, tavernPanels, tankard, frostfang, bogkeep;
+    private readonly Texture2D tavern, tavernPanels, tankard, frostfang, bogkeep, catapult;
     private readonly Texture2D[] faces;
     private int time;
     private int Wave(int amplitude, int duration) => game.Settings.ReducedMotion ? 0 : (int)Math.Round(amplitude * Math.Sin(time / (double)duration));
@@ -33,6 +33,7 @@ internal sealed partial class Picture
         workshop = d.LoadSheet("workshop");
         docks = d.LoadSheet("docks");
         oilLift = d.LoadSheet("oil-lift");
+        catapult = d.LoadSheet("catapult");
         tools = d.LoadSheet("tools");
         crew = d.LoadSheet("crew");
         outfits = Costumes.Create(d, crew);
@@ -69,7 +70,8 @@ internal sealed partial class Picture
             case Page.Settings:
                 var p = game.Settings;
                 string Toggle(bool b) => b ? "ON" : "OFF";
-                string[] values = [$"{p.Volume}", $"{p.MusicVolume}", Toggle(p.Quiet), Toggle(p.ReducedMotion), Toggle(p.Shake), $"{p.DeadZone}% ", Toggle(p.Windowed), ""];
+                string shake = p.ShakeLevel switch { 0 => "OFF", 1 => "LOW", _ => "HIGH" };
+                string[] values = [$"{p.Volume}", $"{p.MusicVolume}", Toggle(p.Quiet), Toggle(p.ReducedMotion), shake, $"{p.DeadZone}% ", Toggle(p.Windowed), ""];
                 d.Label("SETTINGS", 640, 55, 7, Gold);
                 Menu(Session.Options.Select((v, i) => v + " " + values[i]).ToArray(), 145);
                 Prompt(Glyph.Horizontal, "CHANGE", 375);
@@ -142,11 +144,11 @@ internal sealed partial class Picture
     private void Guide()
     {
         d.Panel(45, 188, 309, 380);
-        d.Text("WORKSHOP", 200, 215, 4, Gold);
+        d.Text("WORKSHOP", 200, 202, 4, Gold);
         for (int i = 0; i < Siege.Recipes.Length; i++)
         {
             var r = Siege.Recipes[i];
-            int y = 303 + i * 70;
+            int y = 265 + i * 55;
             if (r.Second == Item.None) Goods(r.First, 149, y, 19);
             else
             {
@@ -157,7 +159,10 @@ internal sealed partial class Picture
             d.Text(">", 228, y - 10, 3, Gold);
             Goods(r.Product, 283, y, 20);
         }
-        d.Text("EXTRA STOCK EARNS XP", 200, 533, 2, Teal, max: 266);
+        d.Text("ARROWS > RUNNERS", 200, 463, 2);
+        d.Text("OIL > HORDES", 200, 486, 2);
+        d.Text("ORE > CATAPULT > ARMOUR", 200, 509, 2, Gold, max: 269);
+        d.Text("EXTRA STOCK EARNS XP", 200, 536, 2, Teal, max: 266);
         d.Panel(926, 188, 309, 380);
         ConfirmPrompt("THROW", 1080, 225);
         string[] lines = ["STOP TO TAKE", "WALK TO DROP", "AUTO CRAFT", "STOP TO SWAP", "WELL > FIRE", "STOP TO FIX"];

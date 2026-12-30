@@ -23,6 +23,9 @@ public sealed class Preferences
     public bool Quiet { get; set; }
     public bool ReducedMotion { get; set; }
     public bool Shake { get; set; } = true;
+    public int ShakeStrength { get; set; } = 1;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int ShakeLevel => Shake ? ShakeStrength : 0;
     public int Volume { get; set; } = 7;
     public int MusicVolume { get; set; } = 5;
     public int DeadZone { get; set; } = 18;
@@ -38,7 +41,7 @@ public sealed class Preferences
 
     internal bool Valid => Version == 1 && Profiles is { Length: 6 } && Profiles.All(p => p.Valid && p.Hat < Hats)
         && Volume is >= 0 and <= 10 && MusicVolume is >= 0 and <= 10 && Best is >= 0 and <= 20 && DeadZone is >= 5 and <= 40
-        && EndlessBest >= 0 && RelaxedBest >= 0 && (Medals & ~Achievements.Known) == 0;
+        && ShakeStrength is 1 or 2 && EndlessBest >= 0 && RelaxedBest >= 0 && (Medals & ~Achievements.Known) == 0;
 }
 
 public sealed class SaveFile(string folder)

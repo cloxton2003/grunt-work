@@ -101,7 +101,7 @@ internal sealed partial class Foley : IDisposable
     public bool Play(Sound cue, Preferences settings, float x = 640)
     {
         if (silent || settings.Quiet || settings.Volume == 0 || delay[(int)cue] > 0) return false;
-        delay[(int)cue] = cue == Sound.Break ? 7 : 5;
+        delay[(int)cue] = cue switch { Sound.Stomp => 22, Sound.Break => 7, _ => 5 };
         if (cue == Sound.WaveStart) return PlayEffect(sounds[cue], settings, 0, 0, .094f);
         float pitch = cue is Sound.Lock or Sound.Horn ? 0 : Random.Shared.NextSingle() * .12f - .06f;
         return PlayEffect(sounds[cue], settings, pitch, Math.Clamp((x - 640) / 1100, -1, 1));

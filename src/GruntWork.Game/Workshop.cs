@@ -185,7 +185,8 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
         float scale = Math.Min(vp.Width / 1280f, vp.Height / 720f);
         int w = (int)(1280 * scale), h = (int)(720 * scale);
         batch.Begin(samplerState: SamplerState.LinearClamp);
-        int shake = session.Page == Page.Yard && session.Settings.Shake && !session.Settings.ReducedMotion ? picture.Shake % 3 : 0;
+        int shake = session.Page == Page.Yard && !session.Settings.ReducedMotion
+            ? picture.Shake % 3 * session.Settings.ShakeLevel : 0;
         batch.Draw(stage, new Rectangle((vp.Width - w) / 2, (vp.Height - h) / 2 - shake, w, h + shake), Color.White);
         batch.End();
 
@@ -210,6 +211,10 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
                 if (TallyFrame() is string frame && recorded.Add(frame)) SaveFrame(texture, renderer, frame, 720);
                 return;
             }
+            if (yard.FlightTicks is > 6 and < 31 && recorded.Add("Catapult"))
+                SaveFrame(texture, renderer, "Catapult", 720);
+            if (yard.Enemies.Any(e => e.SpecialTicks > 0) && recorded.Add("Windup"))
+                SaveFrame(texture, renderer, "Windup", 720);
             if (yard.Campaign)
             {
                 if (!yard.Rebuilding && !yard.Packing && yard.Road == null && yard.Clock >= 120 &&

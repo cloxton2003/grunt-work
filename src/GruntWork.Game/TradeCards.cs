@@ -125,10 +125,8 @@ internal sealed partial class Picture
         d.Text($"WAVE {world.Wave + 1}", 121, 98, 3, Gold);
         var next = world.PlanFor(world.Wave + 1);
         int slot = 0;
-        foreach (char c in next.Pack.Distinct()) ThreatIcon(Catalog.Unit(c), 242 + slot++ * 71, 109);
-        string advice = next.Boss is Foe boss ? "BOSS / " + boss : next.Pack.Contains('D') ? "EXPECT JAMS" :
-            next.Pack.Contains('S') ? "BANK OIL" : next.Pack.Contains('H') ? "LOAD BOTH TOWERS" : "STOCK ARROWS";
-        d.Text(game.Voting ? "MOST VOTES WIN / CAPTAIN BREAKS TIES" : advice, 811, 99, 3, Teal, max: 460);
+        foreach (char c in next.Pack.Distinct()) ThreatIcon(Catalog.Unit(c), 242 + slot++ * 46, 109);
+        d.Text(game.Voting ? "MOST VOTES WIN / CAPTAIN BREAKS TIES" : next.Advice, 811, 99, 3, Teal, max: 460);
         d.Text($"{(game.ChoiceTicks + 59) / 60} SEC", 1155, 98, 3);
         d.Box(39, 132, 1202 * game.ChoiceTicks / 1200, 3, Gold);
 

@@ -15,6 +15,37 @@ internal static class StationSounds
         int length = 0;
         switch (cue)
         {
+            case Sound.Launch:
+                Burst(0, .09, 1.1, .49);
+                Ring(0, 173, .075, .76, -97);
+                Ring(.026, 82, .17, 1.1, -43);
+                Burst(.034, .62, .85, .12);
+                Ring(.08, 341, .08, .3, -192);
+                break;
+            case Sound.Whistle:
+                Burst(0, .65, .42, .55, .12);
+                Ring(.02, 1430, .25, .13, -960);
+                Ring(.06, 1485, .22, .09, -1010);
+                break;
+            case Sound.Crush:
+            case Sound.Shatter:
+                if (cue == Sound.Crush)
+                {
+                    Ring(0, 106, .145, .95, -60);
+                    Burst(0, .49, 1.3, .19);
+                }
+                else Ring(0, 1143, .09, .52, -110);
+                for (int i = 0; i < 13; i++)
+                {
+                    double at = random.NextDouble() * .36;
+                    Burst(at, .07, .7 - at, .82);
+                    Ring(at, random.Next(290, 1870), .031, .22);
+                }
+                break;
+            case Sound.Stomp:
+                Burst(0, .14, .38, .15);
+                Ring(0, 81, .07, .46, -35);
+                break;
             case Sound.Drum:
                 Burst(0, .018, .55, .65);
                 Ring(0, 125, .105, .9, -45);

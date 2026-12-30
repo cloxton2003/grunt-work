@@ -333,7 +333,7 @@ public class RulesTests
         // With default perks a pair of ingredients produces two arrow bundles or one kit or oil.
         int Stock()
         {
-            int units = siege.Crew.Sum(w => w.Count * Units(w.Cargo) + w.Volleys + 2 * (w.Oil + w.KitsUsed));
+            int units = siege.Crew.Sum(w => w.Count * Units(w.Cargo) + w.Volleys + w.StonesLoaded + 2 * (w.Oil + w.KitsUsed));
             foreach (var item in Enum.GetValues<Item>())
                 units += Units(item) * (siege.Reserve[(int)item] + siege.CaravanStock(item)
                     + siege.Machines.Sum(m => m.Stock[(int)item]));

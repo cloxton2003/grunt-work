@@ -118,10 +118,13 @@ internal sealed partial class Picture
         }
         if (!world.Practice && !world.Packing && !world.Rebuilding && world.RetreatDestination == null)
         {
-            if (Toasts.Current == null && !world.Cheats.HasFlag(Cheat.SuperGrunts))
+            // XP only changes at settlement. Leave the approach clear while troops are marching.
+            if (Toasts.Current == null && !world.Cheats.HasFlag(Cheat.SuperGrunts) &&
+                (world.Clock < -Siege.TickRate || world.Regrouping))
                 ExperienceBar(HudBarY, world.PickTarget + 1, world.Experience, world.ExperienceRequired, world.MaxLevel, HudBarWidth);
         }
         DrawBombardment(world);
+        DrawStone(world);
         DrawCall();
         foreach (var flight in world.Throws)
         {
@@ -134,6 +137,8 @@ internal sealed partial class Picture
             d.Panel(443, 678, 394, 38);
             d.Text(world.Incident, 640, 687, 3, Gold, max: 366);
         }
+        else if (!world.Packing && !world.Rebuilding && !world.Practice)
+            BattleOrders(world);
         if (world.Spikes > 0) d.Label($"SPIKES {world.Spikes}", 146, 181, 2, Gold);
         if (world.RetreatDestination is Keep fallback)
         {
@@ -365,6 +370,8 @@ internal sealed partial class Picture
             d.Label(worker.Notice, Math.Clamp(markerX, 85, 1195), markerY - 39, 2, Gold, 164);
         if (worker.Cargo == Item.Ore && worker.SmeltSeconds > 0)
             Meter(markerX, markerY - 22, 50, worker.SmeltTicks / (float)(worker.SmeltSeconds * Siege.TickRate), Gold, 6);
+        if (worker.Focus is { Job: Job.Gather, Item: Item.Ore } mine && worker.Has(Perk.Furnace))
+            Goods(mine.PickupFor(worker), markerX - 29, markerY, 11);
         if (worker.Sprint > 0)
             d.Label(">>", x - 38 * worker.Facing, y - 42, 2, Gold);
         if (worker.Progress > 0) Meter(x, y - 81, worker.Stroke > 0 ? 43 : 60, worker.Progress, Seats[n], 6);
@@ -381,27 +388,13 @@ internal sealed partial class Picture
         var position = Battlefield(map, e.Position);
         int x = (int)position.X, y = (int)position.Y;
         if (game.Settings.ReducedMotion && approach > 0) approach = .5f;
+        if (e.Type == Foe.Giant) y = Math.Max(y, map == Keep.Mudwall ? 103 : 85);
         y -= (int)((map == Keep.Mudwall ? 36 : 22) * approach);
         float size = game.ActiveCheats.HasFlag(Cheat.BigBadGuys) ? 1.5f : 1;
         if (map != Keep.Mudwall) size *= .74f + .26f * e.Distance;
         d.YardAnchor(x, y, YardScale * size * (1 - .4f * approach));
-        if (e.Boss) { Boss(e, x, y, approach > 0); return; }
-        Shadow(x, y, 25, 8);
-        int step = Wave(3, 5);
-        if (e.Type == Foe.Ogre)
-        {
-            Orc(new(3, 1, 5, 3), x, y, 10, step, e.Attack / 4);
-            d.Sprite(tools, Mace, x + 39, y - 38 - e.Attack / 3, 52, 58);
-            Meter(x, y - 90, 63, e.Life / e.Max, Red, 6);
-            if (e.Attack > 0) Meter(x, y - 101, 63, (float)e.Attack / e.Windup, Gold, 7);
-            return;
-        }
-        bool hound = e.Type == Foe.Hound;
-        var unit = hound ? Wolf : e.Type == Foe.Shield ? Guard : Knight;
-        int height = hound ? 45 : 60;
-        d.Sprite(workshop, unit, x, y - height / 2 + step, 51, height, e.Lane > 0, step * .019f);
-        if (e.Type == Foe.Sapper) d.Sprite(tools, Pick, x + 19, y - 32, 30, 34);
-        if (e.Attack > 0) Meter(x, y - 68, 48, (float)e.Attack / e.Windup, Red, 7);
+        March(e, x, y);
+        if (e.Boss) Boss(e, x, y, approach > 0);
+        else Soldier(e, x, y);
     }
-
 }

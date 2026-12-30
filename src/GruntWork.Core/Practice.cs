@@ -5,7 +5,8 @@ public sealed partial class Siege
     private bool suppliedForge, suppliedIron, suppliedLogs;
 
     private bool TutorialComplete => suppliedForge && suppliedIron && suppliedLogs &&
-        Crew.Any(w => w.Volleys > 0) && Crew.Any(w => w.KitsUsed > 0) && Crew.Any(w => w.Oil > 0);
+        Crew.Any(w => w.Volleys > 0) && Crew.Any(w => w.KitsUsed > 0) && Crew.Any(w => w.Oil > 0) &&
+        Crew.Any(w => w.StonesLoaded > 0);
 
     public string? TutorialHint
     {
@@ -30,6 +31,7 @@ public sealed partial class Siege
                 return Carrying(Item.Kit) ? "STOP BY A DAMAGED GATE OR WORKSHOP TO USE ONE KIT"
                     : "MAKE A KIT AT THE REPAIR BENCH WITH LOGS AND IRON";
             if (Crew.All(w => w.Oil == 0)) return "BRING TAR AND LOGS TO THE LEFT KETTLE / TAKE OIL TO THE TRAP";
+            if (Crew.All(w => w.StonesLoaded == 0)) return "BRING RAW ORE TO THE CATAPULT / IT FIRES AT ARMOUR";
             return null;
         }
     }

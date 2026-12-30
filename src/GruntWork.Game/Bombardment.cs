@@ -11,10 +11,11 @@ internal sealed partial class Picture
         if (world.Incoming is not { } shot) return;
         bool rock = shot.Kind == Missile.Boulder;
         float t = (world.Clock - shot.Launch) / (float)shot.Flight;
-        DrawIncoming(shot.Target.Position, t, rock);
+        Vector2? origin = shot.Origin is Vector2 feet ? Battlefield(world.Map, feet) - new Vector2(0, 26) : null;
+        DrawIncoming(shot.Target.Position, t, rock, origin: origin);
     }
 
-    private void DrawIncoming(Vector2 destination, float t, bool rock, bool fromCliff = false)
+    private void DrawIncoming(Vector2 destination, float t, bool rock, bool fromCliff = false, Vector2? origin = null)
     {
         int x = (int)destination.X, y = (int)destination.Y;
         int radius = rock ? Siege.BlastRadius : 46;
@@ -32,9 +33,9 @@ internal sealed partial class Picture
         d.Label("!", x, y - 24 + Wave(3, 5), 6, Gold);
         Meter(x, y + 22, 62, 1 - t, Red, 6);
         if (game.Settings.ReducedMotion) return;
-        var from = fromCliff
+        var from = origin ?? (fromCliff
             ? new Vector2(x < 640 ? 154 : 1126, 183)
-            : new Vector2(x < 640 ? 760 : 520, 24);
+            : new Vector2(x < 640 ? 760 : 520, 24));
         var point = Vector2.Lerp(from, destination, t);
         point.Y -= 4 * t * (1 - t) * (rock ? 116 : 45);
         int px = (int)point.X, py = (int)point.Y;

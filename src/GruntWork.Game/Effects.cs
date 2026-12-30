@@ -45,6 +45,12 @@ internal sealed partial class Picture
         int textWidth = Math.Max(d.TextWidth(first, 2), d.TextWidth(second, 2));
         int width = Math.Clamp(textWidth + 46, 168, tower ? 188 : 264);
         int height = split < 0 ? 34 : 48;
+        if (call.Destination.Job == Job.Catapult)
+        {
+            // Keep both the throwing arm and the underslung ammo counter visible.
+            x += call.Destination.Inward * (width / 2 + 87);
+            y = (int)call.Destination.At.Y + 12;
+        }
         x = Math.Clamp(x, width / 2 + 4, 1276 - width / 2);
         d.Panel(x - width / 2, y - height / 2, width, height, Gold);
         Goods(call.Item, x - width / 2 + 21, y, 10);
@@ -86,12 +92,13 @@ internal sealed partial class Picture
                 effect = effect with { Position = effect.Position - new Vector2(0, 20), Target = fire };
             }
             effects.Add((effect, 0, cosmetic.Next(100)));
-            if (fx.Sound is Sound.Hit or Sound.Impact || fx.Target.X == 1) Shake = 6;
+            if (fx.Sound is Sound.Launch or Sound.Crush || fx.Target.X == 1) Shake = 11;
+            else if (fx.Sound is Sound.Hit or Sound.Impact) Shake = Math.Max(Shake, 6);
         }
     }
     private static Effect ProjectEffect(Keep map, Effect fx)
     {
-        if (fx.Sound is Sound.Hit or Sound.Break or Sound.Oil)
+        if (fx.Sound is Sound.Hit or Sound.Break or Sound.Oil or Sound.Crush or Sound.Shatter or Sound.Stomp)
             return fx with { Position = Battlefield(map, fx.Position) };
         if (fx.Sound != Sound.Volley) return fx;
 
@@ -119,7 +126,15 @@ internal sealed partial class Picture
                 continue;
             }
             if (fx.Sound == Sound.Volley) { x = (int)fx.Target.X; y = (int)fx.Target.Y; }
-            if (fx.Sound is Sound.Horn or Sound.WaveStart or Sound.Drum || game.Settings.ReducedMotion) continue;
+            if (fx.Sound is Sound.Horn or Sound.WaveStart or Sound.Drum or Sound.Whistle || game.Settings.ReducedMotion) continue;
+            if (fx.Sound is Sound.Stomp or Sound.Launch)
+            {
+                d.Opacity = .48f * Math.Max(0, 1 - age / 24f);
+                for (int i = -2; i <= 2; i++)
+                    d.Oval(x + i * (age + 4), y - age / 2 + i * i, 5 + age / 3, 4 + age / 4, 0xe7c28b);
+                d.Opacity = 1;
+                continue;
+            }
             if (fx.Sound is Sound.Splash or Sound.Quench)
             {
                 WaterSplash(fx, age);
@@ -130,11 +145,14 @@ internal sealed partial class Picture
                 GatePlank(age);
                 continue;
             }
-            for (int i = 0; i < (boss ? 22 : 6); i++)
+            bool debris = fx.Sound is Sound.Shatter or Sound.Crush;
+            for (int i = 0; i < (boss ? 22 : debris ? 12 : 6); i++)
             {
                 int u = x + (int)(Math.Sin(i * 5 + v) * age * (boss ? 3 : 1.2f));
                 int j = y + (int)(age * (age * .11 - (boss ? 6 : 3) - Math.Cos(i + v) * 1.5));
                 if (boss) d.Rod(u, j, u + (int)(17 * Math.Sin(age * .2 + i)), j - 10, 11, i % 2 == 0 ? Muted : 0x9f5330);
+                else if (debris)
+                    d.Rod(u, j, u + (int)(8 * Math.Sin(age * .4 + i)), j - 5, 4, i % 2 == 0 ? Muted : 0x76bdda);
                 else if (fx.Sound is Sound.Chop or Sound.Hammer or Sound.Bind)
                     d.Line(u, j, u + (int)(7 * Math.Sin(i + age * .42)), j - 4, 3, i % 2 == 0 ? 0xab5e2eu : 0xffd088u);
                 else d.Oval(u, j, Math.Max(1, 6 - age / 5), 3, fx.Sound switch

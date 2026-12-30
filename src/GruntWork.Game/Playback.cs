@@ -141,7 +141,7 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
             if (worker.Position.Y > 280) return Walk(new(logs.X, 260));
             return Walk(site.Pads.Single(p => p.Job == Job.Gate).At);
         }
-        if (seat == 3)
+        if (seat is 3 or 4)
         {
             var output = site.Pads.Single(p => p.Job == Job.Output && p.Item == Item.Arrows);
             return Walk(worker.Count > 0 ? cart : output.At);
@@ -186,7 +186,8 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
                 return i == 0 || site.Road != null && i is 1 or 2 or 3
                     ? CampaignInput(site, id, i) : new(id, id, default);
             }
-            if (site.Packing && i is 0 or 3) return CampaignInput(site, id, i);
+            if (site.Packing && (i is 0 or 3 || i == 4 && site.Crew[i].Cargo == Item.Arrows))
+                return CampaignInput(site, id, i);
         }
         if (session.Page == Page.Title) return new(id, id, full && i == 0 && frame == 2 ? Vector2.UnitY : default, i == 0 && frame == 4);
         // Leave a draw between joining and advancing, even after a slow screenshot readback.
@@ -236,6 +237,13 @@ internal sealed class Playback(bool full = false, bool relaxed = false, bool cam
         }
         if (i == 0 && !session.World.Packing && FightFire(session.World, worker) is Vector2 rescue)
             return new(id, id, rescue);
+        if (i == 1 && !session.World.Packing && session.World.Active(session.World.Catapult) &&
+            session.World.Stones < 2 && session.World.Machines[0].Stock[(int)Item.Ore] >= 2 &&
+            worker.Cargo == Item.Ore && worker.Count >= 2)
+        {
+            routes[i] = 0;
+            return new(id, id, Vector2.Normalize(session.World.Catapult.At - worker.Position));
+        }
         if (i == 1 && !session.World.Packing && MakeRepairs(session.World, worker) is Vector2 repair)
         {
             routes[i] = 0;

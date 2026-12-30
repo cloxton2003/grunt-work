@@ -32,6 +32,9 @@ internal sealed partial class Picture
         }
         switch (pad.Job)
         {
+            case Job.Catapult:
+                DrawCatapult(world, x, y, near);
+                break;
             case Job.Tower:
                 var building = world.Tower(pad.Side).Building;
                 if (building.Burning) FireMarker(building, x, y);
@@ -56,6 +59,12 @@ internal sealed partial class Picture
                 break;
             case Job.Gather:
                 Source(pad, x, y, world.Map);
+                if (pad.Item == Item.Ore && world.Crew.Any(w => w.Has(Perk.Furnace) &&
+                    System.Numerics.Vector2.DistanceSquared(w.Position, pad.At) < 180 * 180))
+                {
+                    Nameplate(x, y - 104, "RAW ORE", 88);
+                    Nameplate(x, y + 31, "IRON", 66);
+                }
                 if (world.Available(pad) > 0) d.Label("+" + world.Available(pad), x, y - 23, 2);
                 return;
             case Job.Trap:

@@ -29,6 +29,7 @@ public enum Missile { Arrow, Boulder }
 
 public sealed record IncomingShot(Missile Kind, Building Target, int Launch)
 {
+    public Vector2? Origin { get; init; }
     public int Flight => (Kind == Missile.Boulder ? 3 : 2) * Siege.TickRate;
 }
 
@@ -41,19 +42,15 @@ public sealed partial class Siege
 
     private void Bombardment()
     {
-        // Artillery fires from behind the attackers, independently of the melee spawns.
-        if (Clock is 8 * TickRate or 40 * TickRate)
+        // Early drills teach repairs. Later, killing the specialists prevents the shot.
+        if (Incoming == null && (Practice || Wave <= 5))
         {
-            int index = Clock == 8 * TickRate ? Wave % 2 : 1 - Wave % 2;
-            var tower = Towers[index];
-            if (tower.Building.Disabled) tower = Towers[1 - index];
-            if (!tower.Building.Disabled) Launch(Missile.Arrow, tower.Building);
-        }
-        if (Clock == 24 * TickRate && (Wave >= 2 || Practice))
-        {
-            // Keep the forge and repair bench able to make kits even after a hit.
-            var targets = Machines.Where(m => (Practice || m.Recipe.Wave <= Wave) && !m.Building.Damaged).ToArray();
-            if (targets.Length > 0) Launch(Missile.Boulder, targets[surprises.Next(targets.Length)].Building);
+            if (Clock is 8 * TickRate or 40 * TickRate)
+            {
+                int side = Wave % 2 == 0 ? -1 : 1;
+                FireTower(Clock == 8 * TickRate ? side : -side);
+            }
+            if (Clock == 24 * TickRate && (Wave >= 2 || Practice)) BombardWorkshop();
         }
         if (Incoming is not { } shot || Clock - shot.Launch < shot.Flight) return;
         Incoming = null;
@@ -66,6 +63,20 @@ public sealed partial class Siege
         StunNearbyCrew(site);
     }
 
+    private void FireTower(int side, Enemy? attacker = null)
+    {
+        var tower = Tower(side);
+        if (tower.Building.Disabled) tower = Tower(-side);
+        if (!tower.Building.Disabled) Launch(Missile.Arrow, tower.Building, attacker);
+    }
+
+    private void BombardWorkshop(Enemy? attacker = null)
+    {
+        // Never disable the workshops needed to produce repair kits.
+        var targets = Machines.Where(m => (HasCaravan || m.Recipe.Wave <= Wave) && !m.Building.Damaged).ToArray();
+        if (targets.Length > 0) Launch(Missile.Boulder, targets[surprises.Next(targets.Length)].Building, attacker);
+    }
+
     private void StunNearbyCrew(Vector2 site)
     {
         foreach (var worker in Crew)
@@ -76,12 +87,12 @@ public sealed partial class Siege
             }
     }
 
-    private void Launch(Missile kind, Building target)
+    private void Launch(Missile kind, Building target, Enemy? attacker)
     {
-        Incoming = new(kind, target, Clock);
+        Incoming = new(kind, target, Clock) { Origin = attacker?.Position };
         Incident = kind == Missile.Boulder ? "CATAPULT / DODGE!" : "INCOMING ARROWS!";
         IncidentTicks = Incoming.Flight;
-        Events.Add(new(Sound.Boss, target.Position));
+        Events.Add(new(Sound.Whistle, target.Position));
     }
 
     public const int GateRepair = 30;

@@ -81,7 +81,7 @@ public static partial class Catalog
             new(Perk.Experienced, "LONG STRIDE", null, 5, "+{0}% SPRINT", "Your delivery sprints last {0}% longer.", Tier.Veteran, 10),
 
             new(Perk.Cannon, "CANNON ARM", Trade.Runner, 1400, "YARD RANGE", "Throw to a teammate or bin anywhere in the courtyard.", Tier.Evolution),
-            new(Perk.Furnace, "LIVING FURNACE", Trade.Blacksmith, 1, "INSTANT IRON", "Ore turns to iron immediately on pickup. Take it straight to a workshop.", Tier.Evolution),
+            new(Perk.Furnace, "LIVING FURNACE", Trade.Blacksmith, 1, "INSTANT IRON", "Ore turns to iron immediately. Mine at the top of the pile to keep raw ore for the catapult.", Tier.Evolution),
             new(Perk.Mother, "MOTHER LODE", Trade.Lumberjack, 3, "3RD HAUL X2", "Every third harvest is guaranteed to double. Other harvests still roll Lucky Find.", Tier.Evolution),
             new(Perk.Warehouse, "WAREHOUSE", Trade.Quartermaster, 3, "+{0} SLOTS", "Carry {0} more goods. Your instant pickup takes as much of the batch as fits.", Tier.Evolution),
             new(Perk.Fortress, "IRON FORTRESS", Trade.Defender, 15, "+{0} ARMOR", "Your gate repairs grant {0} bonus armor until the next wave. Stack up to 60.", Tier.Evolution),

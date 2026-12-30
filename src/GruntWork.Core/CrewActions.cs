@@ -73,7 +73,7 @@ public sealed partial class Siege
             Events.Add(new(Sound.Craft, w.Position));
         }
         if (w.Cargo != Item.Ore) w.SmeltTicks = 0;
-        else if (w.Has(Perk.Furnace) || w.SmeltSeconds > 0 && ++w.SmeltTicks >= TickRate * w.SmeltSeconds)
+        else if (w.SmeltSeconds > 0 && ++w.SmeltTicks >= TickRate * w.SmeltSeconds)
         {
             if (w.Has(Perk.Echo)) Reserve[(int)Item.Iron] += w.Count;
             w.Cargo = Item.Iron;
@@ -101,7 +101,7 @@ public sealed partial class Siege
             int amount = Math.Min(sender.Count, receiver.CapacityFor(sender.Cargo) - receiver.Count);
             receiver.Count += amount;
             receiver.Cargo = cargo;
-            if (cargo == Item.Ore && receiver.Has(Perk.Furnace))
+            if (cargo == Item.Ore && receiver.Has(Perk.Furnace) && receiver.Count == amount)
             {
                 receiver.Cargo = Item.Iron;
                 if (receiver.Has(Perk.Echo)) Reserve[(int)Item.Iron] += amount;

@@ -1,11 +1,19 @@
 # Grunt Work audio checklist
 
-**Release candidate: 6 music tracks, 25 effects, 29 Valf calls and 240 recruit lines.**
+**Release candidate: 6 music tracks, 25 recorded effects, 5 synthesized siege effects, 29 Valf calls and 240 recruit lines.**
 All four music scenes are populated. Separate ambience beds are optional and currently empty.
 
 Use [Audio Manager](audio.cmd) to assign, audition and export clips. Check a box after a fresh, commercially cleared recording has been reviewed in context. Keep the creation date, source or generation ID, applicable plan, voice permissions and license evidence with the production records. Do not reuse pre-switch takes, provider preview samples or old masters.
 
 ## In-game review
+
+### Siege effects
+
+These use the game's built-in synthesis unless replaced in Audio Manager. Enemy reactions are text, not new voice recordings.
+
+- [ ] Launch and Whistle — check the catapult release and the flight cue under a spoken supply call.
+- [ ] Crush and Shatter — check an armoured hit when both sounds play together.
+- [ ] Stomp — check several heavy enemies marching together without drowning out the warning horn.
 
 ### Music → Gameplay
 

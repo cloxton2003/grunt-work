@@ -164,9 +164,29 @@ Wooden signs identify the stations. A green bar below a workshop shows progress 
 
 **Hammer marker: bring a repair kit.** From wave two, dodge the catapult's red circle. A hit cracks a workshop and halves production speed without losing stock or progress. Stop beside it with a kit to restore full speed, or stop at a damaged gate to restore 30 HP plus any Patch Expert bonus. Each stop uses one kit. Move and stop again for another patch. You can't throw kits into the gate or bank them as armor. Fires and damage persist between waves.
 
-Watch for mid-wave supplies, speed boosts and overtime from wave two. Sappers can jam the forge or arrow rack in Full Siege. Jams clear automatically after two seconds.
+Watch for mid-wave supplies, speed boosts and overtime from wave two. From wave three, a break between formations gives you time to restock if you clear the first push. Check the preparation banner and the next-wave preview before committing supplies.
 
 Confirm the mode, release the buttons, then each player presses Join on their own device. The first player is captain and confirms **Choose Characters** when everyone has joined. Open captain setup to change the courtyard or difficulty with left/right, or confirm Pass Crown. Back reopens a ready card. Once everyone is ready, the captain confirms Begin. To switch modes without losing seats, the captain can press Setup in the tavern or select **Back to Menu** in character select's Setup panel. Everyone keeps their orc and readies up again.
+
+### Read the attack
+
+All three weapons aim themselves. Deliver by walking or throwing as usual. The choice is where to send the next load:
+
+| Threat | Crew response |
+| --- | --- |
+| Knights, hounds and sappers | Keep arrows in both towers. A sapper at the gate jams the forge or arrow rack for two seconds. |
+| War drummer and a crowd | A drummer speeds up its flank. Bank oil at the lift: each pulse burns the whole rank in range. |
+| Shieldbearers and heavy infantry | Blue pips are armour. Intact shields screen troops behind them. Armour halves normal arrow and oil damage; arrows chip it away, Broadheads bypass it and ore breaks it in one hit. |
+| Giants and siege engines | Load ore first. Giants stagger workers near the gate. Siege engineers stop to build engines that repeatedly bombard workshops. Arrows can kill the builder before it finishes. |
+| Fire archers | Supply the threatened lane before the shot, or get water ready. Once launched, an attack still lands even if the attacker dies. |
+
+**Catapult:** From wave 4 in Full Siege and Endless, or immediately in Campaign and Practice, bring raw ore straight up from the mine to the catapult on the same side. It banks four shots, spending one ore per launch, and reloads in three seconds. It ignores light targets and prioritizes boss windups, engines and armour. Living Furnace users can mine at the top of the pile for raw ore or at the front for instant iron.
+
+The first five waves teach fire and repairs with timed attacks. After that, enemy fire comes from the units on the field. Stop them before their windup bars fill to avoid the repair trip.
+
+**Boss warnings:** A horn signals the boss entrance. Watch the phase and countdown beneath the timer. A catapult hit during the three-second warning interrupts the attack. The Ram breaches the gate, the Troll shakes the gate and jams the forge, and the Captain charges with surviving shieldbearers. The King calls a fire volley, then jams the arrow rack with a final heavy strike. Bosses stay after the horn and eventually enrage.
+
+Threat jokes appear as captions; the existing spoken supply calls can also direct ore to the catapult. Set Shake to Off, Low or High. Reduced Motion overrides shake and keeps target and countdown indicators visible.
 
 ### First shift
 
@@ -176,7 +196,7 @@ Confirm the mode, release the buttons, then each player presses Join on their ow
 4. From wave 2, logs and bars can also become repair kits at the right bench. From wave 3, tar and logs make oil at the left kettle. Carry it to the gatehouse and it will pour when a worthwhile target arrives. Pause for the recipe pictures.
 5. Last until the horn. Bosses have to fall even after the horn. At the horn, spare stock flies into the crew's XP bar. Each full bar earns everyone a perk before the next wave. You can earn several picks or none. Unspent XP carries over. Each player picks independently, with the highlighted card chosen after 20 seconds. New players can join during choices and catch up. XP and perks reset on replay.
 
-**What counts as overstock?** Keep one of each ingredient per input bin and one item per pickup point, including returns. Extras earn 1 XP per log, ore, tar, iron bar or arrow bundle, and 2 XP per kit or oil. A log and an iron bar make two arrow bundles, so each bundle counts for half the batch. Carried goods, tower ammo, loaded oil and packed caravan supplies stay put. Each level initially costs 3 XP per player, based on the largest crew so far. Full Siege and Campaign stop at level 20 (19 picks) and then keep all remaining stock. Endless continues collecting the surplus.
+**What counts as overstock?** Keep one of each ingredient per input bin and one item per pickup point, including returns. Extras earn 1 XP per log, ore, tar, iron bar or arrow bundle, and 2 XP per kit or oil. A log and an iron bar make two arrow bundles, so each bundle counts for half the batch. Carried goods, tower ammo, loaded oil, catapult stones and packed caravan supplies stay put. Each level initially costs 3 XP per player, based on the largest crew so far. Full Siege and Campaign stop at level 20 (19 picks) and then keep all remaining stock. Endless continues collecting the surplus.
 
 Each wave opens with a spoken warning and a timer caption. Caravan departures use the horn instead. Orcs request at most two different supplies per wave, at least 20 seconds apart. Each supply and the wave warning have independent shuffled playlists that play every line before repeating, with no consecutive repeats when multiple lines are available. Recorded calls share the effects volume and briefly lower the music.
 
