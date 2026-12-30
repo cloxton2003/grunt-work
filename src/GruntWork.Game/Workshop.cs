@@ -26,6 +26,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     private readonly HashSet<string> recorded = [];
     private Foley? audio;
     private readonly SupplyCalls calls = new();
+    private readonly SpeechDucking ducking = new();
     private MusicPlayer? music, ambience;
     private VoicePlayer? voices;
     public Workshop(string[] args, SaveFile? saveFile = null, SteamAchievements? steam = null)
@@ -80,8 +81,10 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     protected override void Update(GameTime gameTime)
     {
         if (captureTrades) return;
-        music?.Update(session, (float)gameTime.ElapsedGameTime.TotalSeconds);
-        ambience?.Update(session, (float)gameTime.ElapsedGameTime.TotalSeconds);
+        float seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        float speechGain = ducking.Update(seconds, voices?.Speaking == true);
+        music?.Update(session, seconds, speechGain);
+        ambience?.Update(session, seconds, speechGain);
         if (!IsActive && !capture) { ResetElapsedTime(); return; }
         if (hardware.Poll(session, capture) && !capture)
         {
@@ -94,7 +97,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
             ticks = session.World.Road != null ? 16 : 120;
         for (int i = 0; i < ticks; i++)
         {
-            Step((float)gameTime.ElapsedGameTime.TotalSeconds);
+            Step(seconds);
             if (session.Page != Page.Yard) break;
             if (capture && TallyFrame() != null) break;
         }
@@ -112,7 +115,7 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
     {
         audio?.Step();
         var before = session.Page;
-        bool callPlayed = false;
+        float callSeconds = 0;
         var previousWorld = session.World;
         var previousMedals = session.Settings.Medals;
         picture?.Toasts.Advance(seconds);
@@ -140,18 +143,19 @@ internal sealed partial class Workshop : Microsoft.Xna.Framework.Game
                     continue;
                 }
                 var warning = audio?.Shout(Slot.Effect(Sound.WaveStart), session.Settings);
-                callPlayed |= warning?.Played == true;
+                callSeconds = warning?.Seconds ?? 0;
                 picture?.ShowWarning(warning?.Caption);
             }
             if (session.Page == Page.Yard && world.Road == null && calls.Step(world) is SupplyCall call)
             {
                 float pan = (call.Destination.At.X - 640) / 1500;
                 var shout = audio?.Shout(Slot.Call(call.Item), session.Settings, pan);
-                callPlayed |= shout?.Played == true;
+                callSeconds = Math.Max(callSeconds, shout?.Seconds ?? 0);
                 picture?.ShowCall(call, shout?.Caption);
             }
         }
-        if (voices?.Step(session, before, callPlayed) == true || callPlayed) music?.DuckForCall();
+        if (callSeconds > 0) ducking.StartCall(callSeconds);
+        voices?.Step(session, before, callSeconds > 0);
         if (before != Page.Yard && session.Page == Page.Yard) picture?.ResetEffects();
         if (session.SpecialPicked || before == Page.Yard && session.Page is Page.Cards or Page.Results && session.World?.Health > 0)
             audio?.Reward(session.Settings);

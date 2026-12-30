@@ -36,7 +36,7 @@ internal sealed class ManagerForm : Form
     public ManagerForm(LocalMix mix)
     {
         this.mix = mix;
-        voiceProject = new(AudioManagerApp.MixPath, mix, AppContext.BaseDirectory);
+        voiceProject = new(AudioManagerApp.MixPath, mix);
         Text = "Grunt Work  /  Audio manager";
         Font = new Font("Segoe UI", 10);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -46,7 +46,7 @@ internal sealed class ManagerForm : Form
         var right = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         var stretch = right | AnchorStyles.Bottom;
         var bottom = AnchorStyles.Bottom | AnchorStyles.Left;
-        Place(new Label { Text = "LOCAL MIX    /    Test here or export a copy for review." }, 20, 18, 810, 27, right);
+        Place(new Label { Text = "GAME AUDIO    /    Edits save to the game project. Run publish.cmd to update the build." }, 20, 18, 810, 27, right);
         Place(buses, 20, 58, 210, 32);
         Place(characters, 20, 100, 210, 74).Click += (_, _) => Attempt(ChooseRecruit);
         Place(slots, 20, 100, 210, 340, stretch & ~AnchorStyles.Right);
@@ -226,11 +226,12 @@ internal sealed class ManagerForm : Form
     {
         var slot = Selected;
         Stop(slot.Bus);
-        foley ??= new Foley(new AudioSources(AppContext.BaseDirectory).Resolve);
+        // Only synthesize fallbacks here. A previously built copy may contain stale overrides.
+        foley ??= new Foley(_ => new(100, []));
         var entry = mix[slot];
         var preview = new Preview(slot) { Level = entry.Level / 100f };
         playing[slot.Bus] = preview;
-        preview.Start(paths.ElementAtOrDefault(files.SelectedIndex), entry.Files == null, foley);
+        preview.Start(paths.ElementAtOrDefault(files.SelectedIndex), foley);
         if (!timer.Enabled) elapsed.Restart();
         timer.Start();
         ShowPlaying();
@@ -269,7 +270,7 @@ internal sealed class ManagerForm : Form
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         mix.Export(dialog.SelectedPath);
-        status.Text = $"Exported to {dialog.SelectedPath}. Review before copying into the game project.";
+        status.Text = $"Exported a separate copy to {dialog.SelectedPath}.";
     }
 
     private void Launch()

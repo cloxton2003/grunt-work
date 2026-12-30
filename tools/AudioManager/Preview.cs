@@ -11,14 +11,14 @@ internal sealed class Preview(Slot slot) : IDisposable
     public Slot Slot => slot;
     public float Level { get; set; }
 
-    public void Start(string? path, bool useDefault, Foley foley)
+    public void Start(string? path, Foley foley)
     {
         if (slot.Bus != Bus.Effects)
         {
             track = new MusicTrack(path ?? throw new InvalidDataException("Select a track."));
             return;
         }
-        if ((useDefault && !slot.IsCall) || (path == null && slot.HasFallback))
+        if (path == null && slot.HasFallback)
             effect = foley.Preview(slot);
         else
         {

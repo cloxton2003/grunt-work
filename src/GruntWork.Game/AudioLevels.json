@@ -15,5 +15,11 @@
   "Voices/BASALT/Selection": 52,
   "Voices/BASALT/LevelUp": 55,
   "Voices/BASALT/Victory": 57,
-  "Voices/BASALT/Field": 61
+  "Voices/BASALT/Field": 61,
+  "Effects/Mine": 43,
+  "Effects/Forge": 66,
+  "Music/Menu": 26,
+  "Music/Gameplay": 32,
+  "Music/Victory": 40,
+  "Music/Defeat": 36
 }

@@ -14,11 +14,12 @@ internal static class AudioManagerApp
         ApplicationConfiguration.Initialize();
         try
         {
+            var project = ProjectAudio.Find();
             LocalMix mix;
-            try { mix = LocalMix.LoadManaged(MixPath); }
+            try { mix = LocalMix.LoadManaged(MixPath, project); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                mix = LocalMix.Load(MixPath);
+                mix = LocalMix.Load(MixPath, project);
                 MessageBox.Show($"Could not copy existing audio into the library. Keep your original files and retry on next launch.\n\n{ex.Message}",
                     "Grunt Work audio manager", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }

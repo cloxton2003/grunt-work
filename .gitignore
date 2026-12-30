@@ -11,3 +11,4 @@ save*.json*
 steam_appid.txt
 .dotnet/
 .nuget/
+tools/AudioManager/Originals/

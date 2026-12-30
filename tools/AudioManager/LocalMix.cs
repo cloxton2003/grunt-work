@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace GruntWork.Game;
 
-// Null uses the game's current files; an empty playlist deliberately silences a scene.
+// Null uses the original game files; an empty playlist deliberately silences a scene.
 internal sealed record Assignment(int Level = 100, List<string>? Files = null);
 
 internal sealed class LocalMix
@@ -10,19 +10,21 @@ internal sealed class LocalMix
     private readonly Dictionary<string, Assignment> entries = [];
     private readonly string root;
     private readonly AudioSources defaults;
+    private readonly ProjectAudio? project;
 
-    public LocalMix(string? gameRoot = null)
+    public LocalMix(string? gameRoot = null, ProjectAudio? project = null)
     {
-        root = gameRoot ?? AppContext.BaseDirectory;
+        this.project = project;
+        root = project?.Root ?? gameRoot ?? AppContext.BaseDirectory;
         defaults = new(root);
     }
 
-    public Assignment Default(Slot slot) => new(defaults.Level(slot));
+    public Assignment Default(Slot slot) => new(project?.OriginalLevel(slot) ?? defaults.Level(slot));
 
     public AudioSource Resolve(Slot slot)
     {
         var entry = this[slot];
-        return new(entry.Level, entry.Files ?? slot.Defaults(root));
+        return new(entry.Level, entry.Files ?? slot.Defaults(project?.DefaultRoot(slot) ?? root));
     }
 
     public void Export(string directory)
@@ -37,13 +39,7 @@ internal sealed class LocalMix
             var source = Resolve(slot);
             if (source.Level != 100) levels.Add(slot.Key, source.Level);
             if (source.Level == 0) continue;
-            foreach (var file in source.Files)
-            {
-                string target = slot.ExportPath(directory, file, source.Files.Count);
-                if (!File.Exists(file)) throw new FileNotFoundException($"Missing {slot.Key} clip: {file}");
-                if (!copies.TryAdd(target, file))
-                    throw new IOException($"Rename duplicate {slot.Key} clip: {Path.GetFileName(file)}");
-            }
+            PlanCopies(copies, slot, directory, source.Files);
         }
 
         foreach (var (target, file) in copies)
@@ -53,6 +49,17 @@ internal sealed class LocalMix
         }
         File.WriteAllText(Path.Combine(directory, AudioSources.LevelsFile),
             JsonSerializer.Serialize(levels, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    internal static void PlanCopies(Dictionary<string, string> copies, Slot slot, string directory, List<string> files)
+    {
+        foreach (var file in files)
+        {
+            string target = slot.ExportPath(directory, file, files.Count);
+            if (!File.Exists(file)) throw new FileNotFoundException($"Missing {slot.Key} clip: {file}");
+            if (!copies.TryAdd(target, file))
+                throw new IOException($"Rename duplicate {slot.Key} clip: {Path.GetFileName(file)}");
+        }
     }
 
     public Assignment this[Slot slot]
@@ -65,9 +72,9 @@ internal sealed class LocalMix
         }
     }
 
-    public static LocalMix LoadManaged(string path)
+    public static LocalMix LoadManaged(string path, ProjectAudio? project = null)
     {
-        var mix = Load(path);
+        var mix = Load(path, project);
         var library = new AudioLibrary(Path.GetDirectoryName(path)!);
         bool changed = false;
         foreach (var slot in Enum.GetValues<Bus>().SelectMany(Slot.All))
@@ -85,9 +92,9 @@ internal sealed class LocalMix
         return mix;
     }
 
-    public static LocalMix Load(string path)
+    public static LocalMix Load(string path, ProjectAudio? project = null)
     {
-        var mix = new LocalMix();
+        var mix = new LocalMix(project: project);
         if (!File.Exists(path)) return mix;
         var saved = JsonSerializer.Deserialize<Dictionary<string, Assignment>>(File.ReadAllText(path))
             ?? throw new InvalidDataException("Empty mix.");
@@ -114,8 +121,19 @@ internal sealed class LocalMix
     public void SaveAssignment(string path, Slot slot, Assignment entry)
     {
         var previous = this[slot];
+        bool filesChanged = entry.Files != previous.Files;
+        if (project != null && filesChanged && entry.Files != null)
+        {
+            // Existing game tracks may move when a call changes between single WAV and playlist.
+            var library = new AudioLibrary(Path.GetDirectoryName(path)!);
+            entry = entry with { Files = entry.Files.Select(file => library.Import(slot.Bus, file)).ToList() };
+        }
         this[slot] = entry;
-        try { Save(path); }
+        try
+        {
+            if (project == null) Save(path);
+            else project.Save(slot, entry, filesChanged, () => Save(path));
+        }
         catch
         {
             this[slot] = previous;

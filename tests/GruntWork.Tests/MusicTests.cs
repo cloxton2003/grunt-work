@@ -6,6 +6,31 @@ namespace GruntWork.Tests;
 public class MusicTests
 {
     [Fact]
+    public void DuckingFollowsTheWholeLineAndReleasesAfterTheLastSpeaker()
+    {
+        var mix = new SpeechDucking();
+        Assert.Equal(1f, mix.Update(.1f, false));
+        Assert.InRange(mix.Update(.02f, true), .57f, .99f);
+        Assert.Equal(.56f, mix.Update(3f, true), 3);
+        mix.StartCall(2.3f);
+        Assert.Equal(.56f, mix.Update(2.1f, false), 3);
+        mix.StartCall(.05f);
+        Assert.Equal(.56f, mix.Update(.1f, false), 3);
+        Assert.Equal(.56f, mix.Update(.15f, false), 3);
+        Assert.Equal(.78f, mix.Update(.2f, false), 3);
+        Assert.Equal(1f, mix.Update(.2f, false));
+    }
+
+    [Fact]
+    public void ShortCallsDoNotHoldTheBedDownForTwoSeconds()
+    {
+        var mix = new SpeechDucking();
+        mix.StartCall(.5f);
+        Assert.Equal(.56f, mix.Update(.5f, false), 3);
+        Assert.Equal(1f, mix.Update(.4f, false));
+    }
+
+    [Fact]
     public void DiscoveryShufflesEachCycleAndSkipsUnavailableFiles()
     {
         var folder = Directory.CreateTempSubdirectory();

@@ -21,23 +21,16 @@ internal sealed class MusicPlayer : IDisposable
     private MusicScene scene, outgoingScene;
     private MusicTrack? current, outgoing;
     private float fadeSeconds = FadeSeconds;
-    private float callSeconds;
     private float bandMix;
 
-    public void DuckForCall() => callSeconds = 2.1f;
-
-    public void Update(Session session, float seconds)
+    public void Update(Session session, float seconds, float speechGain)
     {
         var next = MusicLibrary.Scene(session.Page, session.World?.Health > 0, scene);
         bool boosted = session.Page == Page.Yard && session.World is { Road: null } yard
             && (yard.RallyTicks > 0 || yard.BandOccupied);
         bandMix = Math.Clamp(bandMix + (boosted ? seconds : -seconds) * 2, 0, 1);
         float volume = session.Settings.Quiet ? 0 : session.Settings.MusicVolume / 10f * (.9f + .1f * bandMix);
-        if (callSeconds > 0)
-        {
-            callSeconds = Math.Max(0, callSeconds - seconds);
-            volume *= 1 - .44f * Math.Min(1, callSeconds / .4f);
-        }
+        volume *= speechGain;
         if (scene != next)
         {
             FadeOut();

@@ -107,16 +107,20 @@ internal sealed partial class Foley : IDisposable
         return PlayEffect(sounds[cue], settings, pitch, Math.Clamp((x - 640) / 1100, -1, 1));
     }
 
-    public (bool Played, string? Caption) Shout(Slot slot, Preferences settings, float pan = 0)
+    public (float Seconds, string? Caption) Shout(Slot slot, Preferences settings, float pan = 0)
     {
         if (!calls.TryGetValue(slot, out var bank))
-            return (!slot.IsSupplyCall && Play(Sound.WaveStart, settings), null);
+        {
+            bool played = !slot.IsSupplyCall && Play(Sound.WaveStart, settings);
+            return (played ? (float)sounds[Sound.WaveStart].Duration.TotalSeconds : 0, null);
+        }
 
         // Pick once, even on mute: the HUD and the recording always describe the same request.
         var (clip, caption) = bank.Next();
-        if (silent || settings.Quiet || settings.Volume == 0) return (false, caption);
+        if (silent || settings.Quiet || settings.Volume == 0) return (0, caption);
         float pitch = slot.IsSupplyCall ? Random.Shared.NextSingle() * .09f - .06f : 0;
-        return (PlayEffect(clip, settings, pitch, pan, .094f), caption);
+        if (!PlayEffect(clip, settings, pitch, pan, .094f)) return (0, caption);
+        return ((float)clip.Duration.TotalSeconds / MathF.Pow(2, pitch), caption);
     }
 
     private bool PlayEffect(SoundEffect effect, Preferences settings, float pitch, float pan, float gain = .065f)

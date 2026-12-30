@@ -1,18 +1,18 @@
 # Grunt Work audio checklist
 
-**Gameplay: 2 music tracks to restore and 8 Valf call playlists to review.**
-The other playlists below are optional coverage, not lost recordings. Nothing needs to be generated just to run the game.
+**Release candidate: 6 music tracks, 25 effects, 29 Valf calls and 240 recruit lines.**
+All four music scenes are populated. Separate ambience beds are optional and currently empty.
 
 Use [Audio Manager](audio.cmd) to assign, audition and export clips. Check a box after a fresh, commercially cleared recording has been reviewed in context. Keep the creation date, source or generation ID, applicable plan, voice permissions and license evidence with the production records. Do not reuse pre-switch takes, provider preview samples or old masters.
 
-## Replace first
+## In-game review
 
 ### Music → Gameplay
 
-Both tracks share one shuffled playlist. Use new compositions, not edits of the removed tracks. Check the transition between them during a siege.
+Both tracks share one shuffled playlist. Check the transition between them during a siege, including through cards and pause.
 
-- [ ] Gameplay track 1 — steady workshop rhythm under gathering, crafting and preparation.
-- [ ] Gameplay track 2 — contrasting siege rhythm that leaves the calls intelligible.
+- [ ] Bellows and Boots — steady workshop rhythm under gathering, crafting and preparation.
+- [ ] The Supply Run — contrasting siege rhythm that leaves the calls intelligible.
 
 ### Effects → Add calls
 
@@ -27,16 +27,19 @@ Both tracks share one shuffled playlist. Use new compositions, not edits of the 
 - [ ] Call: Tar — 3 lines for the kettle.
 - [ ] Call: Oil — 3 lines for the gate.
 
-## Optional scene coverage
+## Menu and results
 
 Main menu → **Effects → Set WAV/MP3**. Use short, matched shouts with no leading silence. The first move plays Heave, the next Ho, in either direction. A single enabled clip repeats on every move.
 
 - [ ] Menu Heave — "Heave!" → `Effects/Menu Heave.wav`
 - [ ] Menu Ho — "Ho!" → `Effects/Menu Ho.wav`
 
-- [ ] Music → Menu — title, tavern and lobby theme. Replace the old local preview track.
-- [ ] Music → Victory — winning results.
-- [ ] Music → Defeat — losing results.
+- [ ] Music → Menu — Lute Carousel and Orcish Hearth Menu; check both against the chants.
+- [ ] Music → Victory — Kettles On; listen under the reward and victory line.
+- [ ] Music → Defeat — Bent Hinges; check the return to the title screen.
+
+### Optional ambience
+
 - [ ] Ambience → Menu — tavern room tone.
 - [ ] Ambience → Gameplay — distant siege and courtyard activity.
 - [ ] Ambience → Victory — crowd celebration.
@@ -44,9 +47,9 @@ Main menu → **Effects → Set WAV/MP3**. Use short, matched shouts with no lea
 
 Music and ambience are separate playlists. Short results clips repeat while the screen stays open. Audition each bed with the corresponding music and dialogue.
 
-## Optional recruit voices
+## Recruit voices
 
-**30 recruits × 4 moments = 120 playlists.** The [default scripts](tools/AudioManager/VoiceScripts.cs) suggest two lines per moment (240 takes for full coverage). One take is enough to enable a moment. Use the editor's current script if a profile has been customized. Record GRUNT afresh, including Selection.
+**30 recruits × 4 moments = 120 playlists.** Each has two takes. Compare both alternates with the [default scripts](tools/AudioManager/VoiceScripts.cs) or the editor's current script for customized profiles. Check ASH's selection and GRUNT's level-up lines for consistent levels.
 
 - [ ] **GRUNT** — Selection / LevelUp / Victory / Field
 - [ ] **PIP** — Selection / LevelUp / Victory / Field
@@ -79,9 +82,9 @@ Music and ambience are separate playlists. Short results clips repeat while the 
 - [ ] **ROAR** — Selection / LevelUp / Victory / Field
 - [ ] **BASALT** — Selection / LevelUp / Victory / Field
 
-## Retained effects — no recording needed
+## Effects
 
-These are synthesized in [Foley](src/GruntWork.Game/Foley.cs) and [StationSounds](src/GruntWork.Game/StationSounds.cs), not sampled from the removed files. Each has its own Effects selector, WAV or MP3 replacement and level, including the separate WaveStart fallback above.
+The [25 mono WAVs](src/GruntWork.Game/Effects) include the two menu shouts above. The remaining cues have synthesized fallbacks in [Foley](src/GruntWork.Game/Foley.cs) and [StationSounds](src/GruntWork.Game/StationSounds.cs). WaveStart uses its own call bank and fallback horn.
 
 - Gathering and hauling: Chop, Mine, Pickup, Unload, Scoop.
 - Workshop and repairs: Forge, Craft, Hammer, Bind, Stir, Splash, Quench, GatePatch.
@@ -90,7 +93,10 @@ These are synthesized in [Foley](src/GruntWork.Game/Foley.cs) and [StationSounds
 
 ## Before release
 
+2026-12-29 production pass: OpenAI Sound supplied the new gameplay and results scores and new Foley layers. The menu tracks, chants, bow release, crafting chime and recruit performances use the project's existing recordings. No live generation runs in the game.
+
 - [ ] Verify rights for each selected file and voice. Check AI disclosures against the [Steam checklist](STEAM_RELEASE.md).
 - [ ] Test the mix, including captions on mute, overlapping effects, call priority and all four scene changes.
-- [ ] **Export mix** to an empty staging folder. Review every file; replace the project's audio content with the approved set, not a merge with old playlists.
+- [ ] Listen for “ore”, “tar” and “bows” under heavy combat; check the paired splash/hiss and the last-push warning against volleys.
+- [ ] Review the project's audio content. Audio Manager edits it directly; remove unapproved clips rather than just muting them. **Export mix** is an optional unmuted review copy.
 - [ ] Publish into a fresh directory, compare it to the approved inventory and listen to the standalone game offline.

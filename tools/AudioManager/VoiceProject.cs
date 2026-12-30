@@ -21,7 +21,7 @@ internal sealed record VoiceProfile(string Notes, CastingVoice? Voice, string Mo
 
 internal sealed record Take(VoiceCue Cue, CastingVoice Voice, string Model, string Text, string Path, bool Cached);
 
-internal sealed class VoiceProject(string mixPath, LocalMix mix, string gameRoot)
+internal sealed class VoiceProject(string mixPath, LocalMix mix)
 {
     private readonly string root = Path.GetDirectoryName(mixPath)!;
     private static readonly JsonSerializerOptions Options = new()
@@ -102,7 +102,7 @@ internal sealed class VoiceProject(string mixPath, LocalMix mix, string gameRoot
 
         var slot = Slot.Voice(take.Cue);
         var previous = mix[slot];
-        var paths = previous.Files ?? slot.Defaults(gameRoot);
+        var paths = mix.Resolve(slot).Files;
         if (paths.Contains(take.Path, StringComparer.OrdinalIgnoreCase)) return;
         mix.SaveAssignment(mixPath, slot, previous with { Files = [.. paths, take.Path] });
     }

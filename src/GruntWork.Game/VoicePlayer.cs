@@ -21,7 +21,9 @@ internal sealed class VoicePlayer : IDisposable
         director = new(cue => libraries[cue].HasTracks && levels.GetValueOrDefault(cue, 1f) > 0);
     }
 
-    public bool Step(Session session, Page before, bool call)
+    public bool Speaking => current != null;
+
+    public void Step(Session session, Page before, bool call)
     {
         float volume = session.Settings.Quiet ? 0 : session.Settings.Volume * .094f;
         float seconds = 1f / (before == Page.Yard ? Siege.TickRate : 60);
@@ -36,20 +38,18 @@ internal sealed class VoicePlayer : IDisposable
         }
 
         var next = director.Step(session, before, current != null, call);
-        if (next is not VoiceCue cue || volume == 0 || call) return false;
+        if (next is not VoiceCue cue || volume == 0 || call) return;
         Stop();
         playing = cue;
-        if (libraries[cue].Next() is not string path) return false;
+        if (libraries[cue].Next() is not string path) return;
         try
         {
             current = new MusicTrack(path);
             Advance(0, volume);
-            return current != null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             libraries[cue].Reject(path);
-            return false;
         }
     }
 

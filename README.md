@@ -60,7 +60,7 @@ The board shows **Local** for standalone saves, **Steam** for synced medals or *
 
 ### Music
 
-The game ships without recorded audio pending commercial replacements. See the [audio production checklist](AUDIO_CHECKLIST.md) for the removed tracks and calls, optional playlists and retained code-generated effects.
+The game includes six music tracks across four scenes, recorded effects, recruit voices and supply calls. Music and any ambience soften while recruits or station callers speak and recover over 0.4 seconds. See the [audio production checklist](AUDIO_CHECKLIST.md) for the release inventory and listening checks.
 
 Drop tracks directly into any of these folders under `src/GruntWork.Game/Music/` and rebuild, or edit the same folders under `Music/` beside the executable and restart:
 
@@ -72,7 +72,9 @@ The build copies the music tree. At startup the desktop game scans each folder (
 
 ### Local audio manager (Windows development only)
 
-Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition and replace individual cues. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel together. **Reset to game** restores the selected playlist or cue and its level.
+Double-click [audio.cmd](audio.cmd) with the .NET 10 SDK installed. Select **Music** or **Ambience** to edit a scene's shuffled playlist, or **Effects** to audition and replace individual cues. Use **Level** to trim or mute the selected scene or cue. **Play** previews one clip per channel together.
+
+**Edits save directly to [the game project](src/GruntWork.Game/).** Picking, generating, removing or replacing clips updates that playlist or cue. Level changes update [AudioLevels.json](src/GruntWork.Game/AudioLevels.json). Close the game and run [publish.cmd](publish.cmd) to update your usual executable. No export or manual copy is needed. Review the changed audio before distributing a build.
 
 The picker copies music, ambience, voices and WAV effects into `%LOCALAPPDATA%\GruntWork\AudioManager\Library`. **Effects → Set WAV/MP3** converts MP3 effects to mono 16-bit PCM WAVs in the adjacent `ImportedEffects` folder. Preview, test play and export use the managed copies. Originals are untouched; select a revised file again to import it.
 
@@ -84,11 +86,11 @@ For character dialogue, select **Voices**, choose a recruit and a moment, then *
 - **Level up** picks one recruit receiving cards. **Victory** picks one crew member on a win, never a defeat.
 - **Field chatter** picks a crew member every 18–28 seconds during active waves. Wave and supply calls take priority; chatter waits at least five seconds after a supply call.
 
-**Launch test game** runs the local mix with separate game saves. Relaunch after edits. Ambience plays alongside music and follows the game's music volume. The manager stores file paths and levels in `%LOCALAPPDATA%\GruntWork\AudioManager\mix-v2.json`; keep experimental files outside the game's content folders. Removing a track never deletes its file.
+**Launch test game** runs the local mix with separate game saves. Relaunch after edits. Ambience plays alongside music and follows the game's music volume. The manager stores file paths and levels in `%LOCALAPPDATA%\GruntWork\AudioManager\mix-v2.json`. Removing a track removes the project copy, not the library copy or download.
 
-Normal launches and [publish.cmd](publish.cmd) ignore the private mix. The editor starts with fresh assignments and a fresh take cache so it will not automatically reuse pre-switch recordings. Existing casting profiles, scripts and key are unchanged. Only generate once the intended license is active.
+**Reset to game** restores the clips and level from before the first edit to that cue in this checkout. Those backups live in the ignored `tools/AudioManager/Originals/` folder. Normal launches and publish read only game content, never the private mix, backups, profiles or key.
 
-**Export mix** writes a snapshot to an empty folder. This includes unmuted game defaults and local selections, not just changes. It copies no keys or profiles. Use unique filenames within each playlist. Review the export, then replace the corresponding audio content under `src/GruntWork.Game/` and rebuild. Do not merge in obsolete tracks. Publish to a fresh folder to avoid leftover files.
+**Export mix** optionally writes a separate review snapshot to an empty folder. This includes unmuted game defaults and local selections, not just changes. Use unique filenames within each playlist. Muting keeps the project file at zero volume; remove a clip to exclude it from the build.
 
 - `Music/<scene>/` and `Ambience/<scene>/` use the same four lowercase scene names.
 - `Voices/<ROSTER NAME>/<moment>/` uses Selection, LevelUp, Victory or Field, e.g. `Voices/PIP/Selection/hello.wav`.
@@ -104,7 +106,7 @@ Normal launches and [publish.cmd](publish.cmd) ignore the private mix. The edito
 4. Enter one spoken take per row. Click a script line or choose it from the dropdown, then **Review one line…**. For more, choose a **Batch** entry for one moment, all moments for this recruit, or all assigned recruits. Review saves the profile and shows new requests, character count and cached takes. Only **Generate** sends selected lines for paid synthesis. Text character counts are not credit quotes.
 5. **Stop** finishes the current paid line before stopping. Completed MP3s are added to the local playlists immediately. Close the editor, select a clip and click **Play**. Review again to resume: unchanged text with the same voice ID, model, recruit and moment reuses an existing file. Removed takes may appear as **Reuse**; uncheck those you don't want restored. Changes add new takes without deleting older ones. If a request times out, check ElevenLabs history before retrying as it may have been billed.
 
-The manager stores the key encrypted for your Windows user (DPAPI) in `%LOCALAPPDATA%\GruntWork\AudioManager\elevenlabs.key`. Profiles are separate local JSON files under `Profiles\`; **Open takes folder** opens `Generated-v2\Voices\<ROSTER NAME>\` under the same manager directory. Export only approved clips to ship them. The game never needs an ElevenLabs key or connection.
+The manager stores the key encrypted for your Windows user (DPAPI) in `%LOCALAPPDATA%\GruntWork\AudioManager\elevenlabs.key`. Profiles are separate local JSON files under `Profiles\`; **Open takes folder** opens `Generated-v2\Voices\<ROSTER NAME>\` under the same manager directory. Remove rejected takes from the playlist before publishing. The game never needs an ElevenLabs key or connection.
 
 ### Hiring Hall
 

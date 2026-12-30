@@ -8,11 +8,12 @@ namespace GruntWork.Tests;
 public sealed class VoiceProjectTests : IDisposable
 {
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory();
-    private readonly LocalMix mix = new();
+    private readonly LocalMix mix;
+    public VoiceProjectTests() => mix = new(folder.FullName);
     private static readonly Recruit Brick = Roster.All.Single(r => r.Talent == Talent.Hauler);
     private static readonly CastingVoice Steve = new("voice-id", "Steve");
     private string MixPath => Path.Combine(folder.FullName, "mix.json");
-    private VoiceProject Project => new(MixPath, mix, folder.FullName);
+    private VoiceProject Project => new(MixPath, mix);
 
     public void Dispose() => folder.Delete(true);
 

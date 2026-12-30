@@ -57,10 +57,22 @@ internal sealed record Slot(Bus Bus, string Name, VoiceCue? Cue = null)
 
         // A legacy single-file replacement still overrides the entire set.
         if (File.Exists(path + ".wav")) return [path + ".wav"];
-        return MusicLibrary.Discover(path)
+        return CallPlaylist(path);
+    }
+
+    // Editing a call must also account for a playlist hidden by a legacy WAV.
+    public IEnumerable<string> ProjectFiles(string root)
+    {
+        var files = Defaults(root);
+        if (IsCall && File.Exists(Location(root) + ".wav"))
+            return files.Concat(CallPlaylist(Location(root)));
+        return files;
+    }
+
+    private static List<string> CallPlaylist(string path) =>
+        MusicLibrary.Discover(path)
             .Where(file => Path.GetExtension(file).Equals(".wav", StringComparison.OrdinalIgnoreCase))
             .Order(StringComparer.OrdinalIgnoreCase).ToList();
-    }
 
     public string ExportPath(string root, string file, int count)
     {
@@ -96,16 +108,17 @@ internal sealed class AudioSources(string root)
     public int Level(Slot slot) => levels.GetValueOrDefault(slot.Key, 100);
     public AudioSource Resolve(Slot slot) => new(Level(slot), slot.Defaults(root));
 
-    private static Dictionary<string, int> ReadLevels(string root)
+    internal static Dictionary<string, int> ReadLevels(string root, bool strict = false)
     {
         string path = Path.Combine(root, LevelsFile);
         if (!File.Exists(path)) return [];
         try
         {
             var saved = JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(path));
-            return saved != null && saved.Values.All(level => level is >= 0 and <= 100) ? saved : [];
+            if (saved != null && saved.Values.All(level => level is >= 0 and <= 100)) return saved;
+            throw new InvalidDataException($"Invalid audio levels: {path}");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (!strict && ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
             return [];
         }
